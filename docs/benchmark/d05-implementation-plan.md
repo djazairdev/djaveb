@@ -2,7 +2,7 @@
 
 D-05 establishes the baseline for T0. Use the D-02 source audit and D-03 authorization matrix to document what an ordinary Android app can observe or control during a cellular call and whether public APIs expose digital call audio in either direction. D-05 can begin before D-04 is complete. [D-02 plan](d02-implementation-plan.md) · [D-03 plan](d03-implementation-plan.md) · [PRD T0 requirements](../AI-Voice-Platform-PRD.md#42-experiment-t0--android-telephony-capability-hard-gate)
 
-Record the evidence, negative-control procedure, and handoff in `experiments/t0-android-audio/README.md`. Use a small stock-app test fixture for a physical demonstration if needed after [G0 sign-off](d04-implementation-plan.md#g0-sign-off) and the applicable test approval. Estimates cover active work.
+Use the Android API boundary in the [D-02 evidence register](d02-evidence-register.md#android-public-api-boundary): the documented `VOICE_UPLINK` source captures uplink audio and is separate from injecting audio into the call uplink. The reviewed docs establish default-dialer call controls and the protected RX/TX capture sources; they do not settle digital TX injection. Record the evidence, negative-control procedure, and handoff in `experiments/t0-android-audio/README.md`. Use a small stock-app test fixture for a physical demonstration if needed after [G0 sign-off](d04-implementation-plan.md#g0-sign-off) and the applicable test approval. Estimates cover active work.
 
 | Task | Estimate | Work | Done when |
 |---|---:|---|---|
