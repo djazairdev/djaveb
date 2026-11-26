@@ -198,11 +198,11 @@ The goal is to isolate transport differences from agent-framework and model diff
 
 | ID | Required experiment and deliverable |
 |---|---|
-| I1 | Next.js deployment via supported Cloudflare/OpenNext tooling versus static SPA; test SSR, auth/session cookies, server actions used, bundle and build compatibility. Choose simplest supported approach. |
+| I1 | Deploy TanStack Start with the Cloudflare Vite plugin on Workers [R31]. Adapt the Founders Coffee dashboard build and verify authenticated SSR, session cookies, dashboard-to-Hono requests, and bundle/build compatibility on staging. Evaluate a static frontend if the Worker deployment fails the checks. |
 | I2 | D1 + typed ORM (Drizzle candidate) versus PostgreSQL/Hyperdrive if needed; exercise tenant-scoped joins, migrations, transactions/atomic writes, indexing, consistency, concurrent writes, backup/restore and storage/row-read cost. Use one DB for MLP if it passes. |
 | I3 | Device DO + hibernatable control WebSocket; prove reconnect after eviction, durable lease, stale command rejection, concurrent reservation, heartbeat cost and remote stop. Separate active media lifecycle from idle control. |
 | I4 | Queues + optional Workflows: duplicate/reordered delivery, retry after ambiguous dial, dead-letter handling, delayed eligibility, crash recovery, transactional outbox/reconciliation. Never trigger a duplicate physical call. |
-| I5 | Better Auth with chosen runtime/DB; tenant isolation, secure cookies, session revocation, device enrollment token and role authorization. Validate library versions on actual Workers deployment. |
+| I5 | Adapt Founders Coffee's Better Auth setup for Djaveb, including email code sign-in, session cookies, organization membership and server-side role checks [R32]. Use Djaveb's own identity data and configuration. On deployed Workers, verify session revocation, tenant isolation and the separate single-use Android enrollment flow. |
 | I6 | Agent playground using minimal native React/shadcn and selected Pipecat UI `*View` components if license/runtime permit; compare effort and accessibility. No Pipecat client dependency unless selected. |
 | I7 | Provider cost/retention and Cloudflare data location review; document actual request/data paths, logging settings, residency controls, contracts, service availability, account-specific quotas, cost caps and deletion guarantees. |
 
@@ -411,7 +411,7 @@ Welcome and language; supported-device check; setup prerequisites with plain exp
 
 ### 9.3 Design requirements
 
-Use responsive Next.js UI, Tailwind CSS and shadcn/ui; React Native shared tokens where useful, not forced reuse of web components. Arabic uses true RTL layout, appropriate number rendering and readable local wording; French LTR. Status conveyed through text and icon, not color alone. Target WCAG 2.2 AA for web and equivalent native accessibility: semantic roles, keyboard navigation, focus management, screen reader labels, scalable text, sufficient contrast, reduced motion, clear validation errors. Destructive actions require meaningful confirmation, but emergency stop must remain immediate. Keep nontechnical labels and avoid SIP/PCM jargon in merchant UI. Pipecat UI is optional: audit license and use view-only variants if they fit; otherwise implement lean shadcn components. Test audio visualization and transcripts with screen readers and consent-aware controls.
+Use responsive TanStack Start UI with Tailwind CSS and shadcn/ui. Share design tokens with React Native where useful. Arabic uses true RTL layout, appropriate number rendering and readable local wording; French LTR. Status conveyed through text and icon, not color alone. Target WCAG 2.2 AA for web and equivalent native accessibility: semantic roles, keyboard navigation, focus management, screen reader labels, scalable text, sufficient contrast, reduced motion, clear validation errors. Destructive actions require meaningful confirmation, but emergency stop must remain immediate. Keep nontechnical labels and avoid SIP/PCM jargon in merchant UI. Pipecat UI is optional: audit license and use view-only variants if they fit; otherwise implement lean shadcn components. Test audio visualization and transcripts with screen readers and consent-aware controls.
 
 ## 10. Cloudflare-first architecture
 
@@ -419,7 +419,7 @@ Use responsive Next.js UI, Tailwind CSS and shadcn/ui; React Native shared token
 
 ```mermaid
 flowchart TB
-  Dashboard[Next.js dashboard] --> Edge[Workers API / Hono]
+  Dashboard[TanStack Start dashboard] --> Edge[Workers API / Hono]
   Phone[React Native + Kotlin gateway] <-->|Control WSS| Edge
   Edge --> Auth[Authentication / authorization]
   Edge --> DB[(D1 candidate)]
@@ -446,7 +446,7 @@ The media arrow is logical: direct WSS bypasses SFU entirely; SFU path publishes
 
 | Responsibility | Preferred Cloudflare service | Decision/fallback |
 |---|---|---|
-| Web | Workers + supported Next.js adapter | Static web app if SSR not needed; verify actual Next.js compatibility |
+| Web | TanStack Start on Workers via the Cloudflare Vite plugin | Verify SSR, session cookies and API connectivity on authorized staging in I1 |
 | API | TypeScript Workers + Hono | NestJS in supported Containers or external Node.js runtime only if complexity warrants |
 | Device presence, locks | One Durable Object per device | Persist lease/fencing and attachments; hibernatable idle sockets; reconstruct state on wake |
 | Active voice session | One session-scoped DO, Cloudflare Agents or selected engine | Do not assume hibernation during streaming; measure message/duration cost |
@@ -812,7 +812,7 @@ Append one immutable usage event per provider/source event ID; assign tenant, at
 ```text
 voice-platform/
   apps/
-    dashboard/                 # Next.js / Tailwind / shadcn/ui
+    dashboard/                 # TanStack Start / Tailwind / shadcn/ui
     mobile/                    # React Native / Kotlin native module
     api/                       # Hono + Cloudflare Workers (control plane)
     device-gateway/            # Device DO / control protocol
@@ -863,25 +863,25 @@ voice-platform/
   pnpm-lock.yaml
 ```
 
-This is a target layout, not an instruction to scaffold all apps now. Start with the workspace, shared synthetic contracts, experiments and ADR folders. Merge or split deployables based on actual ownership and runtime constraints; avoid a microservice per entity. Kotlin code belongs under the Android native module's Gradle project or a properly packaged native library. Python experiments use their own `pyproject.toml` and lockfile; expose Nx targets for `pywrangler`/Pytest, not fake Node builds. Use pinned Nx/React Native/Next/Gradle/Workers toolchains verified for compatibility. Do not assume a particular latest version without checking docs.
+This is a target layout, not an instruction to scaffold all apps now. Start with the workspace, shared synthetic contracts, experiments and ADR folders. Merge or split deployables based on actual ownership and runtime constraints; avoid a microservice per entity. Kotlin code belongs under the Android native module's Gradle project or a properly packaged native library. Python experiments use their own `pyproject.toml` and lockfile; expose Nx targets for `pywrangler`/Pytest, not fake Node builds. Pin compatible versions of Nx, React Native, TanStack Start, Vite, Gradle and Wrangler after checking their documentation and build results.
 
 ### 17.2 Technology choices and dependency boundaries
 
 | Component | Proposed selection / gate |
 |---|---|
 | Workspace | Nx + pnpm, affected targets and tag-based module boundaries |
-| Web | Next.js, Tailwind CSS, shadcn/ui; validate Cloudflare adapter |
+| Web | TanStack Start, Tailwind CSS and shadcn/ui. Validate the Cloudflare Vite setup in I1. |
 | Mobile | React Native, Kotlin, Gradle, native audio engine; Expo development build or Bare RN after spike |
 | API | Hono/Workers TypeScript preferred; NestJS only if supported and justified |
 | Data | D1/Drizzle candidate; PostgreSQL + Hyperdrive fallback |
-| Auth | Better Auth candidate; verify runtime, DB, session and organization support |
+| Auth | Better Auth adapted from Founders Coffee. Verify D1/Drizzle compatibility, browser sessions and Djaveb organization roles in I5. |
 | Client state | TanStack Query for server state, Zustand only where local shared state needs it |
 | Jobs | Cloudflare Queues, optional Workflows; no parallel BullMQ for same responsibility |
 | Voice | Benchmark Cloudflare Agents, custom WSS, SFU, Pipecat and LiveKit before choosing |
 | AI | Provider adapters, no hard-coded provider or generic Arabic assumptions |
 | UI voice components | Optional Pipecat UI view-only components, no forced Pipecat client |
 | Testing | Vitest/Jest as supported, Workers runtime tests, Playwright, JUnit/instrumentation, Pytest |
-| CI/CD | GitHub Actions + Nx + Wrangler/pywrangler + Gradle |
+| CI/CD | GitHub Actions + Nx + Wrangler/pywrangler + Gradle. Adapt Founders Coffee's CI and deploy workflows to Djaveb's pnpm workspace, staging bindings and smoke checks. |
 
 Use tags such as `scope:shared`, `scope:backend`, `scope:mobile`, `scope:web`, `type:domain`, `type:adapter`, `type:ui`, `runtime:workers`, `runtime:node`, `runtime:android`, `runtime:python`. Domain and contract libraries must not import cloud/mobile UI implementations. Runtime-specific libraries must not leak incompatible dependencies across builds. Shared TS schemas generate language-neutral JSON Schema/OpenAPI; Python and Kotlin consume versioned compatible contracts rather than importing TS source. Define native/Python explicit project dependencies and cache inputs. Build/test outputs can be cached; deployments, migrations, physical tests and externally stateful benchmark runs must not use cached success as fresh evidence.
 
@@ -973,9 +973,9 @@ This backlog is a dependency-ordered plan, not an estimate of calendar delivery.
 | D-15 | V6 supported real-time speech provider, optional V7 | D-09 | Controlled comparison or justified not-run reason |
 | D-16 | Darija holdout, impairment, concurrency and cost benchmark | D-10–15 | Raw measurements, uncertainty, scorecard; independent native-speaker review |
 | D-17 | G2 voice transport and orchestration ADRs | D-16 | Winning eligible candidate, fallback and documented hard-gate results |
-| D-18 | I1–I2 web/data deployment spike | D-01, D-02 | Next/static and DB decisions with actual staging integration evidence |
+| D-18 | I1–I2 web/data deployment spike | D-01, D-02 | TanStack Start renders a protected route on Workers and completes a dashboard-to-Hono-to-D1 round trip. Record deployment and storage evidence. |
 | D-19 | I3–I4 device coordinator, Queue/outbox crash/replay spike | D-04, D-18 | No duplicate dial authorization; lifecycle reconstruction tested |
-| D-20 | I5–I7 auth, optional UI and provider/privacy/cost checks | D-18, D-17 | Auth boundary tested, retention/data paths documented, cost caps |
+| D-20 | I5–I7 auth reuse, optional UI and provider/privacy/cost checks | D-18, D-17 | Reused Better Auth flows, tenant isolation and independent device enrollment verified on staging. Document retention, data paths and cost caps. |
 | D-21 | G3 architecture ADRs, deployment/env setup | D-17–20 | Approved final service map; strictly Cloudflare or justified hybrid |
 | D-22 | Domain contracts, state machines, policy and database migrations | D-08, D-21 | Deterministic tests, traceable P0 contracts |
 | D-23 | Auth, organization, roles, approval and stop policy | D-22 | FR-001–004, 010 server tests; tenant isolation |
@@ -1088,5 +1088,7 @@ This PRD synthesizes the prior conversation and two research briefs/results supp
 | R28 | [Cloudflare Realtime SFU overview](https://developers.cloudflare.com/realtime/sfu/) — WebRTC endpoints and managed routing |
 | R29 | [UNCTAD Algeria eTrade readiness assessment](https://unctad.org/publication/algeria-etrade-readiness-assessment) — market discovery starting point; verify exact statistics before citing |
 | R30 | [Rassmi](https://rassmi.com/fr) — local order-confirmation service research lead; validate actual offering/pricing and merchant alternatives |
+| R31 | [TanStack Start on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/) — Cloudflare Vite plugin and deployment |
+| R32 | [Better Auth Drizzle adapter](https://better-auth.com/docs/adapters/drizzle) and [session management](https://better-auth.com/docs/concepts/session-management) — validate the adapted storage and session setup on Workers |
 
 **Final decision:** Proceed with a bounded, evidence-driven POC program. Aim for a Cloudflare-only backend with a native Android audio adapter where officially acceptable; do not predetermine either the telephony implementation or the voice engine. Preserve an authorized SIP/gateway and self-hosted LiveKit fallback. Invest in the MLP only when the technical, compliance and commercial gates justify it.
