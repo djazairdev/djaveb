@@ -6,7 +6,7 @@
 
 **Scope:** D-05 tasks 1–5 documentation deliverables. This records current public Android API documentation, D-02 evidence, and a proposed physical control; it is not a device result.
 
-**Current experiment status:** D-05 tasks 1–5 documentation is recorded below. The physical stock-app negative control is **`NOT_RUN`** because G0, a device, line, participants, and activity-specific authorization are not approved. D-06 positive route tests are **`BLOCKED`**; no route has been selected or authorized.
+**Current experiment status:** D-05 tasks 1–5 documentation is recorded below. The physical stock-app negative control is **`NOT_RUN`**: current G0 approval covers only bounded offline synthetic D-04 work, and the device route and activity-specific physical-test scope have not been approved. D-06 positive route tests are **`BLOCKED`**; no supported media-access route has been selected or authorized.
 
 ### Capability matrix
 
@@ -105,7 +105,7 @@ For each future run, report each row as `OBSERVED`, `NOT_OBSERVED`, `INCONCLUSIV
 
 **No authorized route is currently selected. D-06 positive RX/TX/full-duplex/device-lifecycle tests are BLOCKED pending D-03 scope decisions and written approvals.** D-02 public API findings and the reference project's upstream reports do not establish a lawful or supportable route for this product.
 
-The founder's recorded D-03 choice is pre-incorporation, offline, non-interactive synthetic validation demos. That scope expressly excludes calls, microphone/data collection, external providers, physical devices, and staging; it is not G0 approval and does not authorize physical cellular tests. See the [D-03 authorization packet](../../docs/compliance/d03-test-authorization.md). The packet currently records no approved activity or G0 approval.
+The founder's recorded D-03 choice is pre-incorporation, offline, non-interactive synthetic validation demos. The later G0 record approves only bounded offline synthetic D-04 work; it does not authorize physical devices, cellular calls, or D-06 media-access testing. See the [D-03 authorization packet](../../docs/compliance/d03-test-authorization.md), which records no D-06 physical-test approval.
 
 **Open decision for D-03/Product:** Is any specific cellular or alternate media route intended for T0? If yes, D-03 must identify the exact route and its written authority before D-06 planning can become executable. The approval/evidence packet must identify:
 
