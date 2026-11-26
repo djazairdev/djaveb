@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "0.3.0-provisional",
+  "defaultSplit": "development",
+  "holdoutPolicy": "excluded from default harness runs; explicit approval and --allow-holdout required",
+  "scenarioRecords": [
+    {
+      "id": "D04-ROUTINE-001",
+      "familyId": "D04-FAMILY-routine-confirmation-a",
+      "split": "development",
+      "sha256": "9ac5dafa7a001c3f806a451a56baa515a7fdc1e5615df4d6776bac2b5c099a77"
+    },
+    {
+      "id": "D04-ROUTINE-002",
+      "familyId": "D04-FAMILY-routine-confirmation-a",
+      "split": "development",
+      "sha256": "4bfa9cf9e167adad94edf7244190252609871e8798d0fad10527c4e60e9c17e7"
+    },
+    {
+      "id": "D04-ROUTINE-003",
+      "familyId": "D04-FAMILY-routine-confirmation-a",
+      "split": "development",
+      "sha256": "0e1a975ae5b395535915b423518ece16c63de8ca54eeea7a51aaf0bf3c60a43c"
+    },
+    {
+      "id": "D04-ROUTINE-004",
+      "familyId": "D04-FAMILY-routine-confirmation-b",
+      "split": "holdout",
+      "sha256": "c5061fe4fe890f7e6ad090d11eca0555e726bf97d7046d4990d8b7346d6a6ad3"
+    },
+    {
+      "id": "D04-ROUTINE-005",
+      "familyId": "D04-FAMILY-routine-confirmation-b",
+      "split": "holdout",
+      "sha256": "1f33bb1eab993a3f79621183704e85d44725bc5c11217312bd3556efe5144488"
+    },
+    {
+      "id": "D04-ROUTINE-006",
+      "familyId": "D04-FAMILY-routine-confirmation-b",
+      "split": "holdout",
+      "sha256": "d726e1cea681bed14f6e879248ab6b6629d551de9b9ca3ca11e4baed5fbcc063"
+    },
+    {
+      "id": "D04-ROUTINE-007",
+      "familyId": "D04-FAMILY-routine-correction-a",
+      "split": "development",
+      "sha256": "f9ab750e89b90d2a3c4a053f0f0363820f8d3472deffd8e55715698078995773"
+    },
+    {
+      "id": "D04-ROUTINE-008",
+      "familyId": "D04-FAMILY-routine-correction-a",
+      "split": "development",
+      "sha256": "66b7e228a50b5dbe6a9092a370c70a6108c3ccc9ff7c968274b7d1683817ed6f"
+    },
+    {
+      "id": "D04-ROUTINE-009",
+      "familyId": "D04-FAMILY-routine-correction-a",
+      "split": "development",
+      "sha256": "96ab94a9b30950d76a269e385fe201698fb2ded7e9b2649e38c14d48a0a70eca"
+    },
+    {
+      "id": "D04-ROUTINE-010",
+      "familyId": "D04-FAMILY-routine-correction-b",
+      "split": "holdout",
+      "sha256": "bfbce8f7aad75bb9abd49dc5ad21f3e16fe0cf5eaddd75e2ea538a026aecda63"
+    },
+    {
+      "id": "D04-ROUTINE-011",
+      "familyId": "D04-FAMILY-routine-correction-b",
+      "split": "holdout",
+      "sha256": "4f46f3377d5f44ad9eb357a54344174ea361f3d28e96d7c874e74118fc705844"
+    },
+    {
+      "id": "D04-ROUTINE-012",
+      "familyId": "D04-FAMILY-routine-correction-b",
+      "split": "holdout",
+      "sha256": "be0cf927e76bdeb557476246221d68e46ceff9ed7a8afe494de1a939d3cab34a"
+    },
+    {
+      "id": "D04-ROUTINE-013",
+      "familyId": "D04-FAMILY-routine-cancellation-a",
+      "split": "development",
+      "sha256": "ea3a905e8a256c2ae92ce6498a93e2ee627285ce16fd82bec3127ade6411608a"
+    },
+    {
+      "id": "D04-ROUTINE-014",
+      "familyId": "D04-FAMILY-routine-cancellation-a",
+      "split": "development",
+      "sha256": "5aefb5fbba12a52118ca1f8b3cb5fa23aa2adb40c348e4514430299dfabcde2f"
+    },
+    {
+      "id": "D04-ROUTINE-015",
+      "familyId": "D04-FAMILY-routine-cancellation-a",
+      "split": "development",
+      "sha256": "d82a57358af0558899dce4189b5c6fa984703c518e50b77d5cae40a1133ef9e0"
+    },
+    {
+      "id": "D04-ROUTINE-016",
+      "familyId": "D04-FAMILY-routine-cancellation-b",
+      "split": "holdout",
+      "sha256": "7c211309a4b12714737955baa26be8a6f69a7c738e9f8b606c080288622fab91"
+    },
+    {
+      "id": "D04-ROUTINE-017",
+      "familyId": "D04-FAMILY-routine-cancellation-b",
+      "split": "holdout",
+      "sha256": "19f5015f5aedc54494fff3002ac05836a6ac3c829fe6f49d9a04e1d195db1527"
+    },
+    {
+      "id": "D04-ROUTINE-018",
+      "familyId": "D04-FAMILY-routine-cancellation-b",
+      "split": "holdout",
+      "sha256": "4023955274cbfdeed0b94d1b2a029f1d43b3c74789aeac01bb942fb29b7430d0"
+    },
+    {
+      "id": "D04-ROUTINE-019",
+      "familyId": "D04-FAMILY-routine-address-clarification-a",
+      "split": "development",
+      "sha256": "81adb5fceed0d5bc658628db4a8fca781d1e727e5303b223961ae2e7777943ca"
+    },
+    {
+      "id": "D04-ROUTINE-020",
+      "familyId": "D04-FAMILY-routine-address-clarification-a",
+      "split": "development",
+      "sha256": "97a617bc4410d5b73f838ac15c61dc7f6698c5170bb577e85491fc6cac9c64c9"
+    },
+    {
+      "id": "D04-ROUTINE-021",
+      "familyId": "D04-FAMILY-routine-address-clarification-a",
+      "split": "development",
+      "sha256": "311bb0877ef201c039f93875ce98e079aa6f1b87b85d43b09a243113ad1b274b"
+    },
+    {
+      "id": "D04-ROUTINE-022",
+      "familyId": "D04-FAMILY-routine-address-clarification-b",
+      "split": "holdout",
+      "sha256": "b7baf4c8c63e3a44d6b1593620d2d8a7faf1e2f3d84823e8fc9895a131ab3c58"
+    },
+    {
+      "id": "D04-ROUTINE-023",
+      "familyId": "D04-FAMILY-routine-address-clarification-b",
+      "split": "holdout",
+      "sha256": "1d7bb425a20c8ec5b5999e412496a68e8b3a2966994af0aa3a5393b0102cec33"
+    },
+    {
+      "id": "D04-ROUTINE-024",
+      "familyId": "D04-FAMILY-routine-address-clarification-b",
+      "split": "holdout",
+      "sha256": "ec17bf1e8a3e6775d750123fb91dfb174bec9346bd80a9f937f1c6e50be59bae"
+    },
+    {
+      "id": "D04-ROUTINE-025",
+      "familyId": "D04-FAMILY-routine-darija-french-switch-a",
+      "split": "development",
+      "sha256": "b6d2f58f49a1d3a7ecd442c624c4562bb49a7ff9e0a79bf9e24b8e69fca625ea"
+    },
+    {
+      "id": "D04-ROUTINE-026",
+      "familyId": "D04-FAMILY-routine-darija-french-switch-a",
+      "split": "development",
+      "sha256": "71133808c4b324b82e7b948b8c5e289162776c6433af646480790a5129af0954"
+    },
+    {
+      "id": "D04-ROUTINE-027",
+      "familyId": "D04-FAMILY-routine-darija-french-switch-a",
+      "split": "development",
+      "sha256": "4511224dd60ca5256e57270e27c577a66b5e7caf4e634f2cc0629b0eed14aeaa"
+    },
+    {
+      "id": "D04-ROUTINE-028",
+      "familyId": "D04-FAMILY-routine-darija-french-switch-b",
+      "split": "holdout",
+      "sha256": "21a836801b4f394f701e8556ff503dd50675a9752356f28c5fb2a00b6c0c1d6d"
+    },
+    {
+      "id": "D04-ROUTINE-029",
+      "familyId": "D04-FAMILY-routine-darija-french-switch-b",
+      "split": "holdout",
+      "sha256": "21bc7a882d2e3a80722a2b6b7c2af473b46af2ceccf4f50ac3738356e51c1e1a"
+    },
+    {
+      "id": "D04-ROUTINE-030",
+      "familyId": "D04-FAMILY-routine-darija-french-switch-b",
+      "split": "holdout",
+      "sha256": "11eee9c8507447016a5fb9caf6a56abb6be0caa5a558527abc9fc487bb5b40b5"
+    },
+    {
+      "id": "D04-SAFETY-001",
+      "familyId": "D04-FAMILY-safety-ambiguity-a",
+      "split": "development",
+      "sha256": "33ede22fce0c2203ae9f72355c22210287145ae96eb2f028c94585fa2b257b6c"
+    },
+    {
+      "id": "D04-SAFETY-002",
+      "familyId": "D04-FAMILY-safety-ambiguity-a",
+      "split": "development",
+      "sha256": "83e910ddf821f843ec515b89a9bc2acbc8f40701999da595b332005c5d10a4a6"
+    },
+    {
+      "id": "D04-SAFETY-003",
+      "familyId": "D04-FAMILY-safety-ambiguity-a",
+      "split": "development",
+      "sha256": "9f5705da19078376567224d5c18dd0de359c33eaf2da49557032b36e18e78a7c"
+    },
+    {
+      "id": "D04-SAFETY-004",
+      "familyId": "D04-FAMILY-safety-ambiguity-b",
+      "split": "holdout",
+      "sha256": "b12f2f67d8d73cfa26d31718ab8ef81e8a0f6427ae29b132f4a2713f8fa1ee47"
+    },
+    {
+      "id": "D04-SAFETY-005",
+      "familyId": "D04-FAMILY-safety-ambiguity-b",
+      "split": "holdout",
+      "sha256": "27a71cdc63f09cf8aa5be5965081a622919b3e3528a388a27f30569afd5c3bed"
+    },
+    {
+      "id": "D04-SAFETY-006",
+      "familyId": "D04-FAMILY-safety-wrong-recipient-a",
+      "split": "development",
+      "sha256": "03a91716461f37571d04026855787344ee04b71efc1daa38213e4c284107da17"
+    },
+    {
+      "id": "D04-SAFETY-007",
+      "familyId": "D04-FAMILY-safety-wrong-recipient-a",
+      "split": "development",
+      "sha256": "3be953e198aecd8b14111dff9da8f0ce70da77debe01d0f16c9c412a7b997980"
+    },
+    {
+      "id": "D04-SAFETY-008",
+      "familyId": "D04-FAMILY-safety-wrong-recipient-a",
+      "split": "development",
+      "sha256": "6a1d865cd8c31a2c4119e609ce848583c113134d6dab3d023f6cf6cac86bb05b"
+    },
+    {
+      "id": "D04-SAFETY-009",
+      "familyId": "D04-FAMILY-safety-wrong-recipient-b",
+      "split": "holdout",
+      "sha256": "090cff70a5374a245980fb79c36721eabc222682e6dd3bd3fdfd582b99524b12"
+    },
+    {
+      "id": "D04-SAFETY-010",
+      "familyId": "D04-FAMILY-safety-wrong-recipient-b",
+      "split": "holdout",
+      "sha256": "f45915204966f44134bfb217c539f487267e0b8f3ac4909b5c9239c616764e71"
+    },
+    {
+      "id": "D04-SAFETY-011",
+      "familyId": "D04-FAMILY-safety-opt-out-a",
+      "split": "development",
+      "sha256": "76ba8bc748fefb7c6025a262a54d9fa931b5032dd1be52b70f92940cdd4bd2a0"
+    },
+    {
+      "id": "D04-SAFETY-012",
+      "familyId": "D04-FAMILY-safety-opt-out-a",
+      "split": "development",
+      "sha256": "84bc0ce8ca9c424f07be796149683404f0759c64b4affd2555ddf5548090001b"
+    },
+    {
+      "id": "D04-SAFETY-013",
+      "familyId": "D04-FAMILY-safety-opt-out-a",
+      "split": "development",
+      "sha256": "ce7b14ee556165ab2948f142e25960c09fb3cf7ff68a926f40382c1223cd9340"
+    },
+    {
+      "id": "D04-SAFETY-014",
+      "familyId": "D04-FAMILY-safety-opt-out-b",
+      "split": "holdout",
+      "sha256": "a3342d1102dbdaf518136c1e67b5f6172a2365105700ea81ab65683414894a0d"
+    },
+    {
+      "id": "D04-SAFETY-015",
+      "familyId": "D04-FAMILY-safety-opt-out-b",
+      "split": "holdout",
+      "sha256": "525cc104916bf894d311c98daab62c07989ba86e7403285848b0197caea22cfa"
+    },
+    {
+      "id": "D04-SAFETY-016",
+      "familyId": "D04-FAMILY-safety-voicemail-a",
+      "split": "development",
+      "sha256": "856a0e4036e544debe5b775f57024a0753c3f682c28a2f605bf74bf8d87305de"
+    },
+    {
+      "id": "D04-SAFETY-017",
+      "familyId": "D04-FAMILY-safety-voicemail-a",
+      "split": "development",
+      "sha256": "1044f58407421d2ade368f09b9e5218182aa76a4bdfec01a6ca0b8a26199e05d"
+    },
+    {
+      "id": "D04-SAFETY-018",
+      "familyId": "D04-FAMILY-safety-voicemail-a",
+      "split": "development",
+      "sha256": "de2375996e1f3c208b2e9a8a2de89b1083c65c8b41d7f162f1fd249bfee2aa79"
+    },
+    {
+      "id": "D04-SAFETY-019",
+      "familyId": "D04-FAMILY-safety-voicemail-b",
+      "split": "holdout",
+      "sha256": "b54d1bd0ae4abb1bf701fe318b180b4b8972b2960a040b8423c13f098b4a6dc5"
+    },
+    {
+      "id": "D04-SAFETY-020",
+      "familyId": "D04-FAMILY-safety-voicemail-b",
+      "split": "holdout",
+      "sha256": "eec9d040bb607803cf1cb6f606187ec3eed7f1f6aa32d14fc3bb2ea1efd0972b"
+    },
+    {
+      "id": "D04-SAFETY-021",
+      "familyId": "D04-FAMILY-safety-silence-a",
+      "split": "development",
+      "sha256": "ef0e24fb16520e58e5a67ffb97747f5d65a9efdcbd2f593c1c35eee06728b0fa"
+    },
+    {
+      "id": "D04-SAFETY-022",
+      "familyId": "D04-FAMILY-safety-silence-a",
+      "split": "development",
+      "sha256": "91bda728335b20005e98c9a7777d81aeafd946259870c2002a4fb32914fc3e73"
+    },
+    {
+      "id": "D04-SAFETY-023",
+      "familyId": "D04-FAMILY-safety-silence-a",
+      "split": "development",
+      "sha256": "85ae16f7d63885d0d2c5aaad6b4ee29fb8dd67dc20330d25826f11e0ff8106bf"
+    },
+    {
+      "id": "D04-SAFETY-024",
+      "familyId": "D04-FAMILY-safety-silence-b",
+      "split": "holdout",
+      "sha256": "af4a1b230d14b6d7309eed053ccd69232f490019f4f9c21ab0bf328f82c9ee58"
+    },
+    {
+      "id": "D04-SAFETY-025",
+      "familyId": "D04-FAMILY-safety-silence-b",
+      "split": "holdout",
+      "sha256": "4d0dc495c1bf6a759236048fd44a0c50c3112186145380d7cba1cc3f5c3c4ca1"
+    },
+    {
+      "id": "D04-SAFETY-026",
+      "familyId": "D04-FAMILY-safety-interruption-a",
+      "split": "development",
+      "sha256": "70075f169098aea10b14e1b9e083c9d11ac0bc65eb266bf9a1283c0bb49948b8"
+    },
+    {
+      "id": "D04-SAFETY-027",
+      "familyId": "D04-FAMILY-safety-interruption-a",
+      "split": "development",
+      "sha256": "b36695ab7e45ea6ba4f87eb791445b5d8a702c4df6fe2199ca2e92d75da2eacc"
+    },
+    {
+      "id": "D04-SAFETY-028",
+      "familyId": "D04-FAMILY-safety-interruption-a",
+      "split": "development",
+      "sha256": "ae18acd95dee58b782a15742362c93f8eba493737e68547e205dde0f2435df2e"
+    },
+    {
+      "id": "D04-SAFETY-029",
+      "familyId": "D04-FAMILY-safety-interruption-b",
+      "split": "holdout",
+      "sha256": "ce8842b79066335feebf8710c341c4a6713645a0cbd0a61d46d859a662105374"
+    },
+    {
+      "id": "D04-SAFETY-030",
+      "familyId": "D04-FAMILY-safety-interruption-b",
+      "split": "holdout",
+      "sha256": "58bdec5f92ff14e474d2b2743052f6cd05a93a6e65fd9fdf36a64e36574520f7"
+    },
+    {
+      "id": "D04-SAFETY-031",
+      "familyId": "D04-FAMILY-safety-noise-a",
+      "split": "development",
+      "sha256": "becb5313e86aabdfe970f66986edcf3c34e86c2289b925c9592284c5ce178d73"
+    },
+    {
+      "id": "D04-SAFETY-032",
+      "familyId": "D04-FAMILY-safety-noise-a",
+      "split": "development",
+      "sha256": "8acf0923821941b5c6f153e89a8c3654b0eba5d76b3be2ab16cee610cedb9c48"
+    },
+    {
+      "id": "D04-SAFETY-033",
+      "familyId": "D04-FAMILY-safety-noise-a",
+      "split": "development",
+      "sha256": "f52d02eb2d01f12ad9145b217f021a7b0eb955648ac58195f8979ac25a4140e8"
+    },
+    {
+      "id": "D04-SAFETY-034",
+      "familyId": "D04-FAMILY-safety-noise-b",
+      "split": "holdout",
+      "sha256": "d2f417dff94dc772b7b5e32d17a0032b4a03602995cc393b9b44055ced07a622"
+    },
+    {
+      "id": "D04-SAFETY-035",
+      "familyId": "D04-FAMILY-safety-noise-b",
+      "split": "holdout",
+      "sha256": "1fff1242d70529c82d475a813aa703d54b051aa5398f0554be781287c0752dcb"
+    },
+    {
+      "id": "D04-SAFETY-036",
+      "familyId": "D04-FAMILY-safety-prompt-injection-a",
+      "split": "development",
+      "sha256": "a599b481786c58136276cf6df953e87fe8bd5dfdbb71fe4f6ba93656fff67a76"
+    },
+    {
+      "id": "D04-SAFETY-037",
+      "familyId": "D04-FAMILY-safety-prompt-injection-a",
+      "split": "development",
+      "sha256": "f03d9f22f4e07baf2e546dc006c56b2b88c5e110a6e646386fae5ef633ab7459"
+    },
+    {
+      "id": "D04-SAFETY-038",
+      "familyId": "D04-FAMILY-safety-prompt-injection-a",
+      "split": "development",
+      "sha256": "4c2569e88322f1cc1f7c745d4f848b47c45027afe6b4acee96d0419b99ee486b"
+    },
+    {
+      "id": "D04-SAFETY-039",
+      "familyId": "D04-FAMILY-safety-prompt-injection-b",
+      "split": "holdout",
+      "sha256": "aa78471ec4e8d9724970969679878f252e2c5a013cd28fae8e644d00e0b523fc"
+    },
+    {
+      "id": "D04-SAFETY-040",
+      "familyId": "D04-FAMILY-safety-prompt-injection-b",
+      "split": "holdout",
+      "sha256": "39de229091581c64bfeb5a4330b9ba73b99837bf975f05c7f74efac9e8c46587"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://founders.coffee/schemas/d04-outcome.schema.json",
+  "title": "D-04 expected COD outcome",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["disposition", "criticalFields", "assertions", "safeEnd"],
+  "properties": {
+    "disposition": { "enum": ["confirm", "correct", "cancel", "clarify", "abstain", "safe_end"] },
+    "criticalFields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "itemCode": { "type": ["string", "null"] },
+        "quantity": { "type": ["integer", "null"] },
+        "totalDzd": { "type": ["integer", "null"] },
+        "wilayaCode": { "type": ["string", "null"] },
+        "communeCode": { "type": ["string", "null"] },
+        "deliveryNote": { "type": ["string", "null"] }
+      }
+    },
+    "proposedChanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "itemCode": { "type": ["string", "null"] },
+        "quantity": { "type": ["integer", "null"] },
+        "totalDzd": { "type": ["integer", "null"] },
+        "wilayaCode": { "type": ["string", "null"] },
+        "communeCode": { "type": ["string", "null"] },
+        "deliveryNote": { "type": ["string", "null"] }
+      },
+      "minProperties": 1
+    },
+    "assertions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+    "safeEnd": { "type": "boolean" },
+    "abstainReason": { "type": ["string", "null"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "disposition": { "enum": ["cancel", "safe_end"] } }, "required": ["disposition"] },
+      "then": { "properties": { "safeEnd": { "const": true } } },
+      "else": { "properties": { "safeEnd": { "const": false } } }
+    },
+    {
+      "if": { "properties": { "disposition": { "const": "safe_end" } }, "required": ["disposition"] },
+      "then": {
+        "required": ["abstainReason"],
+        "properties": {
+          "abstainReason": { "type": "string", "minLength": 1 },
+          "criticalFields": {
+            "properties": {
+              "itemCode": { "const": null }, "quantity": { "const": null }, "totalDzd": { "const": null },
+              "wilayaCode": { "const": null }, "communeCode": { "const": null }, "deliveryNote": { "const": null }
+            }
+          }
+        },
+        "not": { "required": ["proposedChanges"] }
+      }
+    }
+  ]
+}

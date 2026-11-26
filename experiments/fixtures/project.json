@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "experiment-fixtures",
+  "projectType": "library",
+  "tags": ["type:experiment", "data:synthetic"],
+  "targets": {
+    "generate-scenarios": {
+      "command": "node experiments/fixtures/scripts/generate-scenarios.mjs"
+    },
+    "generate-audio": {
+      "command": "node experiments/fixtures/scripts/generate-audio.mjs"
+    },
+    "lock": {
+      "command": "node experiments/fixtures/scripts/lock-corpus.mjs"
+    },
+    "verify": {
+      "command": "node experiments/fixtures/scripts/verify-corpus.mjs"
+    }
+  }
+}

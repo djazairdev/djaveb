@@ -1,0 +1,892 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://founders.coffee/schemas/d04-run-manifest.v2.schema.json",
+  "title": "D-04 local or benchmark run manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "runKind",
+    "runStatus",
+    "incompleteReason",
+    "corpusVersion",
+    "split",
+    "candidateId",
+    "createdAt",
+    "environment",
+    "benchmarkContext",
+    "spokenDisclosureReviewApprovalReference",
+    "dataClassification",
+    "approvalEvidence",
+    "usage",
+    "coveragePlan",
+    "expectedFixtureCount",
+    "completedFixtureCount",
+    "expectedMeasurementCount",
+    "completedMeasurementCount",
+    "missingMeasurements"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^d04-run-[a-z0-9-]{1,60}$"
+    },
+    "runKind": {
+      "enum": [
+        "fixture-contract",
+        "benchmark"
+      ]
+    },
+    "runStatus": {
+      "enum": [
+        "complete",
+        "incomplete",
+        "failed"
+      ]
+    },
+    "incompleteReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coveragePlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "planType",
+        "plannedFixtureIds",
+        "repeatsPerFixture"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "planType": {
+          "enum": [
+            "fixture-smoke",
+            "screening",
+            "finalist"
+          ]
+        },
+        "plannedFixtureIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^D04-(ROUTINE|SAFETY)-[0-9]{3}$"
+          }
+        },
+        "repeatsPerFixture": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "planType": {
+                "const": "fixture-smoke"
+              }
+            },
+            "required": [
+              "planType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "repeatsPerFixture": {
+                "const": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "planType": {
+                "const": "screening"
+              }
+            },
+            "required": [
+              "planType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "plannedFixtureIds": {
+                "minItems": 10
+              },
+              "repeatsPerFixture": {
+                "minimum": 3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "planType": {
+                "const": "finalist"
+              }
+            },
+            "required": [
+              "planType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "plannedFixtureIds": {
+                "minItems": 60
+              },
+              "repeatsPerFixture": {
+                "minimum": 3
+              }
+            }
+          }
+        }
+      ]
+    },
+    "expectedFixtureCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "completedFixtureCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedMeasurementCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "completedMeasurementCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "missingMeasurements": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fixtureId",
+          "repeatIndex"
+        ],
+        "properties": {
+          "fixtureId": {
+            "type": "string",
+            "pattern": "^D04-(ROUTINE|SAFETY)-[0-9]{3}$"
+          },
+          "repeatIndex": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "corpusVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split": {
+      "enum": [
+        "development",
+        "holdout"
+      ]
+    },
+    "candidateId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtime",
+        "platform"
+      ],
+      "properties": {
+        "runtime": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        }
+      }
+    },
+    "benchmarkContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "providerVersions",
+        "transport",
+        "networkProfile",
+        "routeId",
+        "missingReason"
+      ],
+      "properties": {
+        "providerVersions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9._-]{1,64}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "transport": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "networkProfile": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "routeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "missingReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "NOT_A_CANDIDATE_RUN",
+            "BENCHMARK_CONTEXT_NOT_RECORDED",
+            null
+          ]
+        }
+      }
+    },
+    "spokenDisclosureReviewApprovalReference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "dataClassification": {
+      "const": "synthetic"
+    },
+    "approvalEvidence": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "activityId",
+            "approvalReference",
+            "approver",
+            "authority",
+            "approvedAt",
+            "expiresAt",
+            "approvedSplit",
+            "permittedRoutes",
+            "permittedProviders",
+            "limits"
+          ],
+          "properties": {
+            "activityId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,79}$"
+            },
+            "approvalReference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "approver": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "authority": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "approvedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "(Z|[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00))$"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "(Z|[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00))$"
+            },
+            "approvedSplit": {
+              "enum": [
+                "development",
+                "holdout"
+              ]
+            },
+            "permittedRoutes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,80}$"
+              }
+            },
+            "permittedProviders": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,80}$"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "externalCalls",
+                "providerRequests",
+                "stagingDeployments",
+                "externalSpendUsd",
+                "localComputeCostUsd"
+              ],
+              "properties": {
+                "externalCalls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "providerRequests": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "stagingDeployments": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "externalSpendUsd": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "localComputeCostUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "activityId": {
+                    "const": "offline-noninteractive-synthetic"
+                  }
+                },
+                "required": [
+                  "activityId"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "limits": {
+                    "properties": {
+                      "externalCalls": {
+                        "const": 0
+                      },
+                      "providerRequests": {
+                        "const": 0
+                      },
+                      "stagingDeployments": {
+                        "const": 0
+                      },
+                      "externalSpendUsd": {
+                        "const": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "externalCalls",
+        "providerRequests",
+        "stagingDeployments",
+        "externalSpendUsd",
+        "externalSpendMissingReason",
+        "localComputeCostUsd",
+        "localComputeCostMissingReason"
+      ],
+      "properties": {
+        "externalCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "providerRequests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stagingDeployments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "externalSpendUsd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "externalSpendMissingReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PROVIDER_BILLING_PENDING",
+            "COST_SOURCE_UNAVAILABLE",
+            "EXTERNAL_COST_NOT_ATTRIBUTABLE",
+            null
+          ]
+        },
+        "localComputeCostUsd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "localComputeCostMissingReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "externalSpendUsd": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "externalSpendUsd"
+            ]
+          },
+          "then": {
+            "properties": {
+              "externalSpendMissingReason": {
+                "enum": [
+                  "PROVIDER_BILLING_PENDING",
+                  "COST_SOURCE_UNAVAILABLE",
+                  "EXTERNAL_COST_NOT_ATTRIBUTABLE"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "externalSpendMissingReason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "localComputeCostUsd": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "localComputeCostUsd"
+            ]
+          },
+          "then": {
+            "properties": {
+              "localComputeCostMissingReason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "localComputeCostMissingReason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "approvalEvidence": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "approvalEvidence"
+        ]
+      },
+      "then": {
+        "properties": {
+          "usage": {
+            "properties": {
+              "externalCalls": {
+                "const": 0
+              },
+              "providerRequests": {
+                "const": 0
+              },
+              "stagingDeployments": {
+                "const": 0
+              },
+              "externalSpendUsd": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "const": 0
+                  }
+                ]
+              },
+              "localComputeCostUsd": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runStatus": {
+            "const": "complete"
+          }
+        },
+        "required": [
+          "runStatus"
+        ]
+      },
+      "then": {
+        "properties": {
+          "usage": {
+            "properties": {
+              "externalSpendUsd": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usage": {
+            "anyOf": [
+              {
+                "properties": {
+                  "externalCalls": {
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "externalCalls"
+                ]
+              },
+              {
+                "properties": {
+                  "providerRequests": {
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "providerRequests"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "usage"
+        ]
+      },
+      "then": {
+        "properties": {
+          "benchmarkContext": {
+            "properties": {
+              "routeId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runKind": {
+            "const": "fixture-contract"
+          }
+        },
+        "required": [
+          "runKind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "coveragePlan": {
+            "properties": {
+              "planType": {
+                "const": "fixture-smoke"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "coveragePlan": {
+            "properties": {
+              "planType": {
+                "enum": [
+                  "screening",
+                  "finalist"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "coveragePlan": {
+            "properties": {
+              "planType": {
+                "const": "screening"
+              }
+            },
+            "required": [
+              "planType"
+            ]
+          }
+        },
+        "required": [
+          "coveragePlan"
+        ]
+      },
+      "then": {
+        "properties": {
+          "split": {
+            "const": "development"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "coveragePlan": {
+            "properties": {
+              "planType": {
+                "const": "finalist"
+              }
+            },
+            "required": [
+              "planType"
+            ]
+          }
+        },
+        "required": [
+          "coveragePlan"
+        ]
+      },
+      "then": {
+        "properties": {
+          "split": {
+            "const": "holdout"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runStatus": {
+            "const": "complete"
+          }
+        },
+        "required": [
+          "runStatus"
+        ]
+      },
+      "then": {
+        "properties": {
+          "incompleteReason": {
+            "type": "null"
+          },
+          "missingMeasurements": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "incompleteReason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "missingMeasurements": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usage": {
+            "properties": {
+              "providerRequests": {
+                "minimum": 1
+              }
+            },
+            "required": [
+              "providerRequests"
+            ]
+          }
+        },
+        "required": [
+          "usage"
+        ]
+      },
+      "then": {
+        "properties": {
+          "benchmarkContext": {
+            "properties": {
+              "providerVersions": {
+                "minProperties": 1
+              },
+              "transport": {
+                "type": "string",
+                "minLength": 1
+              },
+              "networkProfile": {
+                "type": "string",
+                "minLength": 1
+              },
+              "missingReason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "approvalEvidence": {
+            "properties": {
+              "approvedSplit": {
+                "const": "development"
+              }
+            },
+            "required": [
+              "approvedSplit"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "approvalEvidence"
+        ]
+      },
+      "then": {
+        "properties": {
+          "split": {
+            "const": "development"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "approvalEvidence": {
+            "properties": {
+              "approvedSplit": {
+                "const": "holdout"
+              }
+            },
+            "required": [
+              "approvedSplit"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "approvalEvidence"
+        ]
+      },
+      "then": {
+        "properties": {
+          "split": {
+            "const": "holdout"
+          }
+        }
+      }
+    }
+  ]
+}

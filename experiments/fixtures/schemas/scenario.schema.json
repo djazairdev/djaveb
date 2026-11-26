@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://founders.coffee/schemas/d04-scenario.schema.json",
+  "title": "D-04 synthetic COD conversation scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "familyId", "group", "category", "language", "orderId", "script", "expectedOutcome"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^D04-(ROUTINE|SAFETY)-[0-9]{3}$" },
+    "familyId": { "type": "string", "pattern": "^D04-FAMILY-(routine|safety)-[a-z0-9-]+-[ab]$" },
+    "group": { "enum": ["routine", "safety"] },
+    "category": { "type": "string", "minLength": 1 },
+    "language": { "enum": ["fr", "darija", "darija-fr"] },
+    "orderId": { "type": "string", "pattern": "^synthetic-order-[0-9]{3}$" },
+    "script": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["speaker", "text"],
+        "properties": {
+          "speaker": { "enum": ["agent", "customer", "system"] },
+          "text": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    },
+    "expectedOutcome": { "$ref": "d04-outcome.schema.json" },
+    "audioFixtureIds": { "type": "array", "items": { "type": "string" } }
+  }
+}
