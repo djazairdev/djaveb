@@ -262,7 +262,9 @@ test('submit_decision validates explicit confirmation, corrections, and cancella
   assert.equal(toolset.submit_decision({ schemaVersion: 1, orderId: 'synthetic-order-999', disposition: 'safe_end' }).error, 'ORDER_NOT_FOUND');
 });
 
-test('fixture-contract replay checks every scenario in memory without a G0 run or artifacts', async () => {
+test('fixture-contract replay checks every scenario in memory without creating run artifacts', async () => {
+  const artifactDirectory = resolve(harnessRoot, 'run-artifacts');
+  const artifactEntriesBefore = (await readdir(artifactDirectory)).sort();
   const toolset = createToolset(orders);
   for (const scenario of scenarioCollection.scenarios) {
     const result = replayScenarioContract(scenario, toolset);
@@ -272,7 +274,7 @@ test('fixture-contract replay checks every scenario in memory without a G0 run o
     assert.equal(row.decisionCorrect, null, 'fixture contract results are not candidate-quality measurements');
     assert.deepEqual(validateMetricRow(row), [], `${scenario.id}: fixture-contract row must satisfy the strict metric contract`);
   }
-  assert.deepEqual(await readdir(resolve(harnessRoot, 'run-artifacts')), ['.gitignore']);
+  assert.deepEqual((await readdir(artifactDirectory)).sort(), artifactEntriesBefore, 'in-memory replay must not create run artifacts');
 });
 
 test('audio generator is byte-deterministic and assets match manifest hashes', async () => {
@@ -660,15 +662,32 @@ test('approval evidence metadata and observed usage are separate, bounded, and f
   assert.match(validateRunManifest(validManifest({ approvalEvidence: syntheticProviderAuthorization({ activityId: 'offline-noninteractive-synthetic' }), usage: approvedUsage })).join('\n'), /offline synthetic activity must retain zero external caps/);
 });
 
-test('G0 approval gate rejects the actual pending record and accepts only complete hypothetical approval data', async () => {
+test('G0 approval gate accepts the recorded development scope and rejects holdout', async () => {
   const g0Markdown = await readFile(resolve(root, 'docs/benchmark/g0-approval.md'), 'utf8');
-  const pending = parseG0Record(g0Markdown);
-  assert.deepEqual(validateG0Record(pending), []);
-  assert.equal(pending.status, 'PENDING');
-  assert.throws(() => assertCanRunG0(pending, 'development'), /status is PENDING/);
+  const approved = parseG0Record(g0Markdown);
+  const approvedNow = Date.parse('2026-11-26T12:00:00+01:00');
+  assert.deepEqual(validateG0Record(approved, { now: approvedNow }), []);
+  assert.equal(approved.status, 'APPROVED');
+  assert.equal(approved.approvedSplit, 'development');
+  assert.equal(assertCanRunG0(approved, 'development', { now: approvedNow }), true);
+  assert.throws(() => assertCanRunG0(approved, 'holdout', { now: approvedNow }), /outside the approved split/);
+
+  const pending = {
+    ...approved,
+    status: 'PENDING',
+    approvalReference: null,
+    approver: null,
+    authority: null,
+    approvedAt: null,
+    expiresAt: null,
+    approvedSplit: null,
+    localHarnessRunAuthorized: false,
+  };
+  assert.deepEqual(validateG0Record(pending, { now: approvedNow }), []);
+  assert.throws(() => assertCanRunG0(pending, 'development', { now: approvedNow }), /status is PENDING/);
 
   const hypotheticalApproval = {
-    ...pending,
+    ...approved,
     status: 'APPROVED',
     approvalReference: 'TEST-ONLY-NOT-A-REAL-APPROVAL',
     approver: 'Unit test actor',

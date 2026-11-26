@@ -1,31 +1,31 @@
 # G0 approval record — D-04 offline synthetic validation demo
 
-**Status: PENDING. This document is not approval to run the demo or harness.**
+**Status: APPROVED for the exact development-only scope below.** Approval was recorded by the Founder/Product Owner on 2026-11-26. It does not authorize activity outside this scope.
 
-The founder selected a pre-incorporation, offline, non-interactive synthetic demo for idea validation. That product-scope decision does not approve G0. D-03 requires the Product owner to set exact numeric attendee, demo-count, and duration caps and record written approval before any harness/demo execution. No approver, authority, approval reference, approval date, expiry, or numeric caps are currently recorded.
+The approved scope permits local D-04 harness execution and offline, non-interactive demos using generated synthetic orders, scripts, and non-speech PCM. Limits: at most 5 observers per demo, 3 demos total, and 20 minutes per demo. Approval expires 2026-12-10 at 23:59 Africa/Algiers time. Development split only; holdout is not authorized.
 
-Current boundary: generated synthetic orders, scripts, and non-speech PCM only; no real customer data, phone numbers, participant speech, microphone, participant interaction, external provider requests, calls, staging deployment, or external spend. Local compute cost is unmetered, not asserted as zero. Payment acceptance and live customer activity remain outside this scope.
+No microphone, participant input, recording, transcription, data collection, physical device, phone call, external provider request, staging deployment, network service, or external spend is authorized. Local compute is unmetered. Payment acceptance and live customer activity remain outside this scope. Any change requires a separate written review and approval before execution.
 
-The structured record below is consumed by the local smoke-command gate. Do not change `status` to `APPROVED` or populate approval fields unless the founder records an actual written decision and the exact scope. A tool test with a hypothetical approved object is not an approval.
+The approval reference records the written decision in this workspace. A manifest reference or passing test is not itself authorization. The smoke-command gate checks the structured record below before selecting fixtures or writing artifacts.
 
 ```json
 {
   "schemaVersion": 1,
-  "status": "PENDING",
+  "status": "APPROVED",
   "scopeId": "offline-noninteractive-synthetic",
   "founderScopeDecisionDate": "2026-11-25",
-  "approvalReference": null,
-  "approver": null,
-  "authority": null,
-  "approvedAt": null,
-  "expiresAt": null,
-  "approvedSplit": null,
-  "localHarnessRunAuthorized": false,
+  "approvalReference": "G0-D04-2026-11-26-01",
+  "approver": "Yagoub Amine",
+  "authority": "Founder and Product Owner",
+  "approvedAt": "2026-11-26T09:58:12+01:00",
+  "expiresAt": "2026-12-10T23:59:00+01:00",
+  "approvedSplit": "development",
+  "localHarnessRunAuthorized": true,
   "holdoutAuthorized": false,
   "limits": {
-    "attendeeCap": null,
-    "demoCountCap": null,
-    "durationMinutesCap": null,
+    "attendeeCap": 5,
+    "demoCountCap": 3,
+    "durationMinutesCap": 20,
     "externalCalls": 0,
     "providerRequests": 0,
     "stagingDeployments": 0,
@@ -35,8 +35,6 @@ The structured record below is consumed by the local smoke-command gate. Do not 
 }
 ```
 
-## Decision items to complete
+## Scope extensions still pending
 
-The Product owner must record exact attendee cap, total demo-count cap, maximum duration per demo, the approved split (`development` only by default), and whether local harness execution is included. The approval record must then contain an approval reference, named approver and authority, approval timestamp, future expiry, and explicit holdout authorization only if holdout is approved. External calls, provider requests, staging deployments, and external spend remain zero for this selected scope.
-
-Even after G0, this approval would cover only the offline synthetic scope it names. Interactive/participant/cloud demos, physical devices, telephony tests, provider use, payments, customer data, or deployment require separate D-03 review/authorization. See [D-03 authorization packet](../compliance/d03-test-authorization.md) and the [D-04 plan](d04-implementation-plan.md).
+This G0 decision covers only the offline synthetic development scope. Interactive or feedback-collecting demos, participant speech, microphone use, provider requests, cloud or staging deployment, physical devices, telephony, holdout fixtures, customer data, and payments each require separate review and written authorization. See the [D-03 authorization packet](../compliance/d03-test-authorization.md) and [D-04 plan](d04-implementation-plan.md).

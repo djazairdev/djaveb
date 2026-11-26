@@ -6,7 +6,7 @@ This directory contains locally authored synthetic COD order facts, scripted sce
 
 ## D-03 boundary
 
-D-03 permits preparation of deterministic synthetic orders and audio, but the current packet is **not permission to execute a harness/demo run**. Exact attendee, demo-count, and duration caps and written G0 approval remain pending. The audio generator and corpus-lock commands below create or verify fixtures only; they do not run the benchmark. Do not use Apple system voices for committed/shared output. The spoken Darija and French clips required by D-04 task 6 are **BLOCKED** pending a rights-cleared local TTS engine/voice, documented redistribution/commercial-use rights, and an empirical reproducibility and language-intelligibility check. Tone, noise, and silence fixtures are not speech clips.
+D-03 authorizes the exact offline synthetic development scope recorded in [G0 approval](../../docs/benchmark/g0-approval.md), including local harness execution through 2026-12-10. Holdout, participant input/audio, provider use, calls, staging, deployments, and external spend remain unauthorized. The audio generator and corpus-lock commands below create or verify fixtures; they do not run the benchmark. Do not use Apple system voices for committed/shared output. The spoken Darija and French clips required by D-04 task 6 are **BLOCKED** pending a rights-cleared local TTS engine/voice, documented redistribution/commercial-use rights, and an empirical reproducibility and language-intelligibility check. Tone, noise, and silence fixtures are not speech clips.
 
 ## Contents and commands
 

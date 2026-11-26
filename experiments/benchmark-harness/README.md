@@ -1,6 +1,6 @@
 # D-04 local synthetic benchmark harness
 
-**Status:** authored and locally testable; D-04 task 9 harness runs are **NOT_RUN** pending written G0 approval and exact caps. D-04 task 6 spoken clips are **BLOCKED** pending a rights-cleared local source and empirical language/reproducibility checks.
+**Status:** G0 is approved for the exact offline synthetic development scope through 2026-12-10. On 2026-11-26, the complete development smoke covered 39/39 fixtures and the incomplete smoke covered 3/39 with 36 exact missing keys; both recorded zero external calls, provider requests, deployments, and spend. Local compute remains unmetered. D-04 task 6 spoken clips remain **BLOCKED** pending a rights-cleared local source and empirical language/reproducibility checks.
 
 ## D-04 task traceability
 
@@ -14,18 +14,18 @@
 | 6. Signal and speech fixtures | `PARTIALLY IMPLEMENTED` | Deterministic signal, silence, seeded-noise, and timing WAVs have manifests and hashes. Ten spoken Darija/French clips are `BLOCKED` pending a cleared source license plus empirical reproduction and intelligibility results. |
 | 7. Corpus lock | `PROVISIONAL` | Stable development/holdout split and integrity hashes verify; final freeze waits for completion of task 6 speech. |
 | 8. Metrics and run artifacts | `IMPLEMENTED; spoken privacy gate UNVERIFIED without approved evidence` | Rows include the PRD §5.4 benchmark fields, repeat indices, versioned coverage plans, exact missing fixture/repeat keys, and manifest-matched candidate/provider/transport/network metadata. Screening minimums are enforced; finalist coverage remains unavailable until the holdout corpus reaches 60 fixtures. Spoken disclosure has a bounded evidence annotation; absent authorized evidence remains `null`, never an inferred pass. |
-| 9. Local smoke check | `NOT_RUN / BLOCKED` | Success and incomplete-run commands are wired and G0-gated. D-03 forbids harness execution until exact caps and written approval exist. |
-| 10. G0 decision | `PENDING` | [G0 record](../../docs/benchmark/g0-approval.md) records the founder’s scope choice but no approval, caps, approver, or expiry. |
+| 9. Local smoke check | `VERIFIED` | Complete development fixture-contract replay: 39/39 rows, no missing keys. Incomplete replay: 3/39 rows, with 36 exact missing fixture/repeat keys. Both run manifests record the approved development scope and zero external activity; artifacts are under ignored `run-artifacts/{smoke-development,incomplete-smoke-development}/`. This is not a candidate quality benchmark. |
+| 10. G0 decision | `APPROVED` | [G0 record](../../docs/benchmark/g0-approval.md) authorizes development-only local harness execution through 2026-12-10, with caps of 5 observers, 3 demos, and 20 minutes per demo. |
 
 ## Scope and safety boundary
 
 The harness accepts only versioned synthetic fixture records. It makes no network requests, provider calls, deployments, real calls, audio recordings, or order writes. `get_order` returns a frozen copy of a synthetic order. `submit_decision` validates and reports a proposed simulated result with `persisted: false`; it cannot mutate the fixture store.
 
-The D-03 packet says it is not permission to run the harness. Do not run either smoke target until `docs/benchmark/g0-approval.md` has a complete, future-dated `APPROVED` record with numeric attendee/demo/duration caps and explicit `localHarnessRunAuthorized: true`. The smoke command fails closed otherwise. Holdout use needs a separate explicit `holdoutAuthorized: true`. This gate is in addition to any later route-specific approval.
+The current [G0 record](../../docs/benchmark/g0-approval.md) authorizes development-only local synthetic harness runs until its expiry. The gate remains fail-closed outside that scope. Holdout use, participant interaction or audio, physical devices, provider requests, calls, staging, and spend need separate written approvals; this G0 does not authorize them.
 
-The founder-selected boundary is an offline, non-interactive synthetic validation demo. It has no microphone, participant input, data collection, external provider, staging deployment, calls, or external spend. Exact attendee, demo-count, and duration caps remain pending. Local compute has not been metered.
+The approved boundary is an offline, non-interactive synthetic validation demo. It has no microphone, participant input, data collection, external provider, staging deployment, calls, or external spend. Caps are 5 observers per demo, 3 demos total, and 20 minutes per demo. Local compute has not been metered.
 
-The run manifest keeps `approvalEvidence` metadata separate from observed `usage`. A reference, activity/split scope, permitted routes and providers, active time window, and caps recorded in a manifest are evidence fields; the manifest itself does not grant permission. Artifact validation accepts nonzero future synthetic usage only when a separately documented activity-specific approval reference and scope are recorded and the observed route/provider usage and costs fit those caps. Both provider requests and external calls require a recorded route identifier that matches the permitted routes. This validator does not execute any provider, network, call, or deployment path. The only runner is still the offline fixture-contract runner, which calls `assertCanRunG0` before selecting fixtures or writing artifacts and remains unavailable while the G0 record is `PENDING`. The current G0 record has not been changed.
+The run manifest keeps `approvalEvidence` metadata separate from observed `usage`. A reference, activity/split scope, permitted routes and providers, active time window, and caps recorded in a manifest are evidence fields; the manifest itself does not grant permission. Artifact validation accepts nonzero future synthetic usage only when separately documented activity-specific approval evidence exists and the observed route/provider usage and costs fit those caps. Both provider requests and external calls require a recorded route identifier that matches the permitted routes. This validator does not execute any provider, network, call, or deployment path. The only runner is the offline fixture-contract runner, which calls `assertCanRunG0` before selecting fixtures or writing artifacts. The current G0 authorizes only development-only local synthetic runs; the holdout and all external activity remain unauthorized.
 
 ## Layout and safe checks
 
@@ -43,15 +43,16 @@ pnpm exec nx run benchmark-harness:test
 pnpm exec nx run benchmark-harness:verify
 ```
 
-The following commands are intentionally **not run** until G0 and exact caps are recorded:
+The approved development commands are:
 
 ```sh
 pnpm exec nx run benchmark-harness:smoke
 pnpm exec nx run benchmark-harness:smoke-incomplete
-pnpm exec nx run benchmark-harness:smoke-holdout
 ```
 
-When authorized, the development command writes a local synthetic fixture-contract bundle. The incomplete command writes a deliberately partial development bundle to prove incomplete-run reporting. The holdout command additionally requires the explicit CLI flag and `holdoutAuthorized: true` in an approved G0 record. The replay calls `get_order` and `submit_decision` and checks expected dispositions/field sets, but it does not evaluate an AI candidate; its contract rows never count as candidate quality or latency. The G0 gate is checked before fixture selection or artifact creation.
+The development command writes a local synthetic fixture-contract bundle. The incomplete command writes a deliberately partial development bundle to prove incomplete-run reporting. The replay calls `get_order` and `submit_decision` and checks expected dispositions/field sets, but it does not evaluate an AI candidate; its contract rows never count as candidate quality or latency. The G0 gate is checked before fixture selection or artifact creation.
+
+Holdout remains unauthorized under the current G0 record. The holdout target also requires the explicit CLI flag and `holdoutAuthorized: true` in a separate approved record; do not run it under the current scope.
 
 ## Shared tool contracts
 
