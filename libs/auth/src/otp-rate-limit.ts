@@ -1,6 +1,8 @@
 const WINDOW_MS = 15 * 60 * 1000;
 const EMAIL_LIMIT = 3;
 const IP_LIMIT = 20;
+const AUTHENTICATED_MUTATION_LIMIT = 10;
+const ANONYMOUS_MUTATION_IP_LIMIT = 20;
 
 async function hmacKey(secret: string, value: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -27,6 +29,17 @@ async function consume(db: D1Database, keyHash: string, now: number, limit: numb
   `).bind(keyHash, now, now + WINDOW_MS, now, now, now, now, now + WINDOW_MS, now, limit).first<{ attempts: number }>();
   return row !== null;
 }
+
+const consumeScopedLimit = async (
+  db: D1Database,
+  secret: string,
+  scope: string,
+  now: number,
+  limit: number,
+): Promise<boolean> => {
+  await db.prepare('DELETE FROM auth_rate_limit WHERE expires_at <= ?').bind(now).run();
+  return consume(db, await hmacKey(secret, scope), now, limit);
+};
 
 async function consumeDailyEmailBudget(db: D1Database, now: number, limit: number): Promise<boolean> {
   const day = new Date(now).toISOString().slice(0, 10);
@@ -65,5 +78,31 @@ export async function consumeEmailOtpLimits(
   if (!await consume(db, emailKey, now, EMAIL_LIMIT)) return 'rate_limited';
   return 'allowed';
 }
+
+export const consumeAuthenticatedMutationLimit = async (
+  db: D1Database,
+  secret: string,
+  userId: string,
+  now = Date.now(),
+): Promise<boolean> => consumeScopedLimit(
+  db,
+  secret,
+  `auth-mutation:user:${userId}`,
+  now,
+  AUTHENTICATED_MUTATION_LIMIT,
+);
+
+export const consumeAnonymousMutationIpLimit = async (
+  db: D1Database,
+  secret: string,
+  clientIp: string,
+  now = Date.now(),
+): Promise<boolean> => consumeScopedLimit(
+  db,
+  secret,
+  `auth-mutation:ip:${clientIp}`,
+  now,
+  ANONYMOUS_MUTATION_IP_LIMIT,
+);
 
 export const otpRateLimitDefaults = Object.freeze({ windowMs: WINDOW_MS, emailLimit: EMAIL_LIMIT, ipLimit: IP_LIMIT });

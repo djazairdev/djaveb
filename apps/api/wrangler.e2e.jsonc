@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "djaveb-api-e2e-local",
+  "main": "test/e2e/worker.ts",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "vars": {
+    "APP_ORIGIN": "https://localhost:3001",
+    "BETTER_AUTH_SECRET": "local-e2e-only-not-a-secret-000000000000000000",
+    "AUTH_EMAIL_FROM": "no-reply@example.test",
+    "AUTH_EMAIL_ALLOWED_RECIPIENTS": "*",
+    "AUTH_EMAIL_DAILY_LIMIT": "10",
+    "TURNSTILE_SITE_KEY": "test-only-site-key",
+    "TURNSTILE_SECRET_KEY": "test-only-secret-key"
+  },
+  "send_email": [{ "name": "EMAIL", "remote": false }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "djaveb-e2e-only",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "remote": false,
+      "migrations_dir": "migrations"
+    }
+  ]
+}

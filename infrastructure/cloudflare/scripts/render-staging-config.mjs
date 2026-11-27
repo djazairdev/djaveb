@@ -15,6 +15,8 @@ export function buildStagingConfigs(manifest, env) {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID;
   const zoneId = decision?.zoneId;
   const databaseId = decision?.d1DatabaseId;
+  const turnstileSiteKey = env.TURNSTILE_SITE_KEY;
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY;
   if (decision?.status !== 'authorized' || manifest.deployment?.enabled !== true) errors.push('Task 2 staging authorization is missing');
   if (env.STAGING_HOSTNAME && env.STAGING_HOSTNAME !== host) errors.push('STAGING_HOSTNAME conflicts with the Task 2 decision');
   if (!ID.test(accountId ?? '')) errors.push('A Cloudflare account ID from local staging vars or protected workflow vars is required');
@@ -26,6 +28,8 @@ export function buildStagingConfigs(manifest, env) {
   if (!manifest.resources?.some((resource) => resource.binding === 'EMAIL')) errors.push('EMAIL resource is missing from the manifest');
   if (!manifest.resources?.some((resource) => resource.binding === 'DB' && resource.status === 'enabled' && resource.resourceId === databaseId)) errors.push('Existing D1 resource must be enabled with its verified ID');
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) errors.push('A Better Auth secret of at least 32 characters is required');
+  if (typeof turnstileSiteKey !== 'string' || !turnstileSiteKey.trim()) errors.push('A Turnstile site key is required');
+  if (typeof turnstileSecret !== 'string' || turnstileSecret.length < 1) errors.push('A Turnstile secret key is required');
   if (errors.length) throw new Error(errors.join('\n'));
 
   const routes = manifest.deployment.routes;
@@ -37,10 +41,10 @@ export function buildStagingConfigs(manifest, env) {
   const common = { account_id: accountId, workers_dev: false, compatibility_date: '2026-11-26' };
   const apiBase = {
     $schema: './node_modules/wrangler/config-schema.json', name: apiWorker.serviceName, main: apiWorker.entrypoint,
-    ...common, secrets: { required: ['BETTER_AUTH_SECRET'] },
+    ...common, secrets: { required: ['BETTER_AUTH_SECRET', 'TURNSTILE_SECRET_KEY'] },
     d1_databases: [{ binding: 'DB', database_name: decision.d1DatabaseName, database_id: databaseId, migrations_dir: 'migrations' }],
     send_email: [{ name: 'EMAIL', allowed_sender_addresses: [sender] }],
-    vars: { APP_ORIGIN: `https://${host}`, AUTH_EMAIL_FROM: sender, AUTH_EMAIL_ALLOWED_RECIPIENTS: '*', AUTH_EMAIL_DAILY_LIMIT: String(decision.maxEmailMessagesPerDay) },
+    vars: { APP_ORIGIN: `https://${host}`, AUTH_EMAIL_FROM: sender, AUTH_EMAIL_ALLOWED_RECIPIENTS: '*', AUTH_EMAIL_DAILY_LIMIT: String(decision.maxEmailMessagesPerDay), TURNSTILE_SITE_KEY: turnstileSiteKey },
   };
   const apiBootstrap = { ...apiBase };
   const api = { ...apiBase, routes: [{ pattern: `${host}/api/*`, zone_id: zoneId }] };
@@ -54,7 +58,7 @@ export function buildStagingConfigs(manifest, env) {
 
 export function renderStagingConfigs({ manifest, env = process.env, root = ROOT }) {
   const configs = buildStagingConfigs(manifest, loadStagingEnvironment({ env, root }));
-  // Only write after every approval/input check passes. Outputs are ignored, runtime configs.
+  /* Only write after every approval/input check passes. Outputs are ignored, runtime configs. */
   writeFileSync(resolve(root, 'apps/api/wrangler.staging.generated.jsonc'), `${JSON.stringify(configs.api, null, 2)}\n`, { mode: 0o600 });
   writeFileSync(resolve(root, 'apps/api/wrangler.staging.bootstrap.generated.jsonc'), `${JSON.stringify(configs.apiBootstrap, null, 2)}\n`, { mode: 0o600 });
   writeFileSync(resolve(root, 'apps/dashboard/wrangler.staging.generated.jsonc'), `${JSON.stringify(configs.dashboard, null, 2)}\n`, { mode: 0o600 });

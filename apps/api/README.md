@@ -29,6 +29,8 @@ nx run api:test
 nx run api:build
 ```
 
-These are code, migration, and local build checks. They do not prove live email delivery, Cloudflare D1 behavior, deployed origin routing, or staging acceptance. The D-03 matrix remains authoritative for those activities.
+These checks do not prove live email delivery, deployed origin routing, or staging acceptance. The D-03 matrix remains authoritative for those activities.
 
-The API route tests run Hono requests against the checked-in migration using Node's in-memory SQLite and an injected session provider. That verifies tenant queries, role checks, and route behavior without contacting Better Auth, an email sender, or Cloudflare. It does not replace deployed Better Auth/D1/email integration checks.
+API Worker integration tests use Cloudflare's `@cloudflare/vitest-plugin` in local workerd/Miniflare with a real D1 binding and locally simulated `send_email` binding, applying checked-in migrations through the plugin migration helper. Route tests inject deterministic authenticated sessions only; Cloudflare bindings are not mocked. OTP rejection tests inject only Siteverify HTTP transport and verify the request token header, fail-closed behavior, and no quota/verification writes on rejection. Playwright E2E uses the local Email simulator to exercise Better Auth sign-in and reads the one-time code from its local-only output. Turnstile replay protection is exercised in local D1, and the exported Worker is invoked through `exports.default.fetch()`.
+
+Run `pnpm run test` from the workspace root for the API project target. This is local platform integration evidence, not staging acceptance: it does not call Siteverify, send email, or contact Cloudflare's control plane.

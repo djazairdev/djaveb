@@ -8,11 +8,12 @@ This runbook describes Task 2 staging under the scoped [founder authorization](.
 - Dashboard server code calls the API Worker through the `API` service binding. It forwards only the browser cookie to the API session endpoint; anonymous dashboard routes redirect to `/login`.
 - The API owns the Better Auth session, tenant membership, and synthetic-order D1 data. Device enrollment, calls, outcomes, review records, and provider integrations are outside this staging slice.
 - The API uses Cloudflare's native `EMAIL.send()` binding for sign-in codes. The founder chose to allow all recipient addresses while restricting the binding to exactly `no-reply@ksarjs.com`. A D1 atomic budget of 10 messages per UTC day plus per-email/IP rate limits bound OTP issuance. No workflow step sends a sign-in email.
+- Public sign-in-code requests require a Turnstile challenge. The API calls Siteverify, checks the configured hostname, `email_sign_in` action, five-minute age and D1-backed single use before consuming email quota. The browser site key is a protected staging variable; the Siteverify secret is a protected GitHub secret and Worker secret. Neither key is printed or written into generated Wrangler config.
 - D1 migrations are applied before API deployment. The API deploys before the dashboard service binding is used. Teardown requires separate written approval.
 
 ## Inputs required before deploy readiness
 
-The protected GitHub `staging` environment must have branch restrictions and a required reviewer. The manifest records the previously read-verified `ksarjs.com` zone and existing `djaveb-staging` database. Cloudflare Email Sending and its MX, SPF, DKIM, and DMARC records were reported present in the earlier 2026-11-27 check; the later confirmation attempt failed before a response, so do not interpret this runbook as live confirmation. The hostname has no DNS record yet; the Dashboard Custom Domain deployment provisions the DNS record and certificate after the Access application is configured. Local rendering reads only the Cloudflare account ID and Better Auth secret from ignored `apps/dashboard/.dev.vars`; it never copies the API token into generated configs. CI uses protected GitHub vars/secrets.
+The protected GitHub `staging` environment must have branch restrictions and a required reviewer. The manifest records the previously read-verified `ksarjs.com` zone and existing `djaveb-staging` database. Cloudflare Email Sending and its MX, SPF, DKIM, and DMARC records were reported present in the earlier 2026-11-27 check; the later confirmation attempt failed before a response, so do not interpret this runbook as live confirmation. The hostname has no DNS record yet; the Dashboard Custom Domain deployment provisions the DNS record and certificate after the Access application is configured. Local rendering may read the Cloudflare account ID, Better Auth secret, and Turnstile keys from ignored `apps/dashboard/.dev.vars`; it never copies the API token or Turnstile secret into generated configs. CI uses protected GitHub vars/secrets.
 
 The Access application covers both the dashboard and `/api/*` on the same hostname, uses One-time PIN, and limits its allow policy to the founder identity held in a protected local/GitHub secret. That identity is separate from the Better Auth OTP recipient policy, which allows all recipients. The app's Service Auth policy permits the single staging smoke token; it does not replace the founder's interactive Access identity.
 
@@ -21,11 +22,13 @@ The Access application covers both the dashboard and `/api/*` on the same hostna
 - `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account identifier.
 - `STAGING_HOSTNAME`: `staging.ksarjs.com`.
 - `STAGING_ACCESS_SERVICE_TOKEN_ID`: ID of the single service token permitted by the app-specific Service Auth policy.
+- `TURNSTILE_SITE_KEY`: public widget site key allowed for `staging.ksarjs.com`.
 
 **Environment secrets:**
 
 - `CLOUDFLARE_API_TOKEN`: narrowly scoped token for the approved account/services.
 - `BETTER_AUTH_SECRET`: random secret of at least 32 characters.
+- `TURNSTILE_SECRET_KEY`: Siteverify secret for the staging widget; never place it in vars or generated Wrangler files.
 - `STAGING_ACCESS_ALLOWED_EMAIL`: founder identity used by the Access allow policy. Keep it only as a protected environment secret; the verifier reads it at runtime and never prints or writes it.
 - `STAGING_ACCESS_CLIENT_ID` and `STAGING_ACCESS_CLIENT_SECRET`: Access service token used by post-deploy smoke checks.
 

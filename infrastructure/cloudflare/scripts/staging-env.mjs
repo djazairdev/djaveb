@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const LOCAL_KEYS = new Set(['CLOUDFLARE_ACCOUNT_ID', 'BETTER_AUTH_SECRET']);
+const LOCAL_KEYS = new Set(['CLOUDFLARE_ACCOUNT_ID', 'BETTER_AUTH_SECRET', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY']);
 
 /**
- * Load only non-token staging inputs from the ignored dashboard .dev.vars file.
+ * Load only approved staging inputs from the ignored dashboard .dev.vars file.
  * Cloudflare credentials are deliberately never copied into a generated config.
  */
 export function loadStagingEnvironment({ env = process.env, root } = {}) {

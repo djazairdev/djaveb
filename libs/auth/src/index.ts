@@ -2,7 +2,7 @@
 // Adapted from the per-request Better Auth and D1/Drizzle setup in
 // djazairdev/founders.coffee libs/auth/src/auth.ts at
 // 4b3613c9f86793ef9d5d3cf79715cea2158a6d04 (AGPL-3.0-only).
-// License and provenance: licenses/third-party/founders-coffee/NOTICE.md.
+// License and per-file provenance: licenses/third-party/founders-coffee/NOTICE.md.
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
@@ -66,14 +66,13 @@ export function validatedAppOrigin(value: string | undefined): string {
   return parsed.origin;
 }
 
-export function createAuth(env: AuthEnvironment) {
+/** Binds D1 and Better Auth per request so concurrent Worker requests do not share adapter state. */
+export const createAuth = (env: AuthEnvironment) => {
   const appOrigin = validatedAppOrigin(env.APP_ORIGIN);
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new AuthConfigurationError();
   }
 
-  // Bind D1 and Better Auth per request. A Worker module singleton would retain request-scoped
-  // D1 state across invocations and can serialize unrelated requests behind one adapter instance.
   const db = drizzle(env.DB, { schema: authSchema });
   const organizationPlugin = organization({
     allowUserToCreateOrganization: true,
@@ -157,6 +156,6 @@ export function createAuth(env: AuthEnvironment) {
       organizationPlugin,
     ],
   });
-}
+};
 
 export type Auth = ReturnType<typeof createAuth>;

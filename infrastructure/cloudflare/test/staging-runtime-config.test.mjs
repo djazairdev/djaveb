@@ -28,6 +28,8 @@ const manifestForTest = () => {
 const envForTest = () => ({
   CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
   BETTER_AUTH_SECRET: 's'.repeat(40),
+  TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret-test-only',
 });
 
 test('generated Wrangler configs bind the Task 2 D1 and sender-only email binding with Custom Domain and API route', () => {
@@ -40,9 +42,20 @@ test('generated Wrangler configs bind the Task 2 D1 and sender-only email bindin
   assert.equal(configs.api.vars.AUTH_EMAIL_ALLOWED_RECIPIENTS, '*');
   assert.equal(configs.api.vars.AUTH_EMAIL_DAILY_LIMIT, '3');
   assert.deepEqual(configs.dashboard.services, [{ binding: 'API', service: 'djaveb-api-staging' }]);
-  assert.deepEqual(configs.api.secrets, { required: ['BETTER_AUTH_SECRET'] });
+  assert.deepEqual(configs.api.secrets, { required: ['BETTER_AUTH_SECRET', 'TURNSTILE_SECRET_KEY'] });
+  assert.equal(configs.api.vars.TURNSTILE_SITE_KEY, envForTest().TURNSTILE_SITE_KEY);
+  assert.equal(JSON.stringify(configs.api).includes(envForTest().TURNSTILE_SECRET_KEY), false);
   assert.deepEqual(configs.dashboard.secrets, { required: [] });
   assert.deepEqual(configs.dashboard.routes, [{ pattern: 'staging.example.test', custom_domain: true }]);
+});
+
+test('staging config generation fails closed without Turnstile site and secret keys', () => {
+  const missingSiteKey = envForTest();
+  delete missingSiteKey.TURNSTILE_SITE_KEY;
+  assert.throws(() => buildStagingConfigs(manifestForTest(), missingSiteKey), /Turnstile site key is required/);
+  const missingSecretKey = envForTest();
+  delete missingSecretKey.TURNSTILE_SECRET_KEY;
+  assert.throws(() => buildStagingConfigs(manifestForTest(), missingSecretKey), /Turnstile secret key is required/);
 });
 
 test('renderer accepts Task 2 authorization while D-03 remains pending and rejects conflicting resource IDs', () => {
