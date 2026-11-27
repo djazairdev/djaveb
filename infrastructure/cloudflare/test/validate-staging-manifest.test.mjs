@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { configuredRoutes, validateStagingManifest } from '../scripts/validate-staging-manifest.mjs';
+
+const rootDirectory = fileURLToPath(new URL('../../..', import.meta.url));
+const manifestPath = new URL('../staging/manifest.json', import.meta.url);
+const readManifest = () => JSON.parse(readFileSync(manifestPath, 'utf8'));
+
+test('current staging manifest records scoped Task 2 authorization while D-03 remains pending', () => {
+  assert.deepEqual(validateStagingManifest(readManifest(), { rootDirectory }), []);
+});
+
+test('required manifest fields are rejected when absent', () => {
+  const manifest = readManifest();
+  delete manifest.authorization;
+
+  const errors = validateStagingManifest(manifest, { rootDirectory });
+  assert.ok(errors.some((error) => error === 'manifest.authorization is required by the manifest schema'));
+});
+
+test('Wrangler route and routes config forms are both recognized', () => {
+  const errors = [];
+  assert.deepEqual(configuredRoutes({ route: { pattern: 'stage.example.test/*' } }, 'test-worker', errors), ['stage.example.test/*']);
+  assert.deepEqual(configuredRoutes({ routes: ['stage.example.test/*'] }, 'test-worker', errors), ['stage.example.test/*']);
+  assert.deepEqual(configuredRoutes({ routes: [{ pattern: 'stage.example.test/*' }] }, 'test-worker', errors), ['stage.example.test/*']);
+  assert.deepEqual(errors, []);
+});
+
+test('deployment preflight accepts verified Access without treating pending D-03 as the project gate', () => {
+  const manifest = readManifest();
+  const errors = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
+
+  assert.equal(errors.some((error) => error.includes('D-03')), false);
+  assert.equal(errors.some((error) => error.includes('Cloudflare Access application')), false);
+
+  manifest.deployment.accessControl.status = 'pending';
+  manifest.deployment.accessControl.applicationId = null;
+  const withoutAccess = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
+  assert.ok(withoutAccess.some((error) => error.includes('Cloudflare Access application')));
+});
+
+test('founder Task 2 authorization remains effective while D-03 status is pending', () => {
+  const manifest = readManifest();
+  manifest.authorization.status = 'pending';
+  manifest.deployment.enabled = true;
+
+  const errors = validateStagingManifest(manifest, { rootDirectory });
+  assert.equal(errors.some((error) => error.includes('D-03')), false);
+});
+
+test('pending resources cannot carry IDs that might be deployed accidentally', () => {
+  const manifest = readManifest();
+  manifest.resources.find((resource) => resource.binding === 'DEVICE_COORDINATOR').resourceId = '0123456789abcdef0123456789abcdef';
+
+  const errors = validateStagingManifest(manifest, { rootDirectory });
+  assert.ok(errors.some((error) => error.includes('DEVICE_COORDINATOR is planned but already has a resource ID')));
+});
+
+test('D-19 resources remain deferred from initial Task 1 deployment preflight', () => {
+  const manifest = readManifest();
+  manifest.authorization.status = 'approved';
+  manifest.deployment.enabled = true;
+  manifest.deployment.requiredResources = ['DB'];
+  manifest.resources.find((resource) => resource.binding === 'DEVICE_COORDINATOR').status = 'planned';
+  manifest.resources.find((resource) => resource.binding === 'CALL_JOBS').status = 'planned';
+  manifest.resources.find((resource) => resource.binding === 'CALL_JOBS_DLQ').status = 'planned';
+
+  const errors = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
+  assert.equal(errors.includes('DEVICE_COORDINATOR is not provisioned and enabled'), false);
+  assert.equal(errors.includes('CALL_JOBS is not provisioned and enabled'), false);
+  assert.equal(errors.includes('CALL_JOBS_DLQ is not provisioned and enabled'), false);
+});
+
+test('a Cloudflare binding cannot be enabled without an explicit resource ID', () => {
+  const manifest = readManifest();
+  manifest.resources[0].status = 'enabled';
+  manifest.resources[0].resourceId = null;
+
+  const errors = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
+  assert.ok(errors.some((error) => error.includes('enabled without an explicit resource ID')));
+});
+
+test('inference remains unavailable under the scoped Task 2 authorization', () => {
+  const manifest = readManifest();
+  manifest.inference.enabled = true;
+
+  const errors = validateStagingManifest(manifest, { rootDirectory });
+  assert.ok(errors.some((error) => error.includes('Inference must remain disabled outside')));
+});
+
+test('deploy mode also requires protected environment credentials matching the approved account', () => {
+  const manifest = readManifest();
+
+  const errors = validateStagingManifest(manifest, {
+    rootDirectory,
+    mode: 'deploy',
+    env: {},
+  });
+  assert.ok(errors.some((error) => error.includes('Protected staging environment token is missing')));
+  assert.ok(errors.some((error) => error.includes('valid protected staging account ID')));
+});

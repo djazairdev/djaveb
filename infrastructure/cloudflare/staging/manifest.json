@@ -1,0 +1,147 @@
+{
+  "$schema": "./manifest.schema.json",
+  "schemaVersion": 1,
+  "environment": "staging",
+  "authorization": {
+    "status": "pending",
+    "authorizationDocument": "docs/compliance/d03-test-authorization.md",
+    "approvalEvidence": null,
+    "accountId": null,
+    "approvedAt": null,
+    "expiresAt": null,
+    "approvedServices": [],
+    "dataScope": null,
+    "region": null,
+    "maxDeployments": 0,
+    "maxProviderRequests": 0,
+    "maxEmailMessages": 0,
+    "maxRuntimeMinutes": 0,
+    "maxConcurrency": 0,
+    "maxSpendUsd": 0
+  },
+  "task2Staging": {
+    "status": "authorized",
+    "decisionDocument": "docs/compliance/task2-staging-authorization.md",
+    "authorizedAt": "2026-11-27T00:00:00.000Z",
+    "hostname": "staging.ksarjs.com",
+    "zoneName": "ksarjs.com",
+    "zoneId": "dda73c13b61d11a16bd2104c8e986a62",
+    "accountIdSource": "apps/dashboard/.dev.vars:CLOUDFLARE_ACCOUNT_ID",
+    "d1DatabaseName": "djaveb-staging",
+    "d1DatabaseId": "ba1f27ed-1c7f-48c5-8761-72efb0c394db",
+    "emailSender": "no-reply@ksarjs.com",
+    "recipientPolicy": "all",
+    "maxDeployments": 3,
+    "maxEmailMessagesPerDay": 10,
+    "maxProviderRequests": 0
+  },
+  "deployment": {
+    "enabled": true,
+    "trigger": "workflow_dispatch",
+    "githubEnvironment": "staging",
+    "workersDev": false,
+    "routes": ["staging.ksarjs.com", "staging.ksarjs.com/api/*"],
+    "requiredResources": ["DB", "EMAIL"],
+    "accessControl": {
+      "status": "approved",
+      "provider": "cloudflare-access",
+      "applicationId": "f5953894-226f-47f3-bea4-606ed670188a",
+      "hostname": "staging.ksarjs.com"
+    }
+  },
+  "workers": [
+    {
+      "serviceName": "djaveb-dashboard-staging",
+      "role": "TanStack Start dashboard",
+      "entrypoint": "@tanstack/react-start/server-entry",
+      "entrypointPath": "apps/dashboard/src/router.tsx",
+      "configPath": "apps/dashboard/wrangler.jsonc",
+      "routeTemplate": "${STAGING_HOSTNAME}",
+      "route": "staging.ksarjs.com",
+      "status": "ready"
+    },
+    {
+      "serviceName": "djaveb-api-staging",
+      "role": "Hono API",
+      "entrypoint": "src/index.ts",
+      "entrypointPath": "apps/api/src/index.ts",
+      "configPath": "apps/api/wrangler.jsonc",
+      "routeTemplate": "${STAGING_HOSTNAME}/api/*",
+      "route": "staging.ksarjs.com/api/*",
+      "status": "ready"
+    }
+  ],
+  "futureWorkers": [
+    {
+      "serviceName": "djaveb-call-jobs-staging",
+      "implementationGate": "D-19",
+      "status": "not_scaffolded"
+    },
+    {
+      "serviceName": "djaveb-voice-agent-staging",
+      "implementationGate": "G2",
+      "status": "not_scaffolded"
+    }
+  ],
+  "resources": [
+    {
+      "binding": "DB",
+      "kind": "d1",
+      "name": "djaveb-staging",
+      "workerService": "djaveb-api-staging",
+      "resourceId": "ba1f27ed-1c7f-48c5-8761-72efb0c394db",
+      "status": "enabled"
+    },
+    {
+      "binding": "EMAIL",
+      "kind": "email_send_binding",
+      "name": "Cloudflare Email Sending, sender restricted; all recipients allowed",
+      "workerService": "djaveb-api-staging",
+      "resourceId": null,
+      "status": "enabled"
+    },
+    {
+      "binding": "DEVICE_COORDINATOR",
+      "kind": "durable_object_namespace",
+      "name": "djaveb-staging-device-coordinator",
+      "className": null,
+      "workerService": "djaveb-api-staging",
+      "resourceId": null,
+      "status": "planned"
+    },
+    {
+      "binding": "CALL_JOBS",
+      "kind": "queue_producer",
+      "name": "djaveb-call-jobs-staging",
+      "workerService": "djaveb-api-staging",
+      "resourceId": null,
+      "status": "planned"
+    },
+    {
+      "binding": "CALL_JOBS_DLQ",
+      "kind": "queue_dead_letter",
+      "name": "djaveb-call-jobs-staging-dlq",
+      "workerService": "djaveb-call-jobs-staging",
+      "resourceId": null,
+      "status": "planned"
+    }
+  ],
+  "inference": {
+    "binding": "AI",
+    "provider": "cloudflare-workers-ai",
+    "enabled": false,
+    "requestsEnabled": false,
+    "modelId": null,
+    "dataScope": null
+  },
+  "migrations": {
+    "path": "apps/api/migrations",
+    "ownerTask": "Task 2",
+    "remoteApplyAllowed": true,
+    "emptyMigrationAllowed": false
+  },
+  "teardown": {
+    "deletionSeparatelyAuthorized": true,
+    "runbook": "infrastructure/cloudflare/staging/README.md"
+  }
+}
