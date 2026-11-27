@@ -2,7 +2,7 @@
 // Adapted from the Better Auth D1/Drizzle table patterns in
 // djazairdev/founders.coffee libs/db/src/schema.ts at
 // 4b3613c9f86793ef9d5d3cf79715cea2158a6d04 (AGPL-3.0-only).
-// License and provenance: licenses/third-party/founders-coffee/NOTICE.md.
+// License and per-file provenance: licenses/third-party/founders-coffee/NOTICE.md.
 import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
@@ -103,6 +103,18 @@ export const authRateLimit = sqliteTable('auth_rate_limit', {
   keyHash: text('key_hash').primaryKey(),
   windowStartedAt: integer('window_started_at').notNull(),
   attempts: integer('attempts').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+});
+
+export const orderMutationLimit = sqliteTable('order_mutation_limit', {
+  keyHash: text('key_hash').primaryKey(),
+  windowStartedAt: integer('window_started_at').notNull(),
+  attempts: integer('attempts').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+});
+
+export const turnstileReplay = sqliteTable('turnstile_replay', {
+  tokenHash: text('token_hash').primaryKey(),
   expiresAt: integer('expires_at').notNull(),
 });
 

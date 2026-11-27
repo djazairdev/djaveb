@@ -1,0 +1,34 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "domain",
+  "projectType": "library",
+  "sourceRoot": "libs/domain/src",
+  "tags": [
+    "type:lib",
+    "domain:orders",
+    "layer:domain"
+  ],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec tsc --noEmit --project tsconfig.json",
+        "cwd": "libs/domain"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test test/*.test.mjs",
+        "cwd": "libs/domain"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec eslint .",
+        "cwd": "libs/domain"
+      }
+    }
+  }
+}

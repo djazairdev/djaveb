@@ -1,0 +1,34 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "observability",
+  "projectType": "library",
+  "sourceRoot": "libs/observability/src",
+  "tags": [
+    "type:lib",
+    "domain:shared",
+    "layer:shared"
+  ],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec tsc --noEmit --project tsconfig.json",
+        "cwd": "libs/observability"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test test/*.test.mjs",
+        "cwd": "libs/observability"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec eslint .",
+        "cwd": "libs/observability"
+      }
+    }
+  }
+}
