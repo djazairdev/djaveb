@@ -1,0 +1,17 @@
+{
+  "name": "@djaveb/call-jobs",
+  "private": true,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "pnpm exec tsc --project tsconfig.json",
+    "typecheck": "pnpm exec tsc --noEmit --project tsconfig.json",
+    "test": "node --test test/*.test.mjs"
+  }
+}

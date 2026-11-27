@@ -1,0 +1,38 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "mobile",
+  "projectType": "application",
+  "sourceRoot": "apps/mobile",
+  "tags": ["scope:mobile", "type:app", "runtime:android"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build:android:release",
+        "cwd": "apps/mobile"
+      },
+      "outputs": ["{projectRoot}/android/app/build/outputs/apk/release/app-release.apk"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "apps/mobile"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run test",
+        "cwd": "apps/mobile"
+      }
+    },
+    "permissions:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/mobile/check-apk-permissions.mjs --apk apps/mobile/android/app/build/outputs/apk/release/app-release.apk --aapt2 \"$ANDROID_HOME/build-tools/37.0.0/aapt2\"",
+        "cwd": "."
+      }
+    }
+  }
+}

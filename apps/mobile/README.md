@@ -1,0 +1,11 @@
+# Android mobile scaffold
+
+ADR-008 selects an Expo development build with a local Kotlin Expo module for the initial Android scaffold. Expo Go is not used because it cannot load this local native module. The selected Expo/RN versions are exact pins; the SDK compatibility and selection evidence are recorded in [ADR-008](../../docs/adr/ADR-008-expo-development-build.md).
+
+The UI only provides a button to call `DjavebBridge.ping()` and display the Kotlin result. It has no Shizuku integration, call permissions, microphone/audio handling, provider access, or product API requests. Expo development builds use the local Metro development server; the app has no product network client. The permission allowlist is intentionally restricted to development-client networking/overlay permissions and Android's generated receiver permission. The app config blocks Expo-added storage and vibration permissions; they remain excluded from the allowlist.
+
+To build the CI release-variant APK, install workspace dependencies and the pinned Android SDK/NDK/build-tools, then run `pnpm nx run mobile:build`. CI uses no release credential or signing key. For a local development-client APK, run `pnpm --filter @djaveb/mobile run build:android:debug`, install `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`, open the development client, and tap **Run Kotlin bridge smoke**. The expected display is `djaveb-native-bridge-ok`. This local bridge smoke does not establish any Shizuku, telephony, audio, or product behavior.
+
+`android/` and `ios/` are generated from Expo app config by `expo prebuild --clean`; they are ignored and must not be hand-edited. Only the `android` local-module platform is scaffolded. The mobile APK is not a separate production deployable; ADR-008 selected a starting build route, while product implementation remains gated by later ADRs and approvals.
+
+The initial scaffold does not add native lint, unit, or instrumentation tests because its Kotlin module only exposes a stateless bridge smoke. Add checks that exercise implemented Android product behavior as part of implementation-plan Task 3; do not create placeholder tests for unimplemented Shizuku, telephony, audio, or pairing behavior.

@@ -4,4 +4,10 @@ packages:
   - 'experiments/**'
 
 allowBuilds:
+  esbuild: true
   nx: true
+  workerd: true
+
+# Temporary exact-version exception until vite@8.4.0 clears pnpm's default 24-hour release-age policy.
+minimumReleaseAgeExclude:
+  - vite@8.4.0

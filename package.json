@@ -7,10 +7,14 @@
   },
   "scripts": {
     "build": "nx run-many -t build",
-    "test": "nx run-many -t test"
+    "test": "nx run-many -t test",
+    "check:nx-apps": "nx show projects --json | node tools/ci/assert-nx-app-roots.mjs",
+    "staging:validate": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs",
+    "staging:preflight": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode preflight",
+    "staging:deploy-check": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode deploy"
   },
   "devDependencies": {
-    "nx": "24.0.6",
+    "nx": "24.0.7",
     "typescript": "7.0.2"
   }
 }
