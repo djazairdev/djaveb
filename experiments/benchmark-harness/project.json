@@ -2,7 +2,13 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "benchmark-harness",
   "projectType": "library",
-  "tags": ["type:experiment", "runtime:node", "data:synthetic"],
+  "tags": [
+    "type:experiment",
+    "runtime:node",
+    "data:synthetic",
+    "domain:experiments",
+    "layer:shared"
+  ],
   "targets": {
     "test": {
       "command": "node --test experiments/benchmark-harness/test/*.test.mjs"
@@ -21,6 +27,9 @@
     "smoke-holdout": {
       "command": "node experiments/benchmark-harness/src/cli.mjs --smoke --split=holdout --allow-holdout",
       "cache": false
+    },
+    "lint": {
+      "command": "pnpm exec eslint experiments/benchmark-harness"
     }
   }
 }

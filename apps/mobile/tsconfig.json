@@ -3,7 +3,14 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
-    "types": ["react"]
+    "types": [
+      "react"
+    ],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["**/*.ts", "**/*.tsx"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ]
 }

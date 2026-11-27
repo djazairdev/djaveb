@@ -17,6 +17,8 @@ test('mobile uses the exact Expo SDK-compatible scaffold versions', () => {
   assert.equal(pkg.devDependencies['@types/react'], '19.3.3');
   assert.deepEqual(Object.values(pkg.dependencies).filter((version) => version.startsWith('^') || version.startsWith('~')), []);
   assert.match(pkg.scripts['build:android:release'], /assembleRelease/);
+  assert.match(pkg.scripts['build:android:release'], /lintRelease/);
+  assert.doesNotMatch(pkg.scripts['build:android:release'], /\s-x\s+lint(?:Vital\w+)?/);
   assert.match(pkg.scripts['build:android:debug'], /assembleDebug/);
 });
 

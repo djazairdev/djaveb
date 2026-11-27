@@ -10,7 +10,9 @@ test('pull request CI is credential-free and checks build, typecheck, tests, and
   const workflow = read('.github/workflows/ci.yml');
 
   assert.match(workflow, /pull_request:/);
-  assert.match(workflow, /run-many -t build typecheck test/);
+  assert.match(workflow, /run-many -t lint build typecheck test/);
+  assert.match(workflow, /playwright install --with-deps chromium/);
+  assert.match(workflow, /nx run dashboard:e2e/);
   assert.match(workflow, /validate-staging/);
   assert.doesNotMatch(workflow, /CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|wrangler deploy/);
 });

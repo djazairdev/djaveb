@@ -65,9 +65,11 @@ export function assertAppProjectMetadata(rootDirectory) {
   for (const name of BUILDABLE_PROJECTS) {
     const projectPath = resolve(appsDirectory, name, 'project.json');
     const project = JSON.parse(readFileSync(projectPath, 'utf8'));
-    for (const targetName of ['build', 'typecheck', 'test']) {
+    for (const targetName of ['build', 'typecheck', 'test', 'lint']) {
       assert.ok(project.targets?.[targetName], `${name} requires an offline ${targetName} target`);
     }
+    assert.ok(project.tags?.some((tag) => tag.startsWith('layer:')), `${name} requires an architectural layer tag`);
+    assert.ok(project.tags?.some((tag) => tag.startsWith('domain:')), `${name} requires a domain tag`);
   }
 
   for (const name of BACKEND_PACKAGE_PROJECTS) {
@@ -86,6 +88,21 @@ export function assertAppProjectMetadata(rootDirectory) {
   const mobileProject = JSON.parse(readFileSync(resolve(appsDirectory, 'mobile/project.json'), 'utf8'));
   assert.ok(mobileProject.targets?.['permissions:check'], 'mobile requires an APK permission-audit target');
   assert.doesNotMatch(JSON.stringify(mobileProject.targets), /deploy|wrangler/i, 'mobile is not a Cloudflare deployable');
+
+  const libsDirectory = resolve(rootDirectory, 'libs');
+  for (const name of readdirSync(libsDirectory).filter((entry) => statSync(resolve(libsDirectory, entry)).isDirectory())) {
+    const libDirectory = resolve(libsDirectory, name);
+    if (!statSync(resolve(libDirectory, 'package.json'), { throwIfNoEntry: false })?.isFile()) continue;
+    const projectPath = resolve(libDirectory, 'project.json');
+    assert.ok(statSync(projectPath, { throwIfNoEntry: false })?.isFile(), `libs/${name}/project.json is required`);
+    const project = JSON.parse(readFileSync(projectPath, 'utf8'));
+    assert.equal(project.projectType, 'library', `libs/${name}/project.json type`);
+    assert.equal(project.sourceRoot, `libs/${name}/src`, `libs/${name}/project.json sourceRoot`);
+    assert.ok(project.tags?.includes('type:lib'), `libs/${name} requires type:lib`);
+    assert.ok(project.tags?.some((tag) => tag.startsWith('domain:')), `libs/${name} requires a domain tag`);
+    assert.ok(project.tags?.some((tag) => tag.startsWith('layer:')), `libs/${name} requires a layer tag`);
+    assert.ok(project.targets?.lint, `libs/${name} requires a lint target`);
+  }
 }
 
 async function readProjectList() {

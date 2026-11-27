@@ -2,7 +2,12 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "experiment-fixtures",
   "projectType": "library",
-  "tags": ["type:experiment", "data:synthetic"],
+  "tags": [
+    "type:experiment",
+    "data:synthetic",
+    "domain:experiments",
+    "layer:shared"
+  ],
   "targets": {
     "generate-scenarios": {
       "command": "node experiments/fixtures/scripts/generate-scenarios.mjs"
@@ -15,6 +20,9 @@
     },
     "verify": {
       "command": "node experiments/fixtures/scripts/verify-corpus.mjs"
+    },
+    "lint": {
+      "command": "pnpm exec eslint experiments/fixtures"
     }
   }
 }

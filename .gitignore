@@ -17,6 +17,7 @@ apps/mobile/.expo/
 apps/mobile/.expo-shared/
 apps/mobile/modules/*/android/build/
 apps/dashboard/src/routeTree.gen.ts
+apps/dashboard/test-results/
 .tanstack/
 apps/api/wrangler.staging.generated.jsonc
 apps/api/wrangler.staging.bootstrap.generated.jsonc

@@ -17,13 +17,13 @@ test('all six planned application roots have the intended Nx maturity', () => {
 
 test('mobile is a buildable Expo app with a gated APK audit, while backend packages remain non-deployables', () => {
   const mobile = JSON.parse(readProjectFile('apps/mobile/project.json'));
-  assert.deepEqual(Object.keys(mobile.targets).sort(), ['build', 'permissions:check', 'test', 'typecheck']);
+  assert.deepEqual(Object.keys(mobile.targets).sort(), ['build', 'lint', 'permissions:check', 'test', 'typecheck']);
   assert.doesNotMatch(JSON.stringify(mobile.targets), /deploy|wrangler/i);
 
   for (const name of ['device-gateway', 'call-jobs', 'voice-agent']) {
     const project = JSON.parse(readProjectFile(`apps/${name}/project.json`));
     const pkg = JSON.parse(readProjectFile(`apps/${name}/package.json`));
-    assert.deepEqual(Object.keys(project.targets).sort(), ['build', 'test', 'typecheck']);
+    assert.deepEqual(Object.keys(project.targets).sort(), ['build', 'lint', 'test', 'typecheck']);
     assert.equal(pkg.private, true);
     assert.equal(pkg.type, 'module');
     assert.equal(project.tags.includes('runtime:package'), true);

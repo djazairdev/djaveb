@@ -3,7 +3,13 @@
   "name": "dashboard",
   "projectType": "application",
   "sourceRoot": "apps/dashboard/src",
-  "tags": ["scope:web", "type:app", "runtime:workers"],
+  "tags": [
+    "scope:web",
+    "type:app",
+    "runtime:workers",
+    "domain:shared",
+    "layer:app-ui"
+  ],
   "targets": {
     "build": {
       "executor": "nx:run-commands",
@@ -11,11 +17,15 @@
         "command": "pnpm run build",
         "cwd": "apps/dashboard"
       },
-      "outputs": ["{projectRoot}/dist"]
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "options": {
         "command": "pnpm exec tsc --noEmit --project tsconfig.json",
         "cwd": "apps/dashboard"
@@ -25,6 +35,20 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "node --test test/*.test.mjs",
+        "cwd": "apps/dashboard"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec eslint .",
+        "cwd": "apps/dashboard"
+      }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run test:e2e",
         "cwd": "apps/dashboard"
       }
     }

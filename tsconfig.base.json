@@ -1,0 +1,49 @@
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@djaveb/api-client": [
+        "./libs/api-client/src/index.ts"
+      ],
+      "@djaveb/auth": [
+        "./libs/auth/src/index.ts"
+      ],
+      "@djaveb/auth/otp-rate-limit": [
+        "./libs/auth/src/otp-rate-limit.ts"
+      ],
+      "@djaveb/auth/permissions": [
+        "./libs/auth/src/permissions.ts"
+      ],
+      "@djaveb/core": [
+        "./libs/core/src/validation.ts"
+      ],
+      "@djaveb/db/repositories": [
+        "./libs/db/src/repositories/index.ts"
+      ],
+      "@djaveb/db/schema": [
+        "./libs/db/src/schema.ts"
+      ],
+      "@djaveb/domain/orders": [
+        "./libs/domain/src/orders/schema.ts"
+      ],
+      "@djaveb/domain/orders/rules": [
+        "./libs/domain/src/orders/rules.ts"
+      ],
+      "@djaveb/experiment-fixtures/audio": [
+        "./experiments/fixtures/src/audio.mjs"
+      ],
+      "@djaveb/experiment-fixtures/corpus": [
+        "./experiments/fixtures/src/corpus.mjs"
+      ],
+      "@djaveb/experiment-fixtures/validation": [
+        "./experiments/fixtures/src/validation.mjs"
+      ],
+      "@djaveb/i18n": [
+        "./libs/i18n/src/index.ts"
+      ],
+      "@djaveb/observability": [
+        "./libs/observability/src/logger.ts"
+      ]
+    }
+  }
+}

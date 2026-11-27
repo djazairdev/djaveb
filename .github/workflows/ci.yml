@@ -41,11 +41,17 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install Playwright Chromium and system dependencies
+        run: pnpm --dir apps/dashboard exec playwright install --with-deps chromium
+
       - name: Check Nx discovers all application roots
         run: pnpm run check:nx-apps
 
-      - name: Build, typecheck, and test offline projects
-        run: pnpm exec nx run-many -t build typecheck test --parallel=2 --exclude=mobile
+      - name: Lint, build, typecheck, and test offline projects
+        run: pnpm exec nx run-many -t lint build typecheck test --parallel=2 --exclude=mobile
+
+      - name: Run dashboard end-to-end tests against local Workers
+        run: pnpm exec nx run dashboard:e2e
 
       - name: Validate staging configuration without credentials
         run: pnpm exec nx run cloudflare-infrastructure:validate-staging
@@ -93,6 +99,7 @@ jobs:
         run: |
           pnpm exec nx run mobile:typecheck
           pnpm exec nx run mobile:test
+          pnpm exec nx run mobile:lint
 
       - name: Build the release-variant APK
         run: pnpm exec nx run mobile:build
