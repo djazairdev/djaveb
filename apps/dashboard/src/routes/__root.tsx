@@ -1,12 +1,30 @@
-import type { ReactNode } from 'react';
+import { getDirection } from '@djaveb/i18n';
 import {
   createRootRoute,
   HeadContent,
   Outlet,
   Scripts,
 } from '@tanstack/react-router';
+import { QueryProvider } from '../lib/QueryProvider.mjs';
+import { readDashboardLocale } from '../server/locale';
+
+const RootComponent = () => {
+  const { locale } = Route.useLoaderData();
+  return (
+    <html lang={locale} dir={getDirection(locale)}>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <QueryProvider><Outlet /></QueryProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+};
 
 export const Route = createRootRoute({
+  loader: async () => ({ locale: await readDashboardLocale() }),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -16,17 +34,3 @@ export const Route = createRootRoute({
   }),
   component: RootComponent,
 });
-
-function RootComponent() {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <Outlet />
-        <Scripts />
-      </body>
-    </html>
-  );
-}

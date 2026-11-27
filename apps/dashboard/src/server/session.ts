@@ -1,44 +1,47 @@
+import { ApiClientError, createApiClient, type DashboardSession } from '@djaveb/api-client';
 import { env } from 'cloudflare:workers';
 import { createServerFn } from '@tanstack/react-start';
-import { getRequest } from '@tanstack/react-start/server';
 import { redirect } from '@tanstack/react-router';
+import { getRequest } from '@tanstack/react-start/server';
+import { createLogger } from '@djaveb/observability';
 
-export interface DashboardSession {
-  user: { id: string; name: string; email: string };
-  activeOrganizationId: string | null;
-  organizations: Array<{ id: string; name: string; slug: string; role: string }>;
-}
+const logger = createLogger();
 
-function isDashboardSession(value: unknown): value is DashboardSession {
-  if (!value || typeof value !== 'object') return false;
-  const session = value as Record<string, unknown>;
-  const user = session.user as Record<string, unknown> | null;
-  return Boolean(user && typeof user.id === 'string' && typeof user.name === 'string' &&
-    typeof user.email === 'string' &&
-    (session.activeOrganizationId === null || typeof session.activeOrganizationId === 'string') &&
-    Array.isArray(session.organizations) && session.organizations.every((organization) => {
-      if (!organization || typeof organization !== 'object') return false;
-      const value = organization as Record<string, unknown>;
-      return typeof value.id === 'string' && typeof value.name === 'string' &&
-        typeof value.slug === 'string' && typeof value.role === 'string';
-    }));
-}
+export type { DashboardSession };
 
 export const readDashboardSession = createServerFn({ method: 'GET' }).handler(async () => {
   const incomingRequest = getRequest();
   const cookie = incomingRequest.headers.get('cookie');
-  const response = await env.API.fetch(new Request('https://api.internal/api/v1/session', {
-    headers: cookie ? { cookie } : {},
-  }));
-  if (response.status === 401) return null;
-  if (!response.ok) throw new Error('Dashboard session service is unavailable.');
-  const result: unknown = await response.json();
-  if (!isDashboardSession(result)) throw new Error('Dashboard session response is invalid.');
-  return result;
+  const apiClient = createApiClient({
+    baseUrl: 'https://api.internal',
+    fetcher: async (input, init) => {
+      const request = new Request(input, init);
+      const headers = new Headers(request.headers);
+      if (cookie) headers.set('cookie', cookie);
+      const serviceRequest = new Request(request, { headers });
+      if (env.API_ORIGIN) {
+        const incomingUrl = new URL(serviceRequest.url);
+        const apiUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, env.API_ORIGIN);
+        return fetch(new Request(apiUrl, serviceRequest));
+      }
+      return env.API.fetch(serviceRequest);
+    },
+  });
+
+  try {
+    return await apiClient.getSession();
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status === 401) return null;
+    logger.error('dashboard_session_read_failed', {
+      errorName: error instanceof Error ? error.name : 'unknown',
+      ...(error instanceof ApiClientError ? { apiStatus: error.status, apiCode: error.code } : {}),
+    });
+    throw new Error('Dashboard session service is unavailable.', { cause: error });
+  }
 });
 
-export async function requireDashboardSession() {
+export const requireDashboardSession = async () => {
   const session = await readDashboardSession();
   if (!session) throw redirect({ to: '/login' });
   return session;
-}
+};

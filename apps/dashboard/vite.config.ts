@@ -15,7 +15,12 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     nxReadySignal(),
-    cloudflare({ viteEnvironment: { name: 'ssr' } }),
+    cloudflare({
+      viteEnvironment: { name: 'ssr' },
+      persistState: process.env.CLOUDFLARE_PERSIST_STATE
+        ? { path: process.env.CLOUDFLARE_PERSIST_STATE }
+        : true,
+    }),
     tailwindcss(),
     tanstackStart(),
     viteReact(),

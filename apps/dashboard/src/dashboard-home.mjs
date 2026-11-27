@@ -1,221 +1,238 @@
-import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
+import { createElement as h, useEffect, useRef, useState } from 'react';
+import { formatDateTime, formatMoney, getDirection, resolveLocale, translate } from '@djaveb/i18n';
+import {
+  useCreateOrder,
+  useCreateWorkspace,
+  useDashboardDevices,
+  useDashboardOrders,
+  useDashboardOutcomes,
+  useDashboardReviews,
+  useDashboardSession,
+  useSendSignInCode,
+  useSetActiveWorkspace,
+  useSignOut,
+  useTurnstileConfig,
+  useVerifySignInCode,
+} from './features/dashboard/hooks.ts';
+import { dashboardStyles } from './dashboard-styles.mjs';
+import { loadTurnstile, moneyFromMajorText } from './dashboard-runtime.mjs';
 
-const api = async (path, options = {}) => {
-  const response = await fetch(path, {
-    credentials: 'same-origin',
-    ...options,
-    headers: { ...(options.body ? { 'content-type': 'application/json' } : {}), ...options.headers },
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = new Error(payload?.error?.message ?? 'The request could not be completed.');
-    error.code = payload?.error?.code;
-    error.status = response.status;
-    throw error;
-  }
-  return payload;
+const readCookie = (name) => document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+const persistLocale = (locale) => {
+  localStorage.setItem('djaveb.locale', locale);
+  const secureCookie = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `djaveb.locale=${encodeURIComponent(locale)}; Path=/; Max-Age=31536000; SameSite=Lax${secureCookie}`;
 };
+const savedLocale = () => localStorage.getItem('djaveb.locale') ?? readCookie('djaveb.locale');
 
-function Field({ label, name, type = 'text', required = true, ...props }) {
-  return h('label', { className: 'field' },
-    h('span', null, label),
-    h('input', { name, type, required, ...props }),
-  );
-}
+const Field = ({ label, name, type = 'text', required = true, ...props }) => h('label', { className: 'field' },
+  h('span', null, label), h('input', { name, type, required, ...props }));
 
-function Panel({ title, children }) {
-  return h('section', { className: 'panel', 'aria-labelledby': `${title.toLowerCase().replaceAll(' ', '-')}-title` },
-    h('h2', { id: `${title.toLowerCase().replaceAll(' ', '-')}-title` }, title),
-    children,
-  );
-}
+const Panel = ({ title, children }) => h('section', { className: 'panel', 'aria-labelledby': `${title.toLowerCase().replaceAll(' ', '-')}-title` },
+  h('h2', { id: `${title.toLowerCase().replaceAll(' ', '-')}-title` }, title), children);
 
-export function DashboardHome({ initialSession = null } = {}) {
-  const [session, setSession] = useState(initialSession);
-  const [orders, setOrders] = useState([]);
-  const [ordersView, setOrdersView] = useState('details');
-  const [devices, setDevices] = useState(null);
-  const [outcomes, setOutcomes] = useState(null);
-  const [reviews, setReviews] = useState(null);
+export function DashboardHome({ initialSession, initialLocale = 'ar' } = {}) {
+  const [locale, setLocale] = useState(initialLocale);
   const [email, setEmail] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileError, setTurnstileError] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const refreshGeneration = useRef(0);
+  const turnstileContainer = useRef(null);
+  const turnstileWidget = useRef(null);
+  const t = (key, values) => translate(locale, key, values);
+  const sessionQuery = useDashboardSession(initialSession);
+  const session = sessionQuery.data;
+  const currentOrg = session?.organizations?.find((org) => org.id === session.activeOrganizationId);
+  const organizationId = currentOrg?.id ?? null;
+  const canReadDeviceStatus = currentOrg?.role === 'owner' || currentOrg?.role === 'operations_manager';
+  const canReadActivity = canReadDeviceStatus || currentOrg?.role === 'operator';
+  const ordersQuery = useDashboardOrders(organizationId, Boolean(session?.user));
+  const devicesQuery = useDashboardDevices(organizationId, Boolean(session?.user) && canReadDeviceStatus);
+  const outcomesQuery = useDashboardOutcomes(organizationId, Boolean(session?.user) && canReadActivity);
+  const reviewsQuery = useDashboardReviews(organizationId, Boolean(session?.user) && canReadActivity);
+  const turnstileQuery = useTurnstileConfig(session?.user === null);
+  const sendCodeMutation = useSendSignInCode();
+  const verifyCodeMutation = useVerifySignInCode();
+  const createWorkspaceMutation = useCreateWorkspace();
+  const setActiveWorkspaceMutation = useSetActiveWorkspace();
+  const signOutMutation = useSignOut();
+  const createOrderMutation = useCreateOrder(organizationId);
+  const orders = ordersQuery.data?.orders ?? [];
+  const ordersView = ordersQuery.data?.view ?? 'details';
+  const devices = devicesQuery.data;
+  const outcomes = outcomesQuery.data;
+  const reviews = reviewsQuery.data;
+  const siteKey = turnstileQuery.data?.siteKey ?? '';
+  const isTurnstileError = turnstileError || turnstileQuery.isError || (Boolean(turnstileQuery.data) && !siteKey);
 
-  const refresh = useCallback(async ({ preserveSession = false } = {}) => {
-    const generation = ++refreshGeneration.current;
-    if (!preserveSession) setSession(null);
-    setOrders([]);
-    setDevices(null);
-    setOutcomes(null);
-    setReviews(null);
-    try {
-      const current = await api('/api/v1/session');
-      if (generation !== refreshGeneration.current) return;
-      setSession(current);
-      if (current.activeOrganizationId) {
-        const role = current.organizations?.find((org) => org.id === current.activeOrganizationId)?.role;
-        const isOwnerOrManager = role === 'owner' || role === 'operations_manager';
-        const canReadDeviceStatus = isOwnerOrManager;
-        const canReadOutcomes = isOwnerOrManager || role === 'operator';
-        const [orderResult, deviceResult, outcomeResult, reviewResult] = await Promise.all([
-          api('/api/v1/orders'),
-          canReadDeviceStatus ? api('/api/v1/devices') : Promise.resolve(null),
-          canReadOutcomes ? api('/api/v1/outcomes') : Promise.resolve(null),
-          canReadOutcomes ? api('/api/v1/reviews') : Promise.resolve(null),
-        ]);
-        if (generation !== refreshGeneration.current) return;
-        setOrders(orderResult.orders);
-        setOrdersView(orderResult.view ?? 'details');
-        setDevices(deviceResult);
-        setOutcomes(outcomeResult);
-        setReviews(reviewResult);
-      }
-    } catch (cause) {
-      if (generation !== refreshGeneration.current) return;
-      if (cause.status === 401) setSession({ user: null, organizations: [], activeOrganizationId: null });
-      else setError(cause.message);
-    }
+  useEffect(() => {
+    const marketDefault = readCookie('djaveb.market-default') ?? 'ar';
+    const stored = savedLocale();
+    const selectedLocale = resolveLocale(stored, marketDefault);
+    setLocale(selectedLocale);
+    document.documentElement.lang = selectedLocale;
+    document.documentElement.dir = getDirection(selectedLocale);
   }, []);
 
-  useEffect(() => { void refresh({ preserveSession: true }); }, [refresh]);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = getDirection(locale);
+  }, [locale]);
+
+  useEffect(() => {
+    const container = turnstileContainer.current;
+    if (!container || !siteKey || email || session?.user) return;
+    let active = true;
+    void loadTurnstile().then((turnstile) => {
+      if (!active || !turnstileContainer.current) return;
+      turnstileWidget.current = turnstile.render(turnstileContainer.current, {
+        sitekey: siteKey,
+        action: 'email_sign_in',
+        callback: (token) => { setTurnstileToken(token); setTurnstileError(false); },
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => { setTurnstileToken(''); setTurnstileError(true); },
+      });
+    }).catch(() => {
+      if (active) setTurnstileError(true);
+    });
+    return () => {
+      active = false;
+      if (turnstileWidget.current && window.turnstile) window.turnstile.remove(turnstileWidget.current);
+      turnstileWidget.current = null;
+    };
+  }, [siteKey, email, session?.user]);
 
   const run = async (action) => {
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      await action();
-    } catch (cause) {
-      setError(cause.message ?? 'The request could not be completed.');
-    } finally {
-      setBusy(false);
-    }
+    setBusy(true); setError(''); setNotice('');
+    try { await action(); }
+    catch { setError(t('requestFailed')); }
+    finally { setBusy(false); }
   };
 
   const sendCode = (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const submittedEmail = String(form.get('email') ?? '').trim();
+    const submittedEmail = String(new FormData(event.currentTarget).get('email') ?? '').trim();
+    if (!siteKey || !turnstileToken) { setTurnstileError(true); return; }
+    const submittedToken = turnstileToken;
+    setTurnstileToken('');
     void run(async () => {
-      await api('/api/auth/email-otp/send-verification-otp', {
-        method: 'POST', body: JSON.stringify({ email: submittedEmail, type: 'sign-in' }),
-      });
-      setEmail(submittedEmail);
-      setNotice('If sign-in is enabled for this workspace, a code will arrive by email.');
+      try {
+        await sendCodeMutation.mutateAsync({ email: submittedEmail, token: submittedToken });
+        setEmail(submittedEmail);
+        setNotice(t('codeDeliveryNotice'));
+      } finally {
+        if (turnstileWidget.current && window.turnstile) window.turnstile.reset(turnstileWidget.current);
+      }
     });
   };
 
   const verifyCode = (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const code = String(new FormData(event.currentTarget).get('code') ?? '').trim();
     void run(async () => {
-      await api('/api/auth/sign-in/email-otp', {
-        method: 'POST', body: JSON.stringify({ email, otp: String(form.get('code') ?? '').trim() }),
-      });
+      await verifyCodeMutation.mutateAsync({ email, code });
       window.location.assign('/');
     });
   };
 
   const createWorkspace = (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get('name') ?? '').trim();
+    const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
     void run(async () => {
       const slugBase = name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
-      const result = await api('/api/auth/organization/create', {
-        method: 'POST', body: JSON.stringify({ name, slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}` }),
-      });
-      if (!result?.id) throw new Error('The workspace could not be created.');
-      await api('/api/auth/organization/set-active', { method: 'POST', body: JSON.stringify({ organizationId: result.id }) });
-      await refresh();
+      const result = await createWorkspaceMutation.mutateAsync({ name, slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}` });
+      if (!result?.id) throw new Error(t('createWorkspaceFailed'));
+      await setActiveWorkspaceMutation.mutateAsync(result.id);
     });
   };
 
   const createOrder = (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
-    const form = new FormData(event.currentTarget);
-    const values = {
-      reference: String(form.get('reference') ?? '').trim(),
-      productName: String(form.get('productName') ?? '').trim(),
-      quantity: Number(form.get('quantity')),
-      totalMinor: Math.round(Number(form.get('totalDzd')) * 100),
+    const values = new FormData(formElement);
+    let total;
+    try { total = moneyFromMajorText(String(values.get('totalDzd') ?? ''), 'DZD'); }
+    catch { setError(t('invalidAmount')); return; }
+    const order = {
+      reference: String(values.get('reference') ?? '').trim(),
+      productName: String(values.get('productName') ?? '').trim(),
+      quantity: Number(values.get('quantity')),
+      total,
     };
     void run(async () => {
-      await api('/api/v1/orders', { method: 'POST', body: JSON.stringify(values) });
-      formElement.reset();
-      await refresh();
-      setNotice('Synthetic order saved. No customer or live order data was used.');
+      await createOrderMutation.mutateAsync(order);
+      formElement.reset(); setNotice(t('orderSavedNotice'));
     });
   };
 
-  if (session === null) {
-    return h('main', { className: 'shell' }, h('h1', null, 'Djaveb'), h('p', { role: 'status' }, 'Checking your session…'), error && h('p', { role: 'alert' }, error));
-  }
+  const switchWorkspace = (organizationId) => void run(async () => {
+    await setActiveWorkspaceMutation.mutateAsync(organizationId);
+  });
+  const switchLocale = (event) => {
+    const selected = resolveLocale(event.currentTarget.value, 'ar');
+    persistLocale(selected); setLocale(selected);
+  };
 
-  const currentOrg = session.organizations?.find((org) => org.id === session.activeOrganizationId);
-  const hasWorkspace = Boolean(currentOrg);
-  const workspacePicker = session.organizations?.length
-    ? h('ul', null, session.organizations.map((org) => h('li', { key: org.id },
-      org.name,
-      ' ',
-      h('button', {
-        type: 'button',
-        disabled: busy,
-        onClick: () => void run(async () => {
-          await api('/api/auth/organization/set-active', {
-            method: 'POST',
-            body: JSON.stringify({ organizationId: org.id }),
-          });
-          await refresh();
-        }),
-      }, 'Open workspace'),
-    )))
-    : h('form', { onSubmit: createWorkspace },
-      Field({ label: 'Workspace name', name: 'name', minLength: 2, maxLength: 80 }),
-      h('button', { disabled: busy }, 'Create workspace'),
-    );
-  return h('main', { className: 'shell' },
+  if (session === undefined) return h('main', { className: 'shell', lang: locale, dir: getDirection(locale) },
+    h('h1', null, t('appName')), h('p', { role: 'status' }, t('checkingSession')), h('p', { role: 'alert' }, sessionQuery.isError ? t('requestFailed') : error));
+
+  const canManageOrders = currentOrg?.role === 'owner' || currentOrg?.role === 'operations_manager';
+  const workspaces = session.organizations?.length
+    ? h('ul', null, session.organizations.map((org) => h('li', { key: org.id }, org.name, ' ', h('button', { type: 'button', disabled: busy, onClick: () => switchWorkspace(org.id) }, t('openWorkspace')))))
+    : h('form', { onSubmit: createWorkspace }, Field({ label: t('workspaceName'), name: 'name', minLength: 2, maxLength: 80 }), h('button', { disabled: busy }, t('createWorkspace')));
+
+  return h('main', { className: 'shell', lang: locale, dir: getDirection(locale) },
     h('header', { className: 'topbar' },
-      h('div', null, h('p', { className: 'eyebrow' }, 'Synthetic validation workspace'), h('h1', null, 'Djaveb')),
-      session.user && h('div', { className: 'identity' }, h('span', null, session.user.email), h('button', { type: 'button', onClick: () => void run(async () => { await api('/api/auth/sign-out', { method: 'POST', body: JSON.stringify({}) }); window.location.assign('/login'); }), disabled: busy }, 'Sign out')),
+      h('div', null, h('p', { className: 'eyebrow' }, t('validationWorkspace')), h('h1', null, t('appName'))),
+      h('div', { className: 'identity' },
+        h('label', null, t('language'), ' ', h('select', { value: locale, onChange: switchLocale, 'aria-label': t('language') },
+          h('option', { value: 'ar' }, t('languageArabic')), h('option', { value: 'fr' }, t('languageFrench')), h('option', { value: 'en' }, t('languageEnglish')))),
+        session.user && h('span', null, session.user.email),
+        session.user && h('button', { type: 'button', onClick: () => void run(async () => { await signOutMutation.mutateAsync(); window.location.assign('/login'); }), disabled: busy }, t('signOut')),
+      ),
     ),
     error && h('p', { className: 'message error', role: 'alert' }, error),
     notice && h('p', { className: 'message', role: 'status' }, notice),
-    !session.user && h(Panel, { title: 'Sign in' },
-      h('p', null, 'Use an email code. If an approved email sender is not configured, sign-in fails closed.'),
-      !email ? h('form', { onSubmit: sendCode }, Field({ label: 'Email address', name: 'email', type: 'email', autoComplete: 'email' }), h('button', { disabled: busy }, 'Send sign-in code'))
-        : h('form', { onSubmit: verifyCode }, h('p', null, `Code sent to ${email}`), Field({ label: 'Six-digit code', name: 'code', inputMode: 'numeric', autoComplete: 'one-time-code', minLength: 6, maxLength: 6, pattern: '[0-9]{6}' }), h('button', { disabled: busy }, 'Verify code'), h('button', { type: 'button', className: 'quiet', disabled: busy, onClick: () => setEmail('') }, 'Use another email')),
-    ),
-    session.user && !hasWorkspace && h(Panel, { title: 'Create workspace' },
-      h('p', null, 'A workspace keeps this synthetic order data separate from other merchants.'),
-      workspacePicker,
-    ),
-    session.user && hasWorkspace && h('div', { className: 'workspace' },
-      h('p', { className: 'workspace-name' }, `Workspace: ${currentOrg.name} · ${currentOrg.role}`),
-      h('p', { className: 'notice' }, 'All orders below are fabricated test data. Do not enter customer or production information.'),
-      h('div', { className: 'grid' },
-        h(Panel, { title: 'Add synthetic order' }, h('form', { onSubmit: createOrder },
-          Field({ label: 'Test reference', name: 'reference', maxLength: 48, autoComplete: 'off' }),
-          Field({ label: 'Product name', name: 'productName', maxLength: 120, autoComplete: 'off' }),
-          Field({ label: 'Quantity', name: 'quantity', type: 'number', min: 1, max: 99, defaultValue: 1 }),
-          Field({ label: 'Total (DZD)', name: 'totalDzd', type: 'number', min: 0, max: 1000000, step: '0.01' }),
-          h('button', { disabled: busy || !['owner', 'operations_manager'].includes(currentOrg.role) }, 'Save synthetic order'),
-          !['owner', 'operations_manager'].includes(currentOrg.role) && h('p', null, 'Your workspace role has read-only access to orders.'),
-        )),
-        h(Panel, { title: 'Orders' }, orders.length ? h('div', { className: 'table-wrap' }, h('table', null,
-          h('thead', null, h('tr', null, (ordersView === 'masked' ? ['Reference', 'Status'] : ['Reference', 'Product', 'Qty', 'Total', 'State']).map((label) => h('th', { key: label, scope: 'col' }, label)))),
-          h('tbody', null, orders.map((order) => ordersView === 'masked'
-            ? h('tr', { key: order.id }, h('td', null, order.reference), h('td', null, order.state))
-            : h('tr', { key: order.id }, h('td', null, order.reference), h('td', null, order.productName), h('td', null, order.quantity), h('td', null, `${(order.totalMinor / 100).toFixed(2)} ${order.currency}`), h('td', null, order.state)))),
-        )) : h('p', null, ordersView === 'assigned' ? 'No orders are assigned to you.' : 'No synthetic orders yet.')),
-        (currentOrg.role === 'owner' || currentOrg.role === 'operations_manager') && h(Panel, { title: 'Devices' }, h('p', null, devices?.state === 'not_enrolled' ? 'No device is enrolled in this workspace.' : 'Loading device status…')),
-        (currentOrg.role === 'owner' || currentOrg.role === 'operations_manager' || currentOrg.role === 'operator') && h(Panel, { title: 'Outcomes' }, h('p', null, outcomes?.state === 'no_calls_yet' ? 'No calls or outcomes have been recorded.' : 'Loading outcome status…')),
-        (currentOrg.role === 'owner' || currentOrg.role === 'operations_manager' || currentOrg.role === 'operator') && h(Panel, { title: 'Reviews' }, h('p', null, reviews?.state === 'no_calls_yet' ? 'There are no review items because no calls have been run.' : 'Loading review status…')),
+    !session.user && h(Panel, { title: t('signIn') },
+      h('p', null, t('emailSignInUnavailable')),
+      !email ? h('form', { onSubmit: sendCode },
+        Field({ label: t('emailAddress'), name: 'email', type: 'email', autoComplete: 'email' }),
+        h('div', { ref: turnstileContainer, className: 'turnstile-widget' }),
+        isTurnstileError && h('p', { role: 'alert' }, t('turnstileUnavailable')),
+        h('button', { disabled: busy || !siteKey || !turnstileToken }, t('sendSignInCode')),
+      ) : h('form', { onSubmit: verifyCode },
+        h('p', null, t('codeSentTo', { email })),
+        Field({ label: t('sixDigitCode'), name: 'code', inputMode: 'numeric', autoComplete: 'one-time-code', minLength: 6, maxLength: 6, pattern: '[0-9]{6}' }),
+        h('button', { disabled: busy }, t('verifyCode')),
+        h('button', { type: 'button', className: 'quiet', disabled: busy, onClick: () => setEmail('') }, t('useAnotherEmail')),
       ),
     ),
-    h('style', null, `:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#19231f;background:#f5f7f5}*{box-sizing:border-box}body{margin:0}.shell{max-width:1120px;margin:0 auto;padding:32px 24px 64px}.topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dce4de;padding-bottom:20px;margin-bottom:24px}.topbar h1{margin:0;font-size:2rem}.eyebrow{margin:0 0 4px;color:#516459;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem}.identity{display:flex;align-items:center;gap:12px}.workspace-name{font-weight:650}.notice{padding:12px 14px;border-radius:8px;background:#edf5e9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:20px}.panel{background:white;border:1px solid #dce4de;border-radius:12px;padding:20px}.panel h2{font-size:1.05rem;margin:0 0 16px}.field{display:grid;gap:6px;margin:0 0 14px;font-size:.9rem}.field input{font:inherit;padding:10px;border:1px solid #aab9ae;border-radius:6px;min-height:42px}button{border:0;border-radius:6px;background:#176b49;color:white;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.quiet{margin-left:8px;background:transparent;color:#176b49}.message{padding:12px;border-radius:7px;background:#e8f3e9}.error{background:#fcebea;color:#8c2521}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:9px;border-bottom:1px solid #e2e8e3}th{font-size:.8rem;color:#516459}@media(max-width:640px){.shell{padding:20px 14px}.topbar{align-items:flex-start;gap:12px;flex-direction:column}.identity{width:100%;justify-content:space-between}}`),
+    session.user && !currentOrg && h(Panel, { title: t('createWorkspace') }, h('p', null, t('workspacePrivacyNotice')), workspaces),
+    session.user && currentOrg && h('div', { className: 'workspace' },
+      h('p', { className: 'workspace-name' }, t('workspaceLabel', { name: currentOrg.name, role: currentOrg.role })),
+      h('p', { className: 'notice' }, t('syntheticNotice')),
+      h('div', { className: 'grid' },
+        h(Panel, { title: t('addSyntheticOrder') }, h('form', { onSubmit: createOrder },
+          Field({ label: t('testReference'), name: 'reference', maxLength: 48, autoComplete: 'off' }),
+          Field({ label: t('productName'), name: 'productName', maxLength: 120, autoComplete: 'off' }),
+          Field({ label: t('quantity'), name: 'quantity', type: 'number', min: 1, max: 99, defaultValue: 1 }),
+          Field({ label: t('totalDzd'), name: 'totalDzd', type: 'number', min: 0, max: 1000000, step: '0.01' }),
+          h('button', { disabled: busy || !canManageOrders }, t('saveOrder')),
+          !canManageOrders && h('p', null, t('roleReadOnly')),
+        )),
+        h(Panel, { title: t('orders') }, orders.length ? h('div', { className: 'table-wrap' }, h('table', null,
+          h('thead', null, h('tr', null, (ordersView === 'masked' ? [t('reference'), t('status')] : [t('reference'), t('product'), t('quantity'), t('total'), t('state'), t('date')]).map((label) => h('th', { key: label, scope: 'col' }, label)))),
+          h('tbody', null, orders.map((order) => ordersView === 'masked'
+            ? h('tr', { key: order.id }, h('td', null, order.reference), h('td', null, order.state))
+            : h('tr', { key: order.id }, h('td', null, order.reference), h('td', null, order.productName), h('td', null, order.quantity), h('td', null, formatMoney(order.total.amount_minor, order.total.currency, locale)), h('td', null, order.state), h('td', null, formatDateTime(order.createdAt, locale, 'Africa/Algiers'))))),
+        )) : h('p', null, ordersView === 'assigned' ? t('noAssignedOrders') : t('noSyntheticOrders'))),
+        (currentOrg.role === 'owner' || currentOrg.role === 'operations_manager') && h(Panel, { title: t('devices') }, h('p', null, devices?.state === 'not_enrolled' ? t('deviceNotEnrolled') : t('loadingDeviceStatus'))),
+        (currentOrg.role === 'owner' || currentOrg.role === 'operations_manager' || currentOrg.role === 'operator') && h(Panel, { title: t('outcomes') }, h('p', null, outcomes?.state === 'no_calls_yet' ? t('noCalls') : t('loadingActivityStatus'))),
+        (currentOrg.role === 'owner' || currentOrg.role === 'operations_manager' || currentOrg.role === 'operator') && h(Panel, { title: t('reviews') }, h('p', null, reviews?.state === 'no_calls_yet' ? t('noReviewItems') : t('loadingActivityStatus'))),
+      ),
+    ),
+    h('style', null, dashboardStyles),
   );
 }
