@@ -1,0 +1,7 @@
+{
+  "name": "@djaveb/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/logger.ts" }
+}

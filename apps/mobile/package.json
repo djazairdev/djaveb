@@ -6,7 +6,7 @@
   "scripts": {
     "prebuild:android": "expo prebuild --platform android --clean --no-install",
     "build:android:debug": "pnpm run prebuild:android && cd android && ./gradlew --no-daemon assembleDebug -PreactNativeArchitectures=arm64-v8a",
-    "build:android:release": "pnpm run prebuild:android && cd android && ./gradlew --no-daemon assembleRelease -x lint -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=false",
+    "build:android:release": "pnpm run prebuild:android && cd android && ./gradlew --no-daemon assembleRelease lintRelease -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=false",
     "typecheck": "pnpm exec tsc --noEmit --project tsconfig.json",
     "test": "node --test test/*.test.mjs"
   },
