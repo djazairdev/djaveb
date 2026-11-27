@@ -41,7 +41,7 @@ function validateObservedOutcome(observed) {
     if (!isRecord(observed.criticalFields)) return 'observed criticalFields must be an object';
     const extra = Object.keys(observed.criticalFields).filter((key) => !CRITICAL_FIELD_IDS.includes(key));
     if (extra.length) return 'observed criticalFields has unsupported keys: ' + extra.join(', ');
-    for (const [key, value] of Object.entries(observed.criticalFields)) {
+    for (const value of Object.values(observed.criticalFields)) {
       if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) return 'observed critical fields must be scalar values only';
       if (typeof value === 'string' && value.length > 120) return 'observed critical-field values exceed the bounded comparison length';
       if (typeof value === 'number' && !Number.isFinite(value)) return 'observed critical-field numbers must be finite';

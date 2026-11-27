@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { assertSafeWorkerBuild } from '../../../tools/ci/assert-safe-worker-build.mjs';
+import { assertSafeWorkerBuild } from './assert-safe-worker-build.mjs';
 
 test('safe Worker build artifacts pass the scanner', () => {
   const root = mkdtempSync(join(tmpdir(), 'djaveb-safe-build-'));

@@ -1,5 +1,5 @@
-import { canonicalJson } from '../../fixtures/src/corpus.mjs';
-import { validateOrder } from '../../fixtures/src/validation.mjs';
+import { canonicalJson } from '@djaveb/experiment-fixtures/corpus';
+import { validateOrder } from '@djaveb/experiment-fixtures/validation';
 
 const criticalKeys = ['itemCode', 'quantity', 'totalDzd', 'wilayaCode', 'communeCode', 'deliveryNote'];
 const decisions = new Set(['confirm', 'correct', 'cancel', 'clarify', 'abstain', 'safe_end']);

@@ -5,7 +5,7 @@ import { assertCanRunG0, parseG0Record } from './approval.mjs';
 import { buildArtifacts } from './artifacts.mjs';
 import { createMetricRow, expectedObservedFieldsForToolReplay } from './metrics.mjs';
 import { createToolset } from './tools.mjs';
-import { assertCorpusVersions, assertSplitManifest, buildCorpusLock, buildSplitManifest, compareCanonical, readJson, readSourceBytes } from '../../fixtures/src/corpus.mjs';
+import { assertCorpusVersions, assertSplitManifest, buildCorpusLock, buildSplitManifest, compareCanonical, readJson, readSourceBytes } from '@djaveb/experiment-fixtures/corpus';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
