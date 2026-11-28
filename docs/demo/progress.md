@@ -24,3 +24,32 @@
 - No physical Android device was attached to ADB during this run; verification used an API 35 arm64 emulator. The first sandboxed ADB daemon start was denied (`Operation not permitted`); the scoped ADB command succeeded after permission escalation.
 - Expo emitted a warning that it could not resolve manifest assets; the app bundle loaded and the scaffold screen and Kotlin ping rendered successfully. Gradle also emitted existing upstream deprecation/configuration warnings; they did not fail the build.
 - **Next:** proceed to M02 (shared analytics event schema and local sink), followed by M03, without adding product screens before the design gate.
+
+## M02 — Shared analytics contract and local mobile sink
+
+- **Status:** VERIFIED — independent review passed with no remaining critical, high, or medium findings; executable acceptance checks passed on the API 35 arm64 emulator.
+- **Scope:** Shared strict Zod catalog, privacy guard, and bounded local-development queue consumed by mobile. No app startup event is emitted, no product UI was added, and there is no remote sender or external analytics integration.
+- **Persistence:** Queue state, event-ID deduplication, and first-open marker are persisted together in app-private Android `SharedPreferences` by one synchronized native append operation and one `commit()`. Independent TypeScript sinks sharing that store cannot both accept first-open. Native reads also prune expired event and event-ID rows with a commit while preserving first-open markers. The native methods use Expo `AsyncFunction`; the TypeScript boundary validates events before persistence and revalidates them on read. Local records expire after 24 hours by default and are capped at 100 events/64 KiB.
+- **Catalog corrections:** Event sources are constrained to the authoritative source(s) in §6.2; CTA `location` is a placement enum; live call aggregates require `trialId` and only accept `technicalStatus: completed`; workflow outcomes require a matching technical status; compatibility and device readiness use separate status schemas; raw `deviceModel` is not collected.
+- **Local inspection:** In debug builds, `globalThis.__djavebAnalytics` exposes `getInstallationId()`, `record(event)`, and `inspect()` plus local concurrency/expiry checks for Hermes/Metro debugging. It is guarded by `__DEV__`; it does not create a screen, make requests, or emit an event automatically.
+
+### Acceptance evidence
+
+| Requirement | Command / evidence | Result |
+|---|---|---|
+| Strict known event catalog and redaction | `node --test test/*.test.mjs` from `libs/observability/` | PASS, 11/11; covered catalog shapes, authoritative source rejection, CTA placement semantics, trial IDs, failed live calls rejected as completions, technical-status consistency, mutually exclusive compatibility/device states, and sensitive/unknown-field rejection. |
+| Local queue bounds, expiry, and deduplication | Same shared analytics tests | PASS; event size/count bounds, expiry pruning on read, event-ID dedup, separate sinks concurrently sharing one atomic storage contract, preserved first-open marker after expiry, no marker consumption after failed append, and immutable snapshots are covered. |
+| No external tracking path | `node --test test/*.test.mjs` from `apps/mobile/` | PASS, 4/4 mobile tests total; static boundary assertions cover no network/console path and the development-only inspector. |
+| Type safety and lint | From `apps/mobile/`: `../../node_modules/.bin/tsc --noEmit --project tsconfig.json` and `../../node_modules/.bin/eslint src/lib/analytics.ts modules/djaveb-bridge/index.ts index.ts test`; from `libs/observability/`: `../../node_modules/.bin/tsc --noEmit --project tsconfig.json` and `../../node_modules/.bin/eslint .` | PASS; mobile and observability typechecks and lint succeeded. |
+| Android debug and release builds | From `apps/mobile/android/`, offline Gradle `assembleDebug` and `assembleRelease` for `arm64-v8a` | PASS; both builds succeeded, including Kotlin compile of `djaveb-bridge` and `AnalyticsPreferenceStore`. The release Hermes bundle omits `__djavebAnalytics`, `recordConcurrently`, and `verifyExpiryAfterNativeRead`. |
+| Native atomic append and concurrent first-open on emulator | Installed rebuilt debug APK on `emulator-5554` (API 35), started Metro, then used Hermes/CDP `__djavebAnalytics.recordConcurrently` to invoke two distinct sinks over the same native store with different first-open event IDs. | PASS; results were `accepted` and `duplicate_first_open`; inspection found exactly one event. Native append prunes expired queue/dedup entries, checks dedup and bounds, and commits event plus marker in one synchronized preference write. |
+| Native persistence across process restart | Force-stopped/relaunched the app, inspected through Hermes/CDP, and retried first-open with another event ID. | PASS; snapshot returned `available: true` and one queued event; retry returned `duplicate_first_open`. Test state was stored in emulator-private preferences, not a physical device. |
+| Native expiry deletion on read | Through Hermes/CDP, appended a first-open with a 10 ms TTL, waited 50 ms, invoked native-backed inspection, then read persisted SharedPreferences state. | PASS; visible and persisted event counts were 0, persisted event-ID count was 0, first-open marker remained present, and a retry returned `duplicate_first_open`. |
+| Native queue capacity | On the API 35 emulator, sent 110 valid events through Hermes/CDP in 11 awaited batches, then inspected the native-backed queue. | PASS; exactly 100 events were accepted and queued; the remaining 10 returned `queue_full`. |
+| Dependency/lockfile integrity | Compared the `apps/mobile` and `libs/observability` manifest entries with their `pnpm-lock.yaml` importers; `git diff --check` | PASS; mobile resolves `@djaveb/observability` as `link:../../libs/observability`, which reuses pinned Zod `4.6.7`. No package-manager install was run for M02. |
+
+### Limitations and next action
+
+- The sink is debug-only and local. M02 does not implement transport, remote ingestion, backoff, marketing consent, or production retention; these remain separate planned work and no analytics event is sent externally.
+- Emulator validation used a synthetic event on the API 35 arm64 AVD; a physical handset was not tested.
+- **Next:** proceed to M03.

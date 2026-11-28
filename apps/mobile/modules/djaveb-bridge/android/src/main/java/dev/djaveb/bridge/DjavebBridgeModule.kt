@@ -10,5 +10,19 @@ class DjavebBridgeModule : Module() {
     Function("ping") {
       "djaveb-native-bridge-ok"
     }
+
+    AsyncFunction("getAnalyticsInstallationId") {
+      analyticsStore().getInstallationId()
+    }
+
+    AsyncFunction("readAnalyticsQueueState") {
+      analyticsStore().readQueueState()
+    }
+
+    AsyncFunction("appendAnalyticsEvent") { serializedRequest: String ->
+      analyticsStore().appendEvent(serializedRequest)
+    }
   }
+
+  private fun analyticsStore() = AnalyticsPreferenceStore(requireNotNull(appContext.reactContext))
 }
