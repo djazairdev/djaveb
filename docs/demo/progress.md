@@ -76,3 +76,25 @@
 
 - Verification used the API 35 arm64 emulator; no physical handset was tested. Startup instrumentation is debug-only/local until a real ingestion path is implemented.
 - **Next:** proceed to M04 Product Design before implementing product screens.
+
+## M04 — Shared product design system
+
+- **Status:** VERIFIED — the user selected the setup-sheet visual direction and requested purple instead of green; independent review and executable artifact checks passed, with no findings.
+- **Scope:** Establishes a shared direction for Android screens S01–S13 and landing pages L01–L06. No UI code or screen implementation was added.
+- **Selected direction:** Adaptive system theme with dark target `#0B0D10`, purple accent, restrained Liquid Glass surfaces and white/10 hairlines, bento only for dense metrics, bottom-zone floating dock, partial bottom sheets, inline contextual AI nudges, and purposeful 200–300ms spring interactions.
+- **Artifacts:** [Design brief](design/system/brief.md), [shared tokens](design/system/tokens.md), [state inventory](design/system/states.md), [owner selection](design/system/approval.md), and [selected visual target](design/system/selected-visual-target.png).
+
+### Acceptance evidence
+
+| Requirement | Evidence | Result |
+|---|---|---|
+| Three distinct visual directions and owner selection | Product Design ideation generated three independent mobile directions; user selected direction 3 and specified purple instead of green. The selected concept was revised before being recorded. | PASS; selected target preserves the bottom sheet/dock layout with purple controls and restrained dark glass. |
+| Shared design tokens | `docs/demo/design/system/tokens.md` | PASS; records adaptive light/dark palette, purple brand accent, glass/depth, typography, spacing, bento, dock/sheet, AI nudge, motion, accessibility, and landing continuity. |
+| S01–S13 and L01–L06 state inventory | `docs/demo/design/system/states.md` | PASS; records audience/purpose, entry/exit, primary action, material states, and acceptance constraints for all planned screen/page families. |
+| Selection and approval traceability | `docs/demo/design/system/approval.md` and `brief.md` | PASS; records the selected direction and purple change, clarifies that concept logo/copy are illustrative, and retains screen-specific approval gates. |
+| No UI before visual approval | Repository diff and artifact scope | PASS; M04 adds only design documentation, the selected concept image, and this progress entry. |
+
+### Limitations and next action
+
+- The generated wordmark/icon and visible copy are concept-only, not approved brand assets or final localized strings. Screen-specific design, interaction, accessibility, and rendered QA remain required in each owning ticket.
+- **Next:** M05 designs S01 against the approved shared system, records its screen-specific states and approval, then implements the welcome/language flow.
