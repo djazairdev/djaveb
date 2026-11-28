@@ -3,6 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
+    "paths": {
+      "@djaveb/core/ids": ["../../libs/core/src/ids.ts"]
+    },
     "types": [
       "react"
     ],

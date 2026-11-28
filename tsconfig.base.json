@@ -17,6 +17,9 @@
       "@djaveb/core": [
         "./libs/core/src/validation.ts"
       ],
+      "@djaveb/core/ids": [
+        "./libs/core/src/ids.ts"
+      ],
       "@djaveb/db/repositories": [
         "./libs/db/src/repositories/index.ts"
       ],

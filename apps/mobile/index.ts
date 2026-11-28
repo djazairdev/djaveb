@@ -1,6 +1,7 @@
 import { registerRootComponent } from 'expo';
 
 import App from './App';
-import './src/lib/analytics.ts';
+import { initializeMobileStartup } from './src/lib/analytics.ts';
 
+void initializeMobileStartup();
 registerRootComponent(App);

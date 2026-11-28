@@ -22,14 +22,18 @@ test('mobile uses the exact Expo SDK-compatible scaffold versions', () => {
   assert.match(pkg.scripts['build:android:debug'], /assembleDebug/);
 });
 
-test('app and Kotlin module expose only the local bridge smoke path', () => {
+test('mobile shell starts on the headless welcome route without product UI', () => {
   const app = read('App.tsx');
+  const routeState = read('src/lib/navigation-state.ts');
   const moduleSource = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/DjavebBridgeModule.kt');
   const moduleConfig = JSON.parse(read('modules/djaveb-bridge/expo-module.config.json'));
   const appConfig = JSON.parse(read('app.json')).expo;
   const allowlist = JSON.parse(read('android-permissions-allowlist.json'));
 
-  assert.match(app, /DjavebBridge\.ping\(\)/);
+  assert.match(app, /initialMobileRouteState\.route/);
+  assert.match(app, /return null/);
+  assert.doesNotMatch(app, /<SafeAreaView|<Text|<Button|DjavebBridge/);
+  assert.match(routeState, /route: 'welcome'/);
   assert.match(moduleSource, /Name\("DjavebBridge"\)/);
   assert.match(moduleSource, /Function\("ping"\)/);
   assert.deepEqual(moduleConfig.platforms, ['android']);

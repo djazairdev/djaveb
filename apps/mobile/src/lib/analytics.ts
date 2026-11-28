@@ -1,8 +1,12 @@
+import { createUuidFactory, UuidSchema } from '@djaveb/core/ids';
 import {
   createLocalAnalyticsSink,
+  createLogger,
   type AnalyticsQueueStorage,
 } from '@djaveb/observability';
 import { DjavebBridge } from '../../modules/djaveb-bridge/index.ts';
+import { createMobileStartupInitializer } from './startup.ts';
+import mobilePackage from '../../package.json';
 
 const analyticsStorage: AnalyticsQueueStorage = Object.freeze({
   getInstallationId: () => DjavebBridge.getAnalyticsInstallationId(),
@@ -24,6 +28,45 @@ export const mobileAnalytics = createLocalAnalyticsSink(analyticsStorage);
 export const recordMobileAnalyticsEvent = mobileAnalytics.record;
 export const inspectMobileAnalyticsEvents = mobileAnalytics.inspect;
 export const getMobileAnalyticsInstallationId = mobileAnalytics.getInstallationId;
+const logger = createLogger();
+const mobileStartupInitializer = createMobileStartupInitializer({
+  createUuid: createUuidFactory(() => DjavebBridge.createAnalyticsUuid()),
+  appVersion: mobilePackage.version,
+  getInstallationId: async () => {
+    const installationId = await getMobileAnalyticsInstallationId();
+    return installationId === null ? null : UuidSchema.parse(installationId);
+  },
+  now: () => new Date().toISOString(),
+  record: recordMobileAnalyticsEvent,
+});
+
+export const initializeMobileStartup = () => {
+  if (!__DEV__) return Promise.resolve(null);
+  return mobileStartupInitializer()
+    .then((result) => {
+      if (result === null) {
+        logger.warn('mobile.startup_analytics_unavailable', { reason: 'installation_id_unavailable' });
+        return null;
+      }
+      const appendResults = [
+        ['app_first_opened', result.firstOpen],
+        ['app_session_started', result.sessionStarted],
+      ] as const;
+      for (const [eventName, appendResult] of appendResults) {
+        if (appendResult.status === 'rejected') {
+          logger.warn('mobile.startup_analytics_rejected', { eventName, code: appendResult.code });
+        }
+      }
+      return result;
+    })
+    .catch((error: unknown) => {
+      logger.error('mobile.startup_analytics_failed', {
+        errorName: error instanceof Error ? error.name : 'unknown',
+      });
+      return null;
+    });
+};
+
 const recordConcurrentMobileAnalyticsEvents = (events: readonly unknown[]) => Promise.all(
   events.map((event) => createLocalAnalyticsSink(analyticsStorage).record(event)),
 );
@@ -64,6 +107,7 @@ type MobileAnalyticsDebugApi = Readonly<{
   verifyExpiryAfterNativeRead: typeof verifyExpiryAfterNativeRead;
   inspect: typeof inspectMobileAnalyticsEvents;
   getInstallationId: typeof getMobileAnalyticsInstallationId;
+  initializeStartup: typeof initializeMobileStartup;
 }>;
 
 declare global {
@@ -77,5 +121,6 @@ if (__DEV__) {
     verifyExpiryAfterNativeRead,
     inspect: inspectMobileAnalyticsEvents,
     getInstallationId: getMobileAnalyticsInstallationId,
+    initializeStartup: initializeMobileStartup,
   });
 }

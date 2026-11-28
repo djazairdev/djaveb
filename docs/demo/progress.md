@@ -23,7 +23,7 @@
 
 - No physical Android device was attached to ADB during this run; verification used an API 35 arm64 emulator. The first sandboxed ADB daemon start was denied (`Operation not permitted`); the scoped ADB command succeeded after permission escalation.
 - Expo emitted a warning that it could not resolve manifest assets; the app bundle loaded and the scaffold screen and Kotlin ping rendered successfully. Gradle also emitted existing upstream deprecation/configuration warnings; they did not fail the build.
-- **Next:** proceed to M02 (shared analytics event schema and local sink), followed by M03, without adding product screens before the design gate.
+- **Next at M01 completion:** proceed to M02, then M03; both are now recorded below.
 
 ## M02 — Shared analytics contract and local mobile sink
 
@@ -52,4 +52,27 @@
 
 - The sink is debug-only and local. M02 does not implement transport, remote ingestion, backoff, marketing consent, or production retention; these remain separate planned work and no analytics event is sent externally.
 - Emulator validation used a synthetic event on the API 35 arm64 AVD; a physical handset was not tested.
-- **Next:** proceed to M03.
+- **Next:** M03 follows this milestone; after M03, proceed to M04 Product Design before implementing product screens.
+
+## M03 — Mobile shell, headless route state, and startup instrumentation
+
+- **Status:** VERIFIED — independent review found no remaining findings, and executable acceptance checks passed on the API 35 arm64 emulator.
+- **Shell and route state:** `App` consumes the immutable initial `welcome` route state and returns no product UI. The prior scaffold/bridge-smoke surface was removed; M01's smoke result remains historical evidence. No screen or navigation dependency was added.
+- **Startup events:** The Expo entrypoint starts analytics asynchronously before root registration, outside React effects. A per-runtime initializer promise makes repeated calls idempotent; one cold JS-runtime launch is one session, and foreground/resume does not emit a session. Startup telemetry is limited to `__DEV__` because M02 has no remote transport; locale uses the current `ar` fallback.
+- **IDs and privacy:** Event and session UUIDs use `libs/core/src/ids.ts`'s validating factory with the existing Kotlin bridge's `UUID.randomUUID()` source. Installation identity remains the app-private M02 ID. Startup events pass the M02 schema and local sink; no external request or startup UI is introduced.
+
+### Acceptance evidence
+
+| Requirement | Command / evidence | Result |
+|---|---|---|
+| Headless initial route and no product UI | `node --test test/*.test.mjs` from `apps/mobile/`; app source and route-state assertions | PASS; 8/8 mobile tests; `App.tsx` uses the `welcome` route and returns `null` without product components. |
+| Startup event semantics and runtime idempotency | Same mobile suite; `mobile-startup.test.mjs` validates events with the shared `AnalyticsEventSchema` and invokes the initializer concurrently and again in a new runtime instance | PASS; first runtime records one first-open and one session; repeated calls in that runtime return one initialization; simulated next runtime deduplicates first-open and records a fresh session. |
+| UUID factory | `node --test test/*.test.mjs` from `libs/core/` and core typecheck | PASS; 6/6 core tests, including valid UUID acceptance and malformed provider rejection. |
+| TypeScript and lint | Direct `tsc --noEmit` for `apps/mobile` and `libs/core`; ESLint on changed mobile and core files | PASS; all commands exited 0. |
+| Android native debug build | `./gradlew --no-daemon assembleDebug -PreactNativeArchitectures=arm64-v8a` with Android SDK variables | PASS; Kotlin bridge compiled and Gradle reported `BUILD SUCCESSFUL`. |
+| Metro path alias and real startup persistence | Started offline Metro in Expo dev-client mode; it bundled `apps/mobile/index.ts` (807 modules). Cleared only emulator app data, cold-launched, force-stopped, and cold-launched again on `minhajna-api35` (API 35 arm64); parsed app-private `SharedPreferences` through `run-as` and validated records against `AnalyticsEventSchema`. | PASS; exactly one `app_first_opened`, two `app_session_started` events with distinct valid session UUIDs, event/session IDs distinct, and all events had `mobile` / `development` / `not_applicable` / `ar` metadata plus `appVersion: 0.1.0`. Metro resolved `@djaveb/core/ids`; no manifest or lockfile dependency was added. |
+
+### Limitations and next action
+
+- Verification used the API 35 arm64 emulator; no physical handset was tested. Startup instrumentation is debug-only/local until a real ingestion path is implemented.
+- **Next:** proceed to M04 Product Design before implementing product screens.

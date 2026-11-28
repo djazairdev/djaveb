@@ -32,3 +32,14 @@ test('native analytics storage is app private and asynchronous', () => {
   assert.match(nativeStore, /fun readQueueState\(\): String\?/);
   assert.match(nativeStore, /System\.currentTimeMillis\(\)/);
 });
+
+test('startup UUIDs use the core factory and the existing native bridge', () => {
+  const adapter = read('src/lib/analytics.ts');
+  const bridge = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/DjavebBridgeModule.kt');
+  const mobileTsconfig = JSON.parse(read('tsconfig.json'));
+
+  assert.match(adapter, /createUuidFactory\(\(\) => DjavebBridge\.createAnalyticsUuid\(\)\)/);
+  assert.match(adapter, /@djaveb\/core\/ids/);
+  assert.match(bridge, /AsyncFunction\("createAnalyticsUuid"\)/);
+  assert.deepEqual(mobileTsconfig.compilerOptions.paths['@djaveb/core/ids'], ['../../libs/core/src/ids.ts']);
+});

@@ -2,6 +2,7 @@ package dev.djaveb.bridge
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.UUID
 
 class DjavebBridgeModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -13,6 +14,10 @@ class DjavebBridgeModule : Module() {
 
     AsyncFunction("getAnalyticsInstallationId") {
       analyticsStore().getInstallationId()
+    }
+
+    AsyncFunction("createAnalyticsUuid") {
+      UUID.randomUUID().toString()
     }
 
     AsyncFunction("readAnalyticsQueueState") {
