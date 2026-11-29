@@ -32,6 +32,9 @@
       "@djaveb/domain/orders/rules": [
         "./libs/domain/src/orders/rules.ts"
       ],
+      "@djaveb/domain/workflows": [
+        "./libs/domain/src/workflows/index.ts"
+      ],
       "@djaveb/experiment-fixtures/audio": [
         "./experiments/fixtures/src/audio.mjs"
       ],

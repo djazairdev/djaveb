@@ -6,6 +6,7 @@
   "tags": [
     "type:lib",
     "domain:orders",
+    "domain:workflows",
     "layer:domain"
   ],
   "targets": {
