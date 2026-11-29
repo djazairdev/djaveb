@@ -1,6 +1,10 @@
-export type MobileRouteState = Readonly<{
-  route: 'welcome' | 'deviceSetup' | 'templateCatalog';
-}>;
+import type { WorkflowTemplateCatalogResponse } from '@djaveb/api-client';
+
+type WorkflowTemplate = WorkflowTemplateCatalogResponse['templates'][number];
+
+export type MobileRouteState =
+  | Readonly<{ route: 'welcome' | 'deviceSetup' | 'templateCatalog' }>
+  | Readonly<{ route: 'templateInput'; template: WorkflowTemplate }>;
 
 export type CatalogContinuationState = Readonly<{
   nativeCheck: 'checking' | 'ready' | 'error' | 'timeout';
@@ -30,4 +34,17 @@ export const continueToTemplateCatalog = (
 
 export const backToDeviceSetup = (state: MobileRouteState): MobileRouteState => (
   state.route === 'templateCatalog' ? Object.freeze({ route: 'deviceSetup' }) : state
+);
+
+export const openOrderTemplateInput = (
+  state: MobileRouteState,
+  template: WorkflowTemplate,
+): MobileRouteState => (
+  state.route === 'templateCatalog' && template.template.id === 'order-confirmation'
+    ? Object.freeze({ route: 'templateInput', template })
+    : state
+);
+
+export const backToTemplateCatalog = (state: MobileRouteState): MobileRouteState => (
+  state.route === 'templateInput' ? Object.freeze({ route: 'templateCatalog' }) : state
 );

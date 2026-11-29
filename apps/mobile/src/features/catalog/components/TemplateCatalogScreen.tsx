@@ -11,6 +11,7 @@ type TemplateId = WorkflowTemplateCatalogResponse['templates'][number]['template
 type TemplateCatalogScreenProps = Readonly<{
   locale: Locale;
   onBackToSetup: () => void;
+  onOpenOrderTemplate: (template: WorkflowTemplateCatalogResponse['templates'][number]) => void;
 }>;
 
 const templateIcons: Readonly<Record<TemplateId, MaterialDesignIconsIconName>> = {
@@ -20,7 +21,7 @@ const templateIcons: Readonly<Record<TemplateId, MaterialDesignIconsIconName>> =
   'customer-satisfaction': 'star-outline',
 };
 
-export const TemplateCatalogScreen = ({ locale, onBackToSetup }: TemplateCatalogScreenProps) => {
+export const TemplateCatalogScreen = ({ locale, onBackToSetup, onOpenOrderTemplate }: TemplateCatalogScreenProps) => {
   const { retry, state } = useWorkflowTemplateCatalog();
   const direction = getDirection(locale);
   const isDark = useColorScheme() !== 'light';
@@ -90,6 +91,8 @@ export const TemplateCatalogScreen = ({ locale, onBackToSetup }: TemplateCatalog
                   direction={direction}
                   iconName={templateIcons[state.catalog.templates[0].template.id]}
                   name={text(state.catalog.templates[0].template.nameKey)}
+                  onPress={state.catalog.templates[0].template.id === 'order-confirmation' ? () => onOpenOrderTemplate(state.catalog.templates[0]) : undefined}
+                  actionLabel={state.catalog.templates[0].template.id === 'order-confirmation' ? text('s06OpenForm') : undefined}
                   status={text(state.catalog.templates[0].availability.status === 'available' ? 's05Available' : 's05Unavailable')}
                   variant="featured"
                 />

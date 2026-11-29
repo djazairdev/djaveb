@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatDateTime, formatMoney, getDirection, resolveLocale, translate } from '../src/locale.ts';
+import { formatDateTime, formatMoney, formatMoneyInput, getDirection, normalizeLocalizedNumberInput, resolveLocale, translate } from '../src/locale.ts';
 
 test('locale resolves user choice then market default and falls back to Arabic', () => {
   assert.equal(resolveLocale('fr-CA', 'DZ'), 'fr');
@@ -27,6 +27,14 @@ test('locale helpers expose RTL/LTR and localized money/date formatting', () => 
   assert.throws(() => formatMoney(1.2, 'DZD', 'en'), /safe integer/);
   assert.equal(formatMoney(Number.MAX_SAFE_INTEGER - 1, 'USD', 'en'), '$90,071,992,547,409.90');
   assert.equal(formatMoney(Number.MAX_SAFE_INTEGER, 'USD', 'en'), '$90,071,992,547,409.91');
+});
+
+test('money input stays integer-safe and localized digits normalize without accepting grouping', () => {
+  assert.equal(formatMoneyInput(325000, 'DZD', 'en'), '3250.00');
+  assert.equal(formatMoneyInput(325000, 'DZD', 'fr'), '3250,00');
+  assert.equal(normalizeLocalizedNumberInput('٣٢٥٠٫٠٠', 'ar'), '3250.00');
+  assert.equal(normalizeLocalizedNumberInput('٣٬٢٥٠٫٠٠', 'ar'), '3٬250.00');
+  assert.throws(() => formatMoneyInput(1.5, 'DZD', 'en'), /safe integer/);
 });
 
 test('S02 readiness copy is localized and respects Arabic RTL and French/English LTR', () => {

@@ -1,26 +1,31 @@
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { MaterialDesignIcons, type MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons';
 
 type WorkflowTemplateRowProps = Readonly<{
   description: string;
   direction: 'rtl' | 'ltr';
   iconName: MaterialDesignIconsIconName;
+  onPress?: () => void;
+  actionLabel?: string;
   name: string;
   status: string;
   variant: 'featured' | 'list';
 }>;
 
-export const WorkflowTemplateRow = ({ description, direction, iconName, name, status, variant }: WorkflowTemplateRowProps) => {
+export const WorkflowTemplateRow = ({ actionLabel, description, direction, iconName, name, onPress, status, variant }: WorkflowTemplateRowProps) => {
   const isDark = useColorScheme() !== 'light';
   const colors = isDark ? darkColors : lightColors;
   const isFeatured = variant === 'featured';
   const rowDirection = direction === 'rtl' ? styles.reverse : undefined;
 
   return (
-    <View
+    <Pressable
       accessible
       accessibilityLabel={`${name}. ${description}. ${status}`}
-      style={isFeatured ? [styles.featuredCard, { backgroundColor: colors.featured, borderColor: colors.highlightBorder }] : styles.listRow}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={actionLabel}
+      onPress={onPress}
+      style={({ pressed }) => [isFeatured ? [styles.featuredCard, { backgroundColor: colors.featured, borderColor: colors.highlightBorder }] : styles.listRow, onPress && pressed ? styles.pressed : undefined]}
     >
       <View style={[styles.row, rowDirection]}>
         <View style={[isFeatured ? styles.featuredIconTile : styles.listIconTile, { backgroundColor: colors.iconSurface }]}>
@@ -37,9 +42,10 @@ export const WorkflowTemplateRow = ({ description, direction, iconName, name, st
       {isFeatured ? (
         <View style={[styles.featuredStatusRow, rowDirection]}>
           <Text style={[styles.featuredStatus, { backgroundColor: colors.statusSurface, borderColor: colors.border, color: colors.secondary, writingDirection: direction }]}>{status}</Text>
+          {actionLabel ? <Text style={[styles.actionLabel, { color: colors.highlight, writingDirection: direction }]}>{actionLabel}</Text> : null}
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 };
 
@@ -140,6 +146,8 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     writingDirection: 'auto',
   },
+  actionLabel: { fontSize: 13, fontWeight: '700', writingDirection: 'auto' },
+  pressed: { opacity: 0.72 },
   reverse: {
     flexDirection: 'row-reverse',
   },

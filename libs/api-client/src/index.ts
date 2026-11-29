@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CreateOrderSchema, OrderSchema, type CreateOrder, type Order } from '@djaveb/domain/orders';
-import { WorkflowTemplateCatalogResponseSchema, type WorkflowTemplateCatalogResponse } from '@djaveb/domain/workflows';
+import { parseMoneyInput } from '@djaveb/core';
+import { OrderConfirmationInputSchema, WorkflowTemplateCatalogResponseSchema, type WorkflowTemplateCatalogResponse } from '@djaveb/domain/workflows';
 
 const sessionSchema = z.object({
   user: z.object({ id: z.string(), name: z.string(), email: z.string().email() }),
@@ -27,6 +28,9 @@ export type DashboardSession = z.infer<typeof sessionSchema>;
 export type OrderList = z.infer<typeof orderListSchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type { WorkflowTemplateCatalogResponse };
+export { OrderConfirmationInputSchema };
+export { parseMoneyInput };
+export type OrderConfirmationInput = z.infer<typeof OrderConfirmationInputSchema>;
 export type { CreateOrder, Order };
 
 export class ApiClientError extends Error {

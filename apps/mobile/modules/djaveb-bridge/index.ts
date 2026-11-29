@@ -40,6 +40,7 @@ export interface DjavebBridgeModule {
   requestPhoneStatePermission(): Promise<unknown>;
   selectSetupSim(slotIndex: number): Promise<NativeSetupReadiness>;
   getLocaleSettings(): Promise<NativeLocaleSettings>;
+  getSystemBottomInsetDp(): Promise<number | null>;
   savePreferredLocale(locale: 'ar' | 'fr' | 'en'): Promise<'ar' | 'fr' | 'en'>;
   openAppPermissionSettings(): Promise<void>;
   addListener(eventName: 'onSetupEvidenceInvalidated', listener: () => void): { remove: () => void };

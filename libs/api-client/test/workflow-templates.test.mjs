@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WorkflowTemplateCatalog } from '@djaveb/domain/workflows';
-import { createApiClient } from '../src/index.ts';
+import { createApiClient, OrderConfirmationInputSchema, parseMoneyInput } from '../src/index.ts';
 
 const payload = {
   templates: WorkflowTemplateCatalog.map((template) => ({
@@ -63,4 +63,10 @@ test('typed workflow catalog client preserves the empty catalog state', async ()
     templates: [],
     trialAllowance: { status: 'unavailable', reason: 'quota_source_unavailable' },
   });
+});
+
+test('the mobile-safe API client surface exposes the shared order schema and money parser', () => {
+  assert.equal(OrderConfirmationInputSchema.safeParse(WorkflowTemplateCatalog[0].sampleInputs).success, true);
+  assert.equal(OrderConfirmationInputSchema.safeParse({ ...WorkflowTemplateCatalog[0].sampleInputs, quantity: 100 }).success, false);
+  assert.deepEqual(parseMoneyInput('3250.00', 'DZD'), { amount_minor: 325000, currency: 'DZD' });
 });

@@ -3,6 +3,8 @@ package dev.djaveb.bridge
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import android.view.WindowInsets
 import expo.modules.interfaces.permissions.PermissionsStatus
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
@@ -145,6 +147,35 @@ class DjavebBridgeModule : Module() {
         throw IllegalArgumentException("Unsupported locale.")
       }
       locale
+    }
+
+    AsyncFunction("getSystemBottomInsetDp") { promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.resolve(null)
+      } else {
+        activity.runOnUiThread {
+          val windowInsets = activity.window?.decorView?.rootWindowInsets
+          if (windowInsets == null) {
+            promise.resolve(null)
+            return@runOnUiThread
+          }
+          val navigationBarInsetPixels = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
+          } else {
+            0
+          }
+          @Suppress("DEPRECATION")
+          val legacyInsetPixels = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) windowInsets.systemWindowInsetBottom else 0
+          val density = activity.resources.displayMetrics.density
+          val bottomInsetPixels = SystemBottomInset.bottomInsetPixels(
+            Build.VERSION.SDK_INT,
+            navigationBarInsetPixels,
+            legacyInsetPixels,
+          )
+          promise.resolve(SystemBottomInset.toDp(bottomInsetPixels, density))
+        }
+      }
     }
 
     AsyncFunction("openAppPermissionSettings") {
