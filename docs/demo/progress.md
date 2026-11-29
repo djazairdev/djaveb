@@ -97,4 +97,37 @@
 ### Limitations and next action
 
 - The generated wordmark/icon and visible copy are concept-only, not approved brand assets or final localized strings. Screen-specific design, interaction, accessibility, and rendered QA remain required in each owning ticket.
-- **Next:** M05 designs S01 against the approved shared system, records its screen-specific states and approval, then implements the welcome/language flow.
+- **Next:** M18 is verified and M06 is implemented. M05 can build S01 against the real S02 destination; M09 will add catalog continuation when its route exists.
+
+## M18 — Native capability and call-routing boundary
+
+- **Status:** VERIFIED — implementation, independent review, and executable verification passed.
+- **Scope:** Establish the native capability/routing boundary with no real call permissions, Shizuku access, or live call execution.
+- **Architecture:** Return only facts the native layer can establish. Synthetic routing must be test-only and must never reach a live adapter. Unknown/unavailable is fail-closed.
+- **Implementation:** A read-only Kotlin capability source reports the Android telephony hardware feature; call-audio compatibility is always `unknown`, and live call routing is unavailable. The production bridge contains no call-execution endpoint.
+- **Official platform basis:** Android's `PackageManager.FEATURE_TELEPHONY` indicates a telephony radio with data communication support; it does not establish call-audio compatibility. See the [PackageManager reference](https://developer.android.com/reference/android/content/pm/PackageManager).
+- **Runtime evidence:** API 35 arm64 emulator `minhajna-api35` returned `telephonyHardwareFeatureAvailable: true`, `callAudioCompatibility: "unknown"`, `liveCallRoutingAvailable: false`. Physical-device behavior was not tested.
+- **Review correction:** Added a test-only recording `TelephonyFeatureSource` and an executable no-dependency Gradle contract task; true/false feature mapping, one read, unknown audio, live false, and bridge output are checked. Production still has no call route.
+- **Acceptance evidence:** Kotlin contract task `:djaveb-bridge:verifyM18CapabilityContract --offline` passed; mobile tests passed 10/10; TypeScript and ESLint passed; Android debug and release builds plus `lintRelease` passed; APK permission checker passed and test-source fixture strings were absent from release dex. Independent reviewer and verifier passed after the test-only adapter correction.
+- **Next:** M06 implements the approved checklist. Physical-device and staging validation remain separate from the completed native capability boundary.
+
+## M06 — One-screen device setup and readiness (S02)
+
+- **Status:** PARTIALLY VERIFIED — S02 owner approval, implementation, local Worker integration, Android builds, and permission boundary checks are complete. M09 catalog navigation and physical-device/staging evidence remain outstanding.
+- **Scope:** The app opens directly to one readiness screen. Each row uses current native/API evidence and offers an accessible localized setup, rationale/permission, retry, troubleshooting, or test-instructions action. Initial checks are bounded and retryable, and Recheck is disabled while any check is active. M06 provides no Continue control because the catalog route does not exist; M09 owns integrating Continue to its real route after checks resolve or time out. No synthetic call or fabricated call result is offered. `READ_PHONE_STATE` is requested only after the in-app rationale and explicit user tap.
+- **Truth boundary:** RX/TX are explicitly not tested; M06 creates no call/media path. `FEATURE_TELEPHONY` reports the Android hardware feature only. `/api/health` means the API endpoint answered, not device enrollment or call readiness. Shizuku readiness means exact manager package presence, binder status, and this app's Shizuku grant. SIM labels expose slot/carrier only; phone numbers and subscription identifiers are not read or stored.
+- **Flow decision:** S03/M07 and S04/M08 are merged into S02/M06; both IDs remain for traceability with no separate routes.
+- **Design gate:** [Brief](design/S02/brief.md), [source target](design/S02/source.png), [states](design/S02/states.md), and [approval record](design/S02/approval.md). The image shows an illustrative sample, not the user's device state.
+- **Implementation/evidence:** See [S02 approval](design/S02/approval.md), [M06 dependency/artifact evidence](evidence/M06-dependencies.md), and [the ISO 4217 fallback snapshot](../standards/ISO-4217-currency-fallback.md). Local Worker `/api/health` integration, TypeScript, app tests, Android debug/release builds, release lint, and APK permission checker pass. The only feature-specific Android permissions are the app's READ_PHONE_STATE prompt after rationale/tap and the Shizuku SDK's exact `API_V23` authorization permission.
+- **Emulator evidence:** [Captured API 35 arm64 emulator response](evidence/M06-emulator-2026-11-28.md). The actual native readiness screen reports Shizuku not installed, service not running, grant unknown, telephony feature verified, SIM list unavailable pending READ_PHONE_STATE, RX/TX not tested, and staging API unreachable. No permission prompt was triggered during this check. This validates the absent-Shizuku negative path on the emulator, not on a physical phone.
+- **External checks:** Live `https://staging.ksarjs.com/api/health` request failed DNS resolution (`curl: (6) Could not resolve host: staging.ksarjs.com`). No physical Android phone was attached to the current ADB session; the emulator does not establish Shizuku/SIM behavior on the user's phone. RX/TX remain not tested.
+- **Next:** M05 may use the implemented S02 destination. M09 must integrate the real catalog Continue action; only then can that flow criterion close. Physical-device lifecycle/SIM evidence and a live staging health response remain separate verification gates.
+
+## M05 — Welcome and language (S01)
+
+- **Status:** READY TO IMPLEMENT — S01 visual target and shared i18n dependency are approved, and M06 supplies the real S02 destination. The user approved M18 → M06 → M05; physical-device/staging evidence is tracked separately from the S01 navigation implementation.
+- **Scope:** Welcome to the real Android demo, disclose prerequisites and possible carrier charges, choose/restore Arabic/French/English, continue to the one-screen readiness checklist, and emit the first onboarding event without requiring registration.
+- **Artifacts:** [Screen brief](design/S01/brief.md), [state inventory](design/S01/states.md), [visual target](design/S01/source.png), and [approval record](design/S01/approval.md).
+- **Architecture finding:** The app previously had only the `welcome` headless route. M06 now provides the actual initial readiness screen. No empty catalog route or placeholder is used.
+- **Design review:** After the user's request for more visible Liquid Glass and no language separators, the source was revised and independently reviewed. The reviewer confirmed both visual changes and no material mismatch with M04. Event semantics and Product Design traceability are recorded. No code review or executable verification applies yet because implementation is gated on approval.
+- **Next:** Implement after the approved S02 destination exists. Then capture real native screenshots and complete locale/RTL, locale restoration, Continue navigation, analytics, accessibility, and rendered QA checks.

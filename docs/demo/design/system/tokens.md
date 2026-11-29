@@ -19,6 +19,7 @@ The app follows the Android system theme. Dark mode is the selected visual targe
 | Brand primary | `#7C3AED` | `#6D28D9` |
 | Brand pressed | `#6D28D9` | `#5B21B6` |
 | Brand highlight | `#C4B5FD` | `#6D28D9` |
+| Success status | `#2DD4BF` | `#0F766E` |
 | Text on primary | `#FFFFFF` | `#FFFFFF` |
 | Focus ring | `#C4B5FD` | `#6D28D9` |
 
