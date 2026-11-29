@@ -7,7 +7,7 @@ Give the operator one scrollable screen that checks the phone's setup state and 
 ## Audience and flow
 
 - Audience: Android business operators entering from S01.
-- Entry: the current M06 build opens directly to S02. M05 will connect S01 Continue to this real screen. Recheck relevant native/service/network facts when the screen opens and when the app resumes after Shizuku or Android settings.
+- Entry: S01's Continue action opens this real screen. Recheck relevant native/service/network facts when the screen opens and when the app resumes after Shizuku or Android settings.
 - Layout: one mobile route with a compact status row per requirement. Rows may open Shizuku, an Android permission/settings page, an in-app selection/test action, or a retry; returning to S02 refreshes status.
 - Exit: a checked row means only the named requirement has current evidence. M06 provides a Recheck action and no Continue control because the catalog route does not yet exist. M09 integrates Continue to its real catalog after every first check reaches a result or bounded deadline, even when setup is incomplete. Catalog browsing and actual API-backed actions that do not place calls remain available; do not offer an offline synthetic call or fabricated call outcome. Any live-call action remains gated by all required device evidence, approved G1 RX/TX evidence, and later call authorization. S02 never shows a call-ready summary while a required fact is unknown or blocked.
 - Viewport: 390 × 844 dp reference, Android app content only; the checklist may scroll on small screens or larger font settings.
