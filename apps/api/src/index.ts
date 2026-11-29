@@ -5,6 +5,7 @@ import { applyApiSecurity } from './middleware/api-security.ts';
 import { createMerchantStatusRoutes } from './routes/merchant-status.ts';
 import { createOrderRoutes } from './routes/orders.ts';
 import { createSessionRoutes } from './routes/session.ts';
+import { createWorkflowTemplateRoutes } from './routes/workflow-templates.ts';
 
 const logger = createLogger();
 
@@ -23,6 +24,7 @@ export const createApiApp = (sessionProvider?: SessionProvider, siteverifyFetch:
   app.route('/api/v1', createSessionRoutes(sessionProvider));
   app.route('/api/v1', createOrderRoutes(sessionProvider));
   app.route('/api/v1', createMerchantStatusRoutes(sessionProvider));
+  app.route('/api/v1', createWorkflowTemplateRoutes());
   app.get('/health', (context) => context.json({ status: 'ok' }));
   app.get('/api/health', (context) => context.json({ status: 'ok' }));
   app.notFound((context) => context.json({ error: { code: 'NOT_FOUND', message: 'Not found.' } }, 404));

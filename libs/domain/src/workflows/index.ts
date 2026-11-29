@@ -37,3 +37,10 @@ export {
   WorkflowTemplateMetadataSchema,
 } from './catalog.ts';
 export type { WorkflowTemplateAvailability, WorkflowTemplateMetadata } from './catalog.ts';
+export {
+  TrialAllowanceSchema,
+  WorkflowTemplateAvailabilitySchema,
+  WorkflowTemplateCatalogEntrySchema,
+  WorkflowTemplateCatalogResponseSchema,
+} from './catalog-contract.ts';
+export type { TrialAllowance, WorkflowTemplateCatalogEntry, WorkflowTemplateCatalogResponse } from './catalog-contract.ts';

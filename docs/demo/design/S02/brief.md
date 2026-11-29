@@ -50,4 +50,4 @@ Use the user-provided readiness list as the layout reference, grounded in the ap
 
 ## Approval gate
 
-The single-screen checklist target and required permission/dependency decisions are approved in [approval.md](approval.md). M06 implementation is recorded there; M06 remains partially verified until M09 adds real catalog navigation and the outstanding physical-device/staging evidence is collected.
+The single-screen checklist target and required permission/dependency decisions are approved in [approval.md](approval.md). M06 implementation is recorded there; M09 now integrates real catalog navigation. M06 remains partially verified while physical-device and staging evidence are outstanding.

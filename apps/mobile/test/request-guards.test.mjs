@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createLatestRequestGuard, withDeadline } from '../src/features/setup/request-guards.ts';
+import { createLatestRequestGuard, withDeadline } from '../src/lib/request-guards.ts';
 
 const deferred = () => {
   let resolve;

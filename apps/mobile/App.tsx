@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View, useColorScheme } from 'react-native';
 
 import { DeviceSetupScreen } from './src/features/setup/components/DeviceSetupScreen.tsx';
+import { TemplateCatalogScreen } from './src/features/catalog/components/TemplateCatalogScreen.tsx';
 import { WelcomeScreen } from './src/features/onboarding/components/WelcomeScreen.tsx';
-import { continueToDeviceSetup, initialMobileRouteState } from './src/lib/navigation-state.ts';
+import { backToDeviceSetup, continueToDeviceSetup, continueToTemplateCatalog, initialMobileRouteState } from './src/lib/navigation-state.ts';
 import { initializeMobileStartup, recordMobileOnboardingStarted } from './src/lib/analytics.ts';
 import { createWelcomeEntryRecorder } from './src/lib/mobile-onboarding.ts';
 import { useMobileLocale } from './src/lib/use-mobile-locale.ts';
@@ -63,6 +64,18 @@ const App = () => {
     );
   }
 
+  if (routeState.route === 'templateCatalog') {
+    return (
+      <>
+        {statusBar}
+        <TemplateCatalogScreen
+          locale={locale}
+          onBackToSetup={() => setRouteState((state) => backToDeviceSetup(state))}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       {statusBar}
@@ -70,6 +83,7 @@ const App = () => {
         changeLocale={localeState.selectLocale}
         locale={locale}
         localeSaveFailed={localeSaveFailed}
+        onContinueToCatalog={(checks) => setRouteState((state) => continueToTemplateCatalog(state, checks))}
       />
     </>
   );

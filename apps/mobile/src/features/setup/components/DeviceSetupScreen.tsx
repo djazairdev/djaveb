@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import type { Locale, MessageKey } from '@djaveb/i18n';
+import { canContinueToTemplateCatalog, getSetupPrimaryAction, type CatalogContinuationState } from '../../../lib/navigation-state';
 
 import { ApiReachabilityRow } from './ApiReachabilityRow';
 import { AudioEvidenceRows } from './AudioEvidenceRows';
@@ -18,6 +19,7 @@ type DeviceSetupScreenProps = Readonly<{
   changeLocale: (locale: Locale) => Promise<boolean>;
   locale: Locale;
   localeSaveFailed: boolean;
+  onContinueToCatalog: (checks: CatalogContinuationState) => void;
 }>;
 
 const localeOptions: ReadonlyArray<Readonly<{ locale: Locale; labelKey: 'languageArabic' | 'languageFrench' | 'languageEnglish' }>> = [
@@ -26,7 +28,7 @@ const localeOptions: ReadonlyArray<Readonly<{ locale: Locale; labelKey: 'languag
   { locale: 'en', labelKey: 'languageEnglish' },
 ];
 
-export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed }: DeviceSetupScreenProps) => {
+export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed, onContinueToCatalog }: DeviceSetupScreenProps) => {
   const setup = useDeviceReadiness(locale, changeLocale, localeSaveFailed);
   const [externalActionFailed, setExternalActionFailed] = useState(false);
   const isDark = useColorScheme() !== 'light';
@@ -42,6 +44,12 @@ export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed }: De
     : setup.nativeCheckState === 'timeout'
       ? 's02RetryableError'
       : 's02Unknown';
+  const catalogContinuationState: CatalogContinuationState = {
+    nativeCheck: setup.nativeCheckState,
+    apiCheck: setup.apiReachability,
+  };
+  const canOpenCatalog = canContinueToTemplateCatalog(catalogContinuationState);
+  const primaryAction = getSetupPrimaryAction(catalogContinuationState);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.canvas }]}>
@@ -94,9 +102,18 @@ export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed }: De
         <SetupActionButton
           label={setup.text('s02ActionRecheck')}
           direction={setup.direction}
+          variant={primaryAction === 'recheck' ? 'primary' : 'secondary'}
           disabled={setup.nativeCheckState === 'checking' || setup.apiReachability === 'checking' || setup.permissionActionState === 'checking' || setup.simSelectionPending}
           onPress={() => void setup.refresh()}
         />
+        {canOpenCatalog ? (
+          <SetupActionButton
+            label={setup.text('s02ActionCatalog')}
+            direction={setup.direction}
+            variant="primary"
+            onPress={() => onContinueToCatalog(catalogContinuationState)}
+          />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

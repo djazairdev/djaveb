@@ -1,20 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { getDirection, translate, type Locale, type MessageKey } from '@djaveb/i18n';
-import { ApiClientError, createApiClient } from '@djaveb/api-client';
+import { ApiClientError } from '@djaveb/api-client';
 
 import { DjavebBridge, type NativeSetupReadiness } from '../../../modules/djaveb-bridge';
-import { createLatestRequestGuard, withDeadline } from './request-guards';
+import { mobileApiClient } from '../../lib/api-client';
+import { createLatestRequestGuard, withDeadline } from '../../lib/request-guards';
 
-const API_ORIGIN = 'https://staging.ksarjs.com';
 const NATIVE_CHECK_DEADLINE_MS = 8000;
 const API_CHECK_DEADLINE_MS = 6000;
-
-const apiClient = createApiClient({
-  baseUrl: API_ORIGIN,
-  credentials: 'omit',
-  requestTimeoutMs: 5000,
-});
 
 export type ApiReachability = 'checking' | 'reachable' | 'offline' | 'error' | 'timeout';
 
@@ -37,7 +31,7 @@ export const useDeviceReadiness = (
   const checkApi = useCallback(async () => {
     setApiReachability('checking');
     await apiRequestGuard.run(
-      () => withDeadline(apiClient.checkHealth(), API_CHECK_DEADLINE_MS),
+      () => withDeadline(mobileApiClient.checkHealth(), API_CHECK_DEADLINE_MS),
       (response) => setApiReachability(response.status === 'ok' ? 'reachable' : 'error'),
       (error) => {
       const isTimeout = error instanceof Error && error.message === 'setup_check_timeout';

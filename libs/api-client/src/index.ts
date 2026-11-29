@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CreateOrderSchema, OrderSchema, type CreateOrder, type Order } from '@djaveb/domain/orders';
+import { WorkflowTemplateCatalogResponseSchema, type WorkflowTemplateCatalogResponse } from '@djaveb/domain/workflows';
 
 const sessionSchema = z.object({
   user: z.object({ id: z.string(), name: z.string(), email: z.string().email() }),
@@ -25,6 +26,7 @@ const healthResponseSchema = z.object({ status: z.literal('ok') }).strict();
 export type DashboardSession = z.infer<typeof sessionSchema>;
 export type OrderList = z.infer<typeof orderListSchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+export type { WorkflowTemplateCatalogResponse };
 export type { CreateOrder, Order };
 
 export class ApiClientError extends Error {
@@ -102,6 +104,7 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
     checkHealth: (): Promise<HealthResponse> => request('/api/health', healthResponseSchema),
     getSession: () => request('/api/v1/session', sessionSchema),
     listOrders: () => request('/api/v1/orders', orderListSchema),
+    getWorkflowTemplateCatalog: (signal?: AbortSignal) => request('/api/v1/workflow-templates', WorkflowTemplateCatalogResponseSchema, { signal }),
     createOrder: (input: CreateOrder) => request('/api/v1/orders', orderResponseSchema, {
       method: 'POST',
       body: JSON.stringify(CreateOrderSchema.parse(input)),

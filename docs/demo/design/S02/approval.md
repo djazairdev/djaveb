@@ -11,5 +11,5 @@
 - **Owner decision:** Approved the single-screen target and listed permission/dependency choices on 2026-11-28; no further owner design approval is pending.
 - **Remaining evidence gates:** The API 35 emulator absent-Shizuku negative path passed. Physical-device Shizuku grant/SIM lifecycle validation and live A01 staging health smoke remain outstanding; do not treat them as passes.
 - **Independent design review:** Implementation review is tracked separately from owner design approval; no pending owner selection blocks implementation.
-- **Code gate:** Owner design, permission, SDK, and workspace-package decisions are approved. M06 remains PARTIALLY_VERIFIED until M09 integrates Continue to the real catalog, with physical-device and staging evidence separately outstanding.
+- **Code gate:** Owner design, permission, SDK, and workspace-package decisions are approved. M09 integrates Continue to the real catalog after both initial checks resolve or time out. M06 remains PARTIALLY_VERIFIED while physical-device and staging evidence are outstanding.
 - **Owner response:** Approved the single-screen target and the listed permission/dependency choices.

@@ -1,7 +1,24 @@
 import { z } from 'zod';
 import { MoneySchema } from '@djaveb/core';
 
-const TemplateCopyKeySchema = z.string().regex(/^workflowTemplates\.[a-z0-9-]+\.(name|description|instructions)$/);
+const TemplateNameKeySchema = z.enum([
+  'workflowTemplates.order-confirmation.name',
+  'workflowTemplates.appointment-confirmation.name',
+  'workflowTemplates.delivery-coordination.name',
+  'workflowTemplates.customer-satisfaction.name',
+]);
+const TemplateDescriptionKeySchema = z.enum([
+  'workflowTemplates.order-confirmation.description',
+  'workflowTemplates.appointment-confirmation.description',
+  'workflowTemplates.delivery-coordination.description',
+  'workflowTemplates.customer-satisfaction.description',
+]);
+const TemplateInstructionKeySchema = z.enum([
+  'workflowTemplates.order-confirmation.instructions',
+  'workflowTemplates.appointment-confirmation.instructions',
+  'workflowTemplates.delivery-coordination.instructions',
+  'workflowTemplates.customer-satisfaction.instructions',
+]);
 const TemplateDisclosureKeySchema = z.string().regex(/^workflowTemplates\.[a-z0-9-]+\.disclosures\.[a-z0-9-]+$/);
 
 const TemplateInputFieldSchema = z.object({
@@ -30,9 +47,9 @@ export const WorkflowTemplateMetadataSchema = z.object({
     'customer-satisfaction',
   ]),
   version: z.number().int().positive(),
-  nameKey: TemplateCopyKeySchema,
-  descriptionKey: TemplateCopyKeySchema,
-  instructionKey: TemplateCopyKeySchema,
+  nameKey: TemplateNameKeySchema,
+  descriptionKey: TemplateDescriptionKeySchema,
+  instructionKey: TemplateInstructionKeySchema,
   inputFields: z.array(TemplateInputFieldSchema),
   sampleInputs: z.record(z.string(), z.json()),
   outcomes: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)),

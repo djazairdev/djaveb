@@ -1,5 +1,6 @@
 import { setupCatalog } from './setup-catalog.ts';
 import { welcomeCatalog } from './welcome-catalog.ts';
+import { workflowCatalog } from './workflow-catalog.ts';
 
 export const localeCatalog = {
   ar: {
@@ -58,6 +59,7 @@ export const localeCatalog = {
     syntheticNotice: 'كل الطلبات أدناه بيانات تجريبية مصطنعة. لا تُدخل بيانات العملاء أو بيانات الإنتاج.',
     ...setupCatalog.ar,
     ...welcomeCatalog.ar,
+    ...workflowCatalog.ar,
   },
   fr: {
     appName: 'Djaveb',
@@ -115,6 +117,7 @@ export const localeCatalog = {
     syntheticNotice: 'Toutes les commandes ci-dessous sont fictives. N’entrez aucune donnée client ou de production.',
     ...setupCatalog.fr,
     ...welcomeCatalog.fr,
+    ...workflowCatalog.fr,
   },
   en: {
     appName: 'Djaveb',
@@ -172,6 +175,7 @@ export const localeCatalog = {
     syntheticNotice: 'All orders below are fabricated test data. Do not enter customer or production information.',
     ...setupCatalog.en,
     ...welcomeCatalog.en,
+    ...workflowCatalog.en,
   },
 } as const;
 
