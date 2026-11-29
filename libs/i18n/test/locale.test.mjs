@@ -28,3 +28,16 @@ test('locale helpers expose RTL/LTR and localized money/date formatting', () => 
   assert.equal(formatMoney(Number.MAX_SAFE_INTEGER - 1, 'USD', 'en'), '$90,071,992,547,409.90');
   assert.equal(formatMoney(Number.MAX_SAFE_INTEGER, 'USD', 'en'), '$90,071,992,547,409.91');
 });
+
+test('S02 readiness copy is localized and respects Arabic RTL and French/English LTR', () => {
+  for (const locale of ['ar', 'fr', 'en']) {
+    assert.notEqual(translate(locale, 's02Title'), 's02Title');
+    assert.notEqual(translate(locale, 's02RxInstructions'), 's02RxInstructions');
+  }
+  assert.equal(getDirection('ar'), 'rtl');
+  assert.equal(getDirection('fr'), 'ltr');
+  assert.equal(getDirection('en'), 'ltr');
+  assert.match(translate('ar', 's02RxInstructions'), /لا ينفّذ مكالمات/);
+  assert.match(translate('fr', 's02ApiDescription'), /uniquement/);
+  assert.match(translate('en', 's02PhoneRationale'), /ICCID/);
+});

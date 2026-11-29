@@ -143,6 +143,12 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@djaveb/api-client':
+        specifier: workspace:*
+        version: link:../../libs/api-client
+      '@djaveb/i18n':
+        specifier: workspace:*
+        version: link:../../libs/i18n
       '@djaveb/observability':
         specifier: workspace:*
         version: link:../../libs/observability

@@ -1,5 +1,5 @@
 export type MobileRouteState = Readonly<{
-  route: 'welcome';
+  route: 'deviceSetup';
 }>;
 
-export const initialMobileRouteState: MobileRouteState = Object.freeze({ route: 'welcome' });
+export const initialMobileRouteState: MobileRouteState = Object.freeze({ route: 'deviceSetup' });

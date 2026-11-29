@@ -1,3 +1,5 @@
+import { setupCatalog } from './setup-catalog.ts';
+
 export const localeCatalog = {
   ar: {
     appName: 'Djaveb',
@@ -53,6 +55,7 @@ export const localeCatalog = {
     createWorkspaceFailed: 'تعذر إنشاء مساحة العمل.',
     orderSavedNotice: 'تم حفظ الطلب التجريبي. لم تُستخدم بيانات العملاء أو الطلبات الفعلية.',
     syntheticNotice: 'كل الطلبات أدناه بيانات تجريبية مصطنعة. لا تُدخل بيانات العملاء أو بيانات الإنتاج.',
+    ...setupCatalog.ar,
   },
   fr: {
     appName: 'Djaveb',
@@ -108,6 +111,7 @@ export const localeCatalog = {
     createWorkspaceFailed: 'Impossible de créer l’espace de travail.',
     orderSavedNotice: 'Commande fictive enregistrée. Aucune donnée client ou réelle n’a été utilisée.',
     syntheticNotice: 'Toutes les commandes ci-dessous sont fictives. N’entrez aucune donnée client ou de production.',
+    ...setupCatalog.fr,
   },
   en: {
     appName: 'Djaveb',
@@ -163,6 +167,7 @@ export const localeCatalog = {
     createWorkspaceFailed: 'The workspace could not be created.',
     orderSavedNotice: 'Synthetic order saved. No customer or live order data was used.',
     syntheticNotice: 'All orders below are fabricated test data. Do not enter customer or production information.',
+    ...setupCatalog.en,
   },
 } as const;
 

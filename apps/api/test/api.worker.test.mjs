@@ -68,10 +68,13 @@ describe('API Worker with Miniflare D1', () => {
     expect(names).toContain('order_mutation_limit');
   });
 
-  it('runs the exported Worker health route in workerd', async () => {
+  it('runs the exported Worker health routes in workerd', async () => {
     const response = await exports.default.fetch(new Request('https://api.example.test/health'));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok' });
+    const apiResponse = await exports.default.fetch(new Request('https://api.example.test/api/health'));
+    expect(apiResponse.status).toBe(200);
+    expect(await apiResponse.json()).toEqual({ status: 'ok' });
   });
 
   it('keeps unapproved routes closed and rejects foreign mutation origins before auth', async () => {

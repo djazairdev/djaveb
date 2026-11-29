@@ -11,6 +11,8 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@djaveb/api-client": "workspace:*",
+    "@djaveb/i18n": "workspace:*",
     "@djaveb/observability": "workspace:*",
     "expo": "58.0.26",
     "expo-dev-client": "58.0.21",

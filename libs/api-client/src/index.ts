@@ -20,9 +20,11 @@ const orderResponseSchema = z.object({ order: OrderSchema }).strict();
 const turnstileConfigSchema = z.object({ siteKey: z.string().min(1), action: z.literal('email_sign_in') }).strict();
 const organizationResponseSchema = z.object({ id: z.string().min(1) }).passthrough();
 const emptyResponseSchema = z.union([z.object({}).passthrough(), z.null()]);
+const healthResponseSchema = z.object({ status: z.literal('ok') }).strict();
 
 export type DashboardSession = z.infer<typeof sessionSchema>;
 export type OrderList = z.infer<typeof orderListSchema>;
+export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type { CreateOrder, Order };
 
 export class ApiClientError extends Error {
@@ -41,42 +43,63 @@ export interface ApiClientOptions {
   baseUrl?: string;
   credentials?: RequestCredentials;
   fetcher?: typeof fetch;
+  requestTimeoutMs?: number;
 }
 
 export const createApiClient = (options: ApiClientOptions = {}) => {
   const baseUrl = options.baseUrl ?? '';
   const credentials = options.credentials ?? 'same-origin';
   const fetcher = options.fetcher ?? fetch;
+  const requestTimeoutMs = options.requestTimeoutMs;
+
+  if (requestTimeoutMs !== undefined && (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs <= 0)) {
+    throw new RangeError('Request timeout must be a positive safe integer in milliseconds.');
+  }
 
   const request = async <T>(
     path: string,
     schema: z.ZodType<T>,
     init: RequestInit = {},
   ): Promise<T> => {
-    const response = await fetcher(new URL(path, baseUrl || globalThis.location?.origin || 'http://localhost'), {
-      credentials,
-      ...init,
-      headers: {
-        ...(init.body ? { 'content-type': 'application/json' } : {}),
-        ...init.headers,
-      },
-    });
-    const payload: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      const errorPayload = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
-      const details = errorPayload.error && typeof errorPayload.error === 'object'
-        ? errorPayload.error as Record<string, unknown>
-        : {};
-      throw new ApiClientError(
-        typeof details.message === 'string' ? details.message : 'The request could not be completed.',
-        response.status,
-        typeof details.code === 'string' ? details.code : 'REQUEST_FAILED',
-      );
+    const controller = requestTimeoutMs === undefined ? undefined : new AbortController();
+    const timeout = controller && requestTimeoutMs !== undefined
+      ? setTimeout(() => controller.abort(), requestTimeoutMs)
+      : undefined;
+    const abortFromCaller = () => controller?.abort(init.signal?.reason);
+    if (init.signal?.aborted) abortFromCaller();
+    else init.signal?.addEventListener('abort', abortFromCaller, { once: true });
+
+    try {
+      const response = await fetcher(new URL(path, baseUrl || globalThis.location?.origin || 'http://localhost'), {
+        credentials,
+        ...init,
+        ...(controller ? { signal: controller.signal } : {}),
+        headers: {
+          ...(init.body ? { 'content-type': 'application/json' } : {}),
+          ...init.headers,
+        },
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const errorPayload = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
+        const details = errorPayload.error && typeof errorPayload.error === 'object'
+          ? errorPayload.error as Record<string, unknown>
+          : {};
+        throw new ApiClientError(
+          typeof details.message === 'string' ? details.message : 'The request could not be completed.',
+          response.status,
+          typeof details.code === 'string' ? details.code : 'REQUEST_FAILED',
+        );
+      }
+      return schema.parse(payload);
+    } finally {
+      if (timeout !== undefined) clearTimeout(timeout);
+      init.signal?.removeEventListener('abort', abortFromCaller);
     }
-    return schema.parse(payload);
   };
 
   return {
+    checkHealth: (): Promise<HealthResponse> => request('/api/health', healthResponseSchema),
     getSession: () => request('/api/v1/session', sessionSchema),
     listOrders: () => request('/api/v1/orders', orderListSchema),
     createOrder: (input: CreateOrder) => request('/api/v1/orders', orderResponseSchema, {

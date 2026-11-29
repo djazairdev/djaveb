@@ -1,6 +1,10 @@
 import { z } from 'zod';
+import { iso4217CurrentCurrencyCodes } from './iso-4217-currency-codes.ts';
 
-const isoCurrencyCodes = new Set(Intl.supportedValuesOf('currency'));
+const activeCurrencyCodes: readonly string[] = typeof Intl.supportedValuesOf === 'function'
+  ? Intl.supportedValuesOf('currency')
+  : iso4217CurrentCurrencyCodes;
+const isoCurrencyCodes = new Set<string>(activeCurrencyCodes);
 
 export const CurrencyCodeSchema = z.string().refine((currency) => isoCurrencyCodes.has(currency));
 

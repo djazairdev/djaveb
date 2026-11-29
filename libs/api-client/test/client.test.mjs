@@ -46,3 +46,33 @@ test('typed client rejects malformed payloads and retains safe server errors', a
     return true;
   });
 });
+
+test('health check validates the real API contract and uses the configured origin', async () => {
+  let request;
+  const client = createApiClient({
+    baseUrl: 'https://staging.ksarjs.com',
+    credentials: 'omit',
+    requestTimeoutMs: 1500,
+    fetcher: async (url, init) => {
+      request = { url: new URL(url).href, init };
+      return response({ status: 'ok' });
+    },
+  });
+
+  assert.deepEqual(await client.checkHealth(), { status: 'ok' });
+  assert.equal(request.url, 'https://staging.ksarjs.com/api/health');
+  assert.equal(request.init.credentials, 'omit');
+  assert.ok(request.init.signal instanceof AbortSignal);
+});
+
+test('health deadline aborts a request that does not resolve', async () => {
+  const client = createApiClient({
+    baseUrl: 'https://staging.ksarjs.com',
+    requestTimeoutMs: 10,
+    fetcher: async (_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true });
+    }),
+  });
+
+  await assert.rejects(client.checkHealth());
+});

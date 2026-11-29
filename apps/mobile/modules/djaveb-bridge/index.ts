@@ -6,6 +6,28 @@ export type NativeTelephonyCapabilities = Readonly<{
   liveCallRoutingAvailable: false;
 }>;
 
+export type SetupSim = Readonly<{
+  slotIndex: number;
+  carrierLabel: string;
+}>;
+
+export type NativeSetupReadiness = Readonly<{
+  shizukuInstalled: 'installed' | 'not_installed' | 'unknown';
+  shizukuService: 'running' | 'not_running' | 'unknown';
+  shizukuPermission: 'granted' | 'not_granted' | 'unknown';
+  telephonyFeatureAvailable: boolean;
+  phoneStatePermission: 'granted' | 'denied' | 'not_requested';
+  phoneStateSettingsRequired: boolean;
+  simListState: 'needs_permission' | 'available' | 'empty' | 'unsupported' | 'error';
+  sims: readonly SetupSim[];
+  selectedSimSlot: number;
+}>;
+
+export type NativeLocaleSettings = Readonly<{
+  preferredLocale: string;
+  systemLocale: string;
+}>;
+
 export interface DjavebBridgeModule {
   ping(): string;
   getAnalyticsInstallationId(): Promise<string>;
@@ -13,14 +35,24 @@ export interface DjavebBridgeModule {
   readAnalyticsQueueState(): Promise<string | null>;
   appendAnalyticsEvent(serializedRequest: string): Promise<string>;
   getNativeTelephonyCapabilities(): Promise<NativeTelephonyCapabilities>;
+  getSetupReadiness(): Promise<NativeSetupReadiness>;
+  requestShizukuPermission(): Promise<boolean>;
+  requestPhoneStatePermission(): Promise<unknown>;
+  selectSetupSim(slotIndex: number): Promise<NativeSetupReadiness>;
+  getLocaleSettings(): Promise<NativeLocaleSettings>;
+  savePreferredLocale(locale: 'ar' | 'fr' | 'en'): Promise<'ar' | 'fr' | 'en'>;
+  openAppPermissionSettings(): Promise<void>;
+  addListener(eventName: 'onSetupEvidenceInvalidated', listener: () => void): { remove: () => void };
 }
 
 export const DjavebBridge = requireNativeModule<DjavebBridgeModule>('DjavebBridge');
 
 declare global {
   var __djavebNativeTelephonyCapabilities: (() => Promise<NativeTelephonyCapabilities>) | undefined;
+  var __djavebNativeSetupReadiness: (() => Promise<NativeSetupReadiness>) | undefined;
 }
 
 if (__DEV__) {
   globalThis.__djavebNativeTelephonyCapabilities = () => DjavebBridge.getNativeTelephonyCapabilities();
+  globalThis.__djavebNativeSetupReadiness = () => DjavebBridge.getSetupReadiness();
 }

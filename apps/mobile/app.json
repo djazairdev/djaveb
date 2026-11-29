@@ -13,6 +13,6 @@
         "android.permission.VIBRATE"
       ]
     },
-    "plugins": ["expo-dev-client"]
+    "plugins": ["./plugins/withSetupReadiness.cjs", "expo-dev-client"]
   }
 }
