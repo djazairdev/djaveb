@@ -6,3 +6,14 @@ android {
 }
 
 version = '0.1.0'
+
+tasks.register('verifyM18CapabilityContract', JavaExec) {
+  dependsOn('compileDebugUnitTestKotlin')
+  classpath = files(
+    "$buildDir/tmp/kotlin-classes/debugUnitTest",
+    "$buildDir/tmp/kotlin-classes/debug",
+    android.bootClasspath,
+    kotlin.Unit.class.protectionDomain.codeSource.location,
+  )
+  mainClass.set('dev.djaveb.bridge.NativeTelephonyCapabilitiesContractTest')
+}

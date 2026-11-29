@@ -1,5 +1,6 @@
 package dev.djaveb.bridge
 
+import android.content.Context
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.UUID
@@ -26,6 +27,14 @@ class DjavebBridgeModule : Module() {
 
     AsyncFunction("appendAnalyticsEvent") { serializedRequest: String ->
       analyticsStore().appendEvent(serializedRequest)
+    }
+
+    AsyncFunction("getNativeTelephonyCapabilities") {
+      val context = requireNotNull(appContext.reactContext)
+      val capabilities = NativeTelephonyCapabilities.inspect(
+        PackageManagerTelephonyFeatureSource(context.packageManager),
+      )
+      capabilities.toBridgeMap()
     }
   }
 
