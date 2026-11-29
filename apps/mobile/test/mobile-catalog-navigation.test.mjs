@@ -6,9 +6,12 @@ import {
   canContinueToTemplateCatalog,
   continueToDeviceSetup,
   continueToTemplateCatalog,
+  canContinueToTemplateUnavailable,
+  continueToTemplateUnavailable,
   getSetupPrimaryAction,
   initialMobileRouteState,
   openOrderTemplateInput,
+  templateUnavailableActions,
 } from '../src/lib/navigation-state.ts';
 
 const orderTemplate = { template: { id: 'order-confirmation', version: 1 } };
@@ -54,4 +57,39 @@ test('only the order template opens its input form, regardless of call availabil
   assert.equal(openOrderTemplateInput(initialMobileRouteState, orderTemplate), initialMobileRouteState);
   assert.deepEqual(backToTemplateCatalog(opened), catalogState);
   assert.equal(backToTemplateCatalog(catalogState), catalogState);
+});
+
+test('successful form review opens only the API-backed unavailable branch and stores no input', () => {
+  const inputState = { route: 'templateInput', template: orderTemplate };
+  const unavailable = { status: 'unavailable', missingRequirements: ['outbound_route'] };
+  const reviewState = continueToTemplateUnavailable(inputState, true, unavailable);
+
+  assert.deepEqual(reviewState, { route: 'templateUnavailable' });
+  assert.deepEqual(Object.keys(reviewState), ['route']);
+  assert.equal('template' in reviewState, false);
+  assert.equal('orderInput' in reviewState, false);
+  assert.equal('destination' in reviewState, false);
+  assert.equal('consent' in reviewState, false);
+  assert.equal(continueToTemplateUnavailable(inputState, false, unavailable), inputState);
+  assert.equal(continueToTemplateUnavailable(inputState, true, { status: 'available', missingRequirements: [] }), inputState);
+  assert.equal(continueToTemplateUnavailable(inputState, true, { status: 'unknown' }), inputState);
+  assert.equal(continueToTemplateUnavailable(inputState, true, { status: 'unavailable', missingRequirements: [], orderInput: { amount: '2' } }), inputState);
+  const sparseRequirements = [];
+  sparseRequirements.length = 1;
+  assert.equal(continueToTemplateUnavailable(inputState, true, { status: 'unavailable', missingRequirements: sparseRequirements }), inputState);
+  assert.equal(continueToTemplateUnavailable({ route: 'templateCatalog' }, true, unavailable).route, 'templateCatalog');
+  assert.equal(canContinueToTemplateUnavailable(false, unavailable), false);
+  assert.equal(canContinueToTemplateUnavailable(true, unavailable), true);
+  assert.equal(canContinueToTemplateUnavailable(true, { status: 'available', missingRequirements: [] }), false);
+  assert.equal(canContinueToTemplateUnavailable(true, { status: 'unknown' }), false);
+});
+
+test('unavailable review exposes only safe return navigation', () => {
+  const reviewState = { route: 'templateUnavailable' };
+
+  assert.deepEqual(templateUnavailableActions, ['backToCatalog']);
+  assert.deepEqual(backToTemplateCatalog(reviewState), { route: 'templateCatalog' });
+  assert.equal('destination' in reviewState, false);
+  assert.equal('consent' in reviewState, false);
+  assert.equal('call' in reviewState, false);
 });

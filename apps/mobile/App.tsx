@@ -4,8 +4,9 @@ import { ActivityIndicator, StatusBar, StyleSheet, View, useColorScheme } from '
 import { DeviceSetupScreen } from './src/features/setup/components/DeviceSetupScreen.tsx';
 import { TemplateCatalogScreen } from './src/features/catalog/components/TemplateCatalogScreen.tsx';
 import { TemplateInputScreen } from './src/features/catalog/components/TemplateInputScreen.tsx';
+import { TemplateUnavailableScreen } from './src/features/catalog/components/TemplateUnavailableScreen.tsx';
 import { WelcomeScreen } from './src/features/onboarding/components/WelcomeScreen.tsx';
-import { backToDeviceSetup, backToTemplateCatalog, continueToDeviceSetup, continueToTemplateCatalog, initialMobileRouteState, openOrderTemplateInput } from './src/lib/navigation-state.ts';
+import { backToDeviceSetup, backToTemplateCatalog, continueToDeviceSetup, continueToTemplateCatalog, continueToTemplateUnavailable, initialMobileRouteState, openOrderTemplateInput } from './src/lib/navigation-state.ts';
 import { initializeMobileStartup, recordMobileOnboardingStarted } from './src/lib/analytics.ts';
 import { createWelcomeEntryRecorder } from './src/lib/mobile-onboarding.ts';
 import { useMobileLocale } from './src/lib/use-mobile-locale.ts';
@@ -86,7 +87,24 @@ const App = () => {
           key={`${routeState.template.template.id}:${routeState.template.template.version}`}
           locale={locale}
           onBackToCatalog={() => setRouteState((state) => backToTemplateCatalog(state))}
+          onReviewAvailability={(isValidationSuccessful) => setRouteState((state) => continueToTemplateUnavailable(
+            state,
+            isValidationSuccessful,
+            state.route === 'templateInput' ? state.template.availability : undefined,
+          ))}
           template={routeState.template}
+        />
+      </>
+    );
+  }
+
+  if (routeState.route === 'templateUnavailable') {
+    return (
+      <>
+        {statusBar}
+        <TemplateUnavailableScreen
+          locale={locale}
+          onBackToCatalog={() => setRouteState((state) => backToTemplateCatalog(state))}
         />
       </>
     );

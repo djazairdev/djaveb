@@ -4,6 +4,7 @@ import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-
 import { getDirection, translate, type Locale, type MessageKey } from '@djaveb/i18n';
 import type { WorkflowTemplateCatalogResponse } from '@djaveb/api-client';
 import { DjavebBridge } from '../../../../modules/djaveb-bridge/index.ts';
+import { canContinueToTemplateUnavailable } from '../../../lib/navigation-state.ts';
 
 import { getOrderTemplateSampleDraft, validateOrderTemplateDraft, type TemplateFieldError, type TemplateInputDraft } from '../form';
 
@@ -12,6 +13,7 @@ type WorkflowTemplate = WorkflowTemplateCatalogResponse['templates'][number];
 type TemplateInputScreenProps = Readonly<{
   locale: Locale;
   onBackToCatalog: () => void;
+  onReviewAvailability: (isValidationSuccessful: boolean) => void;
   template: WorkflowTemplate;
 }>;
 
@@ -30,7 +32,7 @@ const errorKeys: Readonly<Record<TemplateFieldError, MessageKey>> = {
   unsupported: 's06UnsupportedField',
 };
 
-export const TemplateInputScreen = ({ locale, onBackToCatalog, template }: TemplateInputScreenProps) => {
+export const TemplateInputScreen = ({ locale, onBackToCatalog, onReviewAvailability, template }: TemplateInputScreenProps) => {
   const direction = getDirection(locale);
   const isDark = useColorScheme() !== 'light';
   const colors = isDark ? darkColors : lightColors;
@@ -190,6 +192,15 @@ export const TemplateInputScreen = ({ locale, onBackToCatalog, template }: Templ
             <Text style={[styles.submitText, { color: isDark ? '#1F1A2A' : '#FFFFFF' }]}>{text('s06CheckDetails')}</Text>
           </Pressable>
           {statusMessage ? <Text accessibilityLiveRegion="polite" style={[styles.statusText, { color: statusMessage === 's06ValidationPassed' ? colors.success : colors.secondary, textAlign: isRtl ? 'right' : 'left', writingDirection: readDirection }]}>{text(statusMessage)}</Text> : null}
+          {canContinueToTemplateUnavailable(statusMessage === 's06ValidationPassed', template.availability) ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onReviewAvailability(statusMessage === 's06ValidationPassed')}
+              style={({ pressed }) => [styles.availabilityButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed ? styles.pressed : undefined]}
+            >
+              <Text style={[styles.availabilityButtonText, { color: colors.highlight, writingDirection: readDirection }]}>{text('s07ViewAvailability')}</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -227,6 +238,8 @@ const lightColors = {
 };
 
 const styles = StyleSheet.create({
+  availabilityButton: { alignItems: 'center', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center', minHeight: 52, paddingHorizontal: 16 },
+  availabilityButtonText: { fontSize: 16, fontWeight: '700', textAlign: 'center', writingDirection: 'auto' },
   backButton: { alignItems: 'center', flexDirection: 'row', gap: 2, minHeight: 48, minWidth: 48, paddingHorizontal: 4 },
   backLabel: { fontSize: 14, fontWeight: '600', writingDirection: 'auto' },
   brand: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },

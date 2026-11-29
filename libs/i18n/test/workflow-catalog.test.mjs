@@ -31,3 +31,25 @@ test('catalog copy describes use cases without claiming a call or quota is ready
   assert.equal(translate('ar', 's05AllowanceUnavailable'), 'رصيد المكالمات التجريبي غير متاح.');
   assert.equal(translate('fr', 's05AllowanceUnavailable'), 'Le quota d’essai est indisponible.');
 });
+
+test('unavailable call review copy is localized and Arabic uses RTL', () => {
+  const keys = [
+    's07Step',
+    's07Title',
+    's07Subtitle',
+    's07UnavailableTitle',
+    's07UnavailableBody',
+    's07LocalCheck',
+    's07ViewAvailability',
+    's07BackToCatalog',
+    's07InsetsUnavailable',
+  ];
+
+  for (const locale of ['ar', 'fr', 'en']) {
+    for (const key of keys) assert.notEqual(translate(locale, key), key);
+  }
+
+  assert.equal(getDirection('ar'), 'rtl');
+  assert.equal(translate('en', 's07UnavailableTitle'), 'Calling is unavailable');
+  assert.match(translate('fr', 's07UnavailableBody'), /aucun appel n’a démarré/);
+});
