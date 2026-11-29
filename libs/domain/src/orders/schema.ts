@@ -1,7 +1,7 @@
 import { IdentifierSchema, MoneySchema } from '@djaveb/core';
 import { z } from 'zod';
 
-export const OrderStateSchema = z.enum(['NEW']);
+export const OrderStateSchema = z.enum(['NEW', 'CONFIRMED', 'CANCELLED']);
 export const SyntheticOrderMoneySchema = MoneySchema.refine(
   (money) => money.currency === 'DZD' && money.amount_minor >= 0 && money.amount_minor <= 100_000_000,
 );

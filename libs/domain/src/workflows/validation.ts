@@ -7,16 +7,10 @@ import {
   type WorkflowPort,
   type WorkflowPortValueType,
 } from './schema.ts';
-import { resolveWorkflowPath } from './paths.ts';
+import { validWorkflowValidationLimits, type WorkflowValidationLimits } from './limits.ts';
+import { validateWorkflowNodePaths } from './path-validation.ts';
 
-export type WorkflowValidationLimits = {
-  maxNodes: number;
-  maxEdges: number;
-  maxAiCalls: number;
-  maxCalls: number;
-  maxCallDurationSeconds: number;
-  maxRunLifetimeSeconds: number;
-};
+export type { WorkflowValidationLimits } from './limits.ts';
 
 export type WorkflowNodeContract = {
   type: string;
@@ -29,8 +23,21 @@ export type WorkflowNodeContract = {
   mutuallyExclusiveOutputPorts: readonly string[];
   outputSchema: Record<string, unknown>;
   pathConfigKeys: readonly string[];
-  pathConfigValueTypes: Readonly<Record<string, WorkflowPortValueType>>;
+  pathConfigValueTypes: Readonly<Record<string, WorkflowPortValueType | readonly WorkflowPortValueType[]>>;
   resourceUsage: { aiCalls: number; calls: number };
+  hasSideEffects?: boolean;
+  resolvePathConfigs?: (config: Record<string, unknown>) => readonly {
+    key: string;
+    path: string;
+    valueTypes: readonly WorkflowPortValueType[];
+  }[];
+  resolveOutputSchema?: (config: Record<string, unknown>) => Record<string, unknown>;
+  parseOutput?: (value: unknown) => { success: boolean; data?: unknown };
+  resolvePorts?: (config: Record<string, unknown>) => {
+    inputs: readonly WorkflowPort[];
+    outputs: readonly WorkflowPort[];
+    mutuallyExclusiveOutputPorts: readonly string[];
+  };
 };
 
 export type WorkflowNodeRegistry = readonly WorkflowNodeContract[];
@@ -69,34 +76,6 @@ const portListMatches = (declared: readonly WorkflowPort[], expected: readonly W
   return JSON.stringify(normalize(declared)) === JSON.stringify(normalize(expected));
 };
 
-const validationLimitKeys = [
-  'maxNodes',
-  'maxEdges',
-  'maxAiCalls',
-  'maxCalls',
-  'maxCallDurationSeconds',
-  'maxRunLifetimeSeconds',
-] as const;
-
-const validLimits = (value: unknown): value is WorkflowValidationLimits => {
-  try {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) return false;
-    const keys = Reflect.ownKeys(value);
-    if (keys.length !== validationLimitKeys.length || validationLimitKeys.some((key) => !Object.hasOwn(value, key))) {
-      return false;
-    }
-    return validationLimitKeys.every((key) => {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      return descriptor !== undefined && 'value' in descriptor
-        && Number.isSafeInteger(descriptor.value) && descriptor.value > 0;
-    });
-  } catch {
-    return false;
-  }
-};
-
 export const validateWorkflowDefinition = (
   value: unknown,
   registry: WorkflowNodeRegistry,
@@ -106,7 +85,7 @@ export const validateWorkflowDefinition = (
   const addIssue = (code: WorkflowIssueCode, path: string, message: string): void => {
     issues.push({ code, path, message });
   };
-  if (!validLimits(limits)) {
+  if (!validWorkflowValidationLimits(limits)) {
     addIssue('INVALID_LIMITS', 'limits', 'All validation limits must be positive safe integers.');
     return { valid: false, issues };
   }
@@ -143,6 +122,11 @@ export const validateWorkflowDefinition = (
   const contracts = new Map(registry.map((contract) => [registryKey(contract.type, contract.version), contract]));
   const nodesById = new Map<string, WorkflowNode>();
   const contractsByNode = new Map<string, WorkflowNodeContract>();
+  const portsByNode = new Map<string, {
+    inputs: readonly WorkflowPort[];
+    outputs: readonly WorkflowPort[];
+    mutuallyExclusiveOutputPorts: readonly string[];
+  }>();
   for (const [index, node] of definition.nodes.entries()) {
     if (nodesById.has(node.id)) addIssue('DUPLICATE_NODE', `nodes.${index}.id`, 'Node ids must be unique.');
     nodesById.set(node.id, node);
@@ -152,10 +136,24 @@ export const validateWorkflowDefinition = (
       continue;
     }
     contractsByNode.set(node.id, contract);
-    if (!contract.configSchema.safeParse(node.config).success) {
+    const parsedConfig = contract.configSchema.safeParse(node.config);
+    if (!parsedConfig.success) {
       addIssue('INVALID_NODE_CONFIG', `nodes.${index}.config`, 'Node configuration failed its registered schema.');
     }
-    if (!portListMatches(node.inputs, contract.inputs) || !portListMatches(node.outputs, contract.outputs)) {
+    let ports = {
+      inputs: contract.inputs,
+      outputs: contract.outputs,
+      mutuallyExclusiveOutputPorts: contract.mutuallyExclusiveOutputPorts,
+    };
+    if (parsedConfig.success && contract.resolvePorts !== undefined) {
+      try {
+        ports = contract.resolvePorts(node.config);
+      } catch {
+        addIssue('INVALID_NODE_CONFIG', `nodes.${index}.config`, 'Node port resolution failed.');
+      }
+    }
+    portsByNode.set(node.id, ports);
+    if (!portListMatches(node.inputs, ports.inputs) || !portListMatches(node.outputs, ports.outputs)) {
       addIssue('PORT_MISMATCH', `nodes.${index}.ports`, 'Declared ports do not match the registered node contract.');
     }
   }
@@ -175,8 +173,8 @@ export const validateWorkflowDefinition = (
       addIssue('DANGLING_EDGE', `edges.${index}`, 'Every edge must reference existing nodes.');
       continue;
     }
-    const sourcePort = source.outputs.find((port) => port.id === edge.fromPort);
-    const targetPort = target.inputs.find((port) => port.id === edge.toPort);
+    const sourcePort = (portsByNode.get(edge.from)?.outputs ?? source.outputs).find((port) => port.id === edge.fromPort);
+    const targetPort = (portsByNode.get(edge.to)?.inputs ?? target.inputs).find((port) => port.id === edge.toPort);
     if (sourcePort === undefined || targetPort === undefined) {
       addIssue('DANGLING_EDGE', `edges.${index}`, 'Every edge must reference existing ports.');
     } else if (sourcePort.valueType !== targetPort.valueType) {
@@ -205,10 +203,17 @@ export const validateWorkflowDefinition = (
   }
   for (const [nodeId, ports] of outgoingPorts) {
     if (ports.length > 1) {
-      const allowedPorts = contractsByNode.get(nodeId)?.mutuallyExclusiveOutputPorts ?? [];
+      const allowedPorts = portsByNode.get(nodeId)?.mutuallyExclusiveOutputPorts ?? [];
       if (new Set(ports).size !== ports.length || ports.some((port) => !allowedPorts.includes(port))) {
         addIssue('UNSUPPORTED_FAN_OUT', `nodes.${nodeId}`, 'Multiple outgoing edges require distinct registered mutually exclusive branch ports.');
       }
+    }
+  }
+  for (const [nodeId, ports] of portsByNode) {
+    if (ports.mutuallyExclusiveOutputPorts.length === 0) continue;
+    const connectedPorts = outgoingPorts.get(nodeId) ?? [];
+    if (ports.mutuallyExclusiveOutputPorts.some((port) => !connectedPorts.includes(port))) {
+      addIssue('UNSUPPORTED_FAN_OUT', `nodes.${nodeId}`, 'Every mutually exclusive branch must connect to exactly one path.');
     }
   }
 
@@ -239,7 +244,16 @@ export const validateWorkflowDefinition = (
   if (processedNodes < cycleIndegree.size) addIssue('CYCLE', 'edges', 'Workflow graphs must be acyclic.');
 
   const outputSchemas = new Map<string, Record<string, unknown>>();
-  for (const [nodeId, contract] of contractsByNode) outputSchemas.set(nodeId, contract.outputSchema);
+  for (const [nodeId, contract] of contractsByNode) {
+    const node = nodesById.get(nodeId);
+    if (node === undefined) continue;
+    try {
+      outputSchemas.set(nodeId, contract.resolveOutputSchema?.(node.config) ?? contract.outputSchema);
+    } catch {
+      outputSchemas.set(nodeId, contract.outputSchema);
+      addIssue('INVALID_NODE_CONFIG', `nodes.${nodeId}.config`, 'Node output schema resolution failed.');
+    }
+  }
   let aiCalls = 0;
   let calls = 0;
   for (const [index, node] of definition.nodes.entries()) {
@@ -247,29 +261,7 @@ export const validateWorkflowDefinition = (
     if (contract === undefined) continue;
     aiCalls += contract.resourceUsage.aiCalls;
     calls += contract.resourceUsage.calls;
-    for (const key of contract.pathConfigKeys) {
-      const path = node.config[key];
-      const resolved = typeof path === 'string'
-        ? resolveWorkflowPath(path, definition.inputSchema, outputSchemas)
-        : { ok: false as const };
-      const pathSource = typeof path === 'string' && path.startsWith('steps.') ? path.split('.')[1] : undefined;
-      const ancestors = new Set<string>();
-      const ancestorPending = [node.id];
-      while (ancestorPending.length > 0) {
-        const nodeId = ancestorPending.pop();
-        if (nodeId === undefined) continue;
-        for (const parentId of incomingNodes.get(nodeId) ?? []) {
-          if (!ancestors.has(parentId)) {
-            ancestors.add(parentId);
-            ancestorPending.push(parentId);
-          }
-        }
-      }
-      if (!resolved.ok || resolved.valueType !== contract.pathConfigValueTypes[key]
-        || (pathSource !== undefined && !ancestors.has(pathSource))) {
-        addIssue('INVALID_PATH', `nodes.${index}.config.${key}`, 'Path references must resolve to the declared value type in workflow input or node output.');
-      }
-    }
+    issues.push(...validateWorkflowNodePaths(node, index, contract, definition, outputSchemas, incomingNodes));
   }
   if (aiCalls > limits.maxAiCalls || calls > definition.policy.maxCalls) {
     addIssue('LIMIT_EXCEEDED', 'nodes', 'Registered node resource use exceeds workflow limits.');
