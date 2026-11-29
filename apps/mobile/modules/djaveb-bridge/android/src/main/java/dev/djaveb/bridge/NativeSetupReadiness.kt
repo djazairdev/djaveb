@@ -174,11 +174,10 @@ internal data class NativeSetupReadiness(
 
     fun saveLocale(context: Context, locale: String): Boolean {
       if (locale !in setOf("ar", "fr", "en")) return false
-      context.getSharedPreferences("device_setup", Context.MODE_PRIVATE)
+      return context.getSharedPreferences("device_setup", Context.MODE_PRIVATE)
         .edit()
         .putString(PREFERRED_LOCALE, locale)
-        .apply()
-      return true
+        .commit()
     }
 
     fun selectSim(context: Context, slotIndex: Int): Boolean {

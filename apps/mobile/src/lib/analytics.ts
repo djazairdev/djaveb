@@ -1,10 +1,12 @@
 import { createUuidFactory, UuidSchema } from '@djaveb/core/ids';
+import type { Locale } from '@djaveb/i18n';
 import {
   createLocalAnalyticsSink,
   createLogger,
   type AnalyticsQueueStorage,
 } from '@djaveb/observability';
 import { DjavebBridge } from '../../modules/djaveb-bridge/index.ts';
+import { buildOnboardingStartedEvent } from './mobile-onboarding.ts';
 import { createMobileStartupInitializer } from './startup.ts';
 import mobilePackage from '../../package.json';
 
@@ -40,9 +42,9 @@ const mobileStartupInitializer = createMobileStartupInitializer({
   record: recordMobileAnalyticsEvent,
 });
 
-export const initializeMobileStartup = () => {
+export const initializeMobileStartup = (locale: Locale) => {
   if (!__DEV__) return Promise.resolve(null);
-  return mobileStartupInitializer()
+  return mobileStartupInitializer(locale)
     .then((result) => {
       if (result === null) {
         logger.warn('mobile.startup_analytics_unavailable', { reason: 'installation_id_unavailable' });
@@ -65,6 +67,28 @@ export const initializeMobileStartup = () => {
       });
       return null;
     });
+};
+
+export const recordMobileOnboardingStarted = async (locale: Locale) => {
+  if (!__DEV__) return null;
+  try {
+    const event = buildOnboardingStartedEvent({
+      appVersion: mobilePackage.version,
+      eventId: await createUuidFactory(() => DjavebBridge.createAnalyticsUuid())(),
+      locale,
+      occurredAt: new Date().toISOString(),
+    });
+    const result = await recordMobileAnalyticsEvent(event);
+    if (result.status === 'rejected') {
+      logger.warn('mobile.onboarding_analytics_rejected', { code: result.code });
+    }
+    return result;
+  } catch (error: unknown) {
+    logger.error('mobile.onboarding_analytics_failed', {
+      errorName: error instanceof Error ? error.name : 'unknown',
+    });
+    return null;
+  }
 };
 
 const recordConcurrentMobileAnalyticsEvents = (events: readonly unknown[]) => Promise.all(
@@ -108,6 +132,7 @@ type MobileAnalyticsDebugApi = Readonly<{
   inspect: typeof inspectMobileAnalyticsEvents;
   getInstallationId: typeof getMobileAnalyticsInstallationId;
   initializeStartup: typeof initializeMobileStartup;
+  recordOnboardingStarted: typeof recordMobileOnboardingStarted;
 }>;
 
 declare global {
@@ -122,5 +147,6 @@ if (__DEV__) {
     inspect: inspectMobileAnalyticsEvents,
     getInstallationId: getMobileAnalyticsInstallationId,
     initializeStartup: initializeMobileStartup,
+    recordOnboardingStarted: recordMobileOnboardingStarted,
   });
 }

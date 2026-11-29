@@ -1,4 +1,5 @@
 import type { Uuid } from '@djaveb/core/ids';
+import type { Locale } from '@djaveb/i18n';
 import type { AnalyticsAppendResult } from '@djaveb/observability';
 
 type StartupAnalyticsEventResults = Readonly<{
@@ -14,7 +15,7 @@ type StartupAnalyticsDependencies = Readonly<{
   record: (event: unknown) => Promise<AnalyticsAppendResult>;
 }>;
 
-const buildStartupEvent = (eventId: Uuid, installationId: Uuid, appVersion: string, occurredAt: string) => ({
+const buildStartupEvent = (eventId: Uuid, installationId: Uuid, appVersion: string, occurredAt: string, locale: Locale) => ({
   eventId,
   eventName: 'app_first_opened' as const,
   schemaVersion: 1 as const,
@@ -24,7 +25,7 @@ const buildStartupEvent = (eventId: Uuid, installationId: Uuid, appVersion: stri
   mode: 'not_applicable' as const,
   appVersion,
   installationId,
-  properties: { locale: 'ar' as const },
+  properties: { locale },
 });
 
 export const createMobileStartupInitializer = (
@@ -32,7 +33,7 @@ export const createMobileStartupInitializer = (
 ) => {
   let initializationPromise: Promise<StartupAnalyticsEventResults | null> | null = null;
 
-  const initialize = async (): Promise<StartupAnalyticsEventResults | null> => {
+  const initialize = async (locale: Locale): Promise<StartupAnalyticsEventResults | null> => {
     const installationId = await dependencies.getInstallationId();
     if (installationId === null) return null;
 
@@ -41,6 +42,7 @@ export const createMobileStartupInitializer = (
       installationId,
       dependencies.appVersion,
       dependencies.now(),
+      locale,
     ));
     const sessionId = await dependencies.createUuid();
     const sessionEventId = await dependencies.createUuid();
@@ -55,14 +57,14 @@ export const createMobileStartupInitializer = (
       appVersion: dependencies.appVersion,
       installationId,
       sessionId,
-      properties: { locale: 'ar' },
+      properties: { locale },
     });
 
     return Object.freeze({ firstOpen, sessionStarted });
   };
 
-  return (): Promise<StartupAnalyticsEventResults | null> => {
-    initializationPromise ??= initialize();
+  return (locale: Locale): Promise<StartupAnalyticsEventResults | null> => {
+    initializationPromise ??= initialize(locale);
     return initializationPromise;
   };
 };

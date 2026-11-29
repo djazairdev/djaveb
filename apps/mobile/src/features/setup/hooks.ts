@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { getDirection, resolveLocale, translate, type Locale, type MessageKey } from '@djaveb/i18n';
+import { getDirection, translate, type Locale, type MessageKey } from '@djaveb/i18n';
 import { ApiClientError, createApiClient } from '@djaveb/api-client';
 
 import { DjavebBridge, type NativeSetupReadiness } from '../../../modules/djaveb-bridge';
@@ -18,19 +18,21 @@ const apiClient = createApiClient({
 
 export type ApiReachability = 'checking' | 'reachable' | 'offline' | 'error' | 'timeout';
 
-export const useDeviceReadiness = () => {
+export const useDeviceReadiness = (
+  locale: Locale,
+  changeLocale: (locale: Locale) => Promise<boolean>,
+  localeSaveFailed: boolean,
+) => {
   const nativeRequestGuard = useRef(createLatestRequestGuard()).current;
   const apiRequestGuard = useRef(createLatestRequestGuard()).current;
   const [readiness, setReadiness] = useState<NativeSetupReadiness | null>(null);
   const [nativeCheckState, setNativeCheckState] = useState<'checking' | 'ready' | 'error' | 'timeout'>('checking');
   const [apiReachability, setApiReachability] = useState<ApiReachability>('checking');
-  const [locale, setLocale] = useState<Locale>('ar');
   const [instructions, setInstructions] = useState<'rx' | 'tx' | 'telephony' | null>(null);
   const [shizukuRationaleVisible, setShizukuRationaleVisible] = useState(false);
   const [phoneRationaleVisible, setPhoneRationaleVisible] = useState(false);
   const [permissionActionState, setPermissionActionState] = useState<'idle' | 'checking' | 'error'>('idle');
   const [simSelectionPending, setSimSelectionPending] = useState(false);
-  const [localeSaveFailed, setLocaleSaveFailed] = useState(false);
 
   const checkApi = useCallback(async () => {
     setApiReachability('checking');
@@ -68,9 +70,6 @@ export const useDeviceReadiness = () => {
 
   useEffect(() => {
     void refresh();
-    void DjavebBridge.getLocaleSettings().then((settings) => {
-      setLocale(resolveLocale(settings.preferredLocale || settings.systemLocale, 'ar'));
-    }).catch(() => setLocale('ar'));
     const listener = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refresh();
     });
@@ -132,16 +131,6 @@ export const useDeviceReadiness = () => {
     }
     await refreshNative();
   }, [refreshNative]);
-
-  const changeLocale = useCallback(async (nextLocale: Locale) => {
-    setLocaleSaveFailed(false);
-    try {
-      await DjavebBridge.savePreferredLocale(nextLocale);
-      setLocale(nextLocale);
-    } catch {
-      setLocaleSaveFailed(true);
-    }
-  }, []);
 
   const openAppPermissionSettings = useCallback(async () => {
     setPermissionActionState('checking');

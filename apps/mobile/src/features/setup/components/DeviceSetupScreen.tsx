@@ -14,14 +14,20 @@ import { TelephonyReadinessRow } from './TelephonyReadinessRow';
 import { useDeviceReadiness } from '../hooks';
 import type { SetupColors } from '../types';
 
+type DeviceSetupScreenProps = Readonly<{
+  changeLocale: (locale: Locale) => Promise<boolean>;
+  locale: Locale;
+  localeSaveFailed: boolean;
+}>;
+
 const localeOptions: ReadonlyArray<Readonly<{ locale: Locale; labelKey: 'languageArabic' | 'languageFrench' | 'languageEnglish' }>> = [
   { locale: 'ar', labelKey: 'languageArabic' },
   { locale: 'fr', labelKey: 'languageFrench' },
   { locale: 'en', labelKey: 'languageEnglish' },
 ];
 
-export const DeviceSetupScreen = () => {
-  const setup = useDeviceReadiness();
+export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed }: DeviceSetupScreenProps) => {
+  const setup = useDeviceReadiness(locale, changeLocale, localeSaveFailed);
   const [externalActionFailed, setExternalActionFailed] = useState(false);
   const isDark = useColorScheme() !== 'light';
   const colors: SetupColors = isDark ? darkColors : lightColors;
@@ -52,7 +58,7 @@ export const DeviceSetupScreen = () => {
           direction={setup.direction}
           label={setup.text('s02LocaleLabel')}
           locale={setup.locale}
-          onChange={(locale) => void setup.changeLocale(locale)}
+          onChange={(nextLocale) => void setup.changeLocale(nextLocale)}
           options={localeOptions.map((option) => ({ locale: option.locale, label: setup.text(option.labelKey) }))}
         />
         {setup.localeSaveFailed ? <SetupDetail direction={setup.direction} text={setup.text('s02LocaleSaveError')} color={colors.secondary} /> : null}

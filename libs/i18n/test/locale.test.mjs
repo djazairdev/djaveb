@@ -41,3 +41,17 @@ test('S02 readiness copy is localized and respects Arabic RTL and French/English
   assert.match(translate('fr', 's02ApiDescription'), /uniquement/);
   assert.match(translate('en', 's02PhoneRationale'), /ICCID/);
 });
+
+test('S01 welcome disclosures and locale recovery are translated in all supported languages', () => {
+  for (const locale of ['ar', 'fr', 'en']) {
+    assert.notEqual(translate(locale, 's01Title'), 's01Title');
+    assert.notEqual(translate(locale, 's01Introduction'), 's01Introduction');
+    assert.notEqual(translate(locale, 's01CarrierNotice'), 's01CarrierNotice');
+    assert.notEqual(translate(locale, 's01NoAccount'), 's01NoAccount');
+    assert.notEqual(translate(locale, 's01LocaleLoadError'), 's01LocaleLoadError');
+    assert.notEqual(translate(locale, 's01LocaleSaveError'), 's01LocaleSaveError');
+  }
+  assert.match(translate('en', 's01Introduction'), /Android.*Shizuku.*authorized test number/);
+  assert.match(translate('fr', 's01CarrierNotice'), /facturer/);
+  assert.match(translate('ar', 's01Introduction'), /Android.*Shizuku/);
+});

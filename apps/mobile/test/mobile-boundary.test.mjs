@@ -22,21 +22,35 @@ test('mobile uses the exact Expo SDK-compatible scaffold versions', () => {
   assert.match(pkg.scripts['build:android:debug'], /assembleDebug/);
 });
 
-test('mobile starts on the native readiness screen with only scoped device permissions', () => {
+test('mobile starts on welcome and continues to native readiness with only scoped device permissions', () => {
   const app = read('App.tsx');
   const routeState = read('src/lib/navigation-state.ts');
   const moduleSource = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/DjavebBridgeModule.kt');
   const moduleTypeSurface = read('modules/djaveb-bridge/index.ts');
   const setupReadiness = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/NativeSetupReadiness.kt');
+  const localeState = read('src/lib/use-mobile-locale.ts');
+  const nativeLocaleStore = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/NativeSetupReadiness.kt');
+  const welcomeScreen = read('src/features/onboarding/components/WelcomeScreen.tsx');
+  const welcomeLanguageSelector = read('src/features/onboarding/components/WelcomeLanguageSelector.tsx');
   const simReadinessRow = read('src/features/setup/components/SimReadinessRow.tsx');
   const pluginSource = read('plugins/withSetupReadiness.cjs');
   const moduleConfig = JSON.parse(read('modules/djaveb-bridge/expo-module.config.json'));
   const appConfig = JSON.parse(read('app.json')).expo;
   const allowlist = JSON.parse(read('android-permissions-allowlist.json'));
 
-  assert.match(app, /initialMobileRouteState\.route/);
+  assert.match(app, /initialMobileRouteState/);
+  assert.match(app, /WelcomeScreen/);
   assert.match(app, /DeviceSetupScreen/);
-  assert.match(routeState, /route: 'deviceSetup'/);
+  assert.match(routeState, /route: 'welcome'/);
+  assert.match(routeState, /continueToDeviceSetup/);
+  assert.match(localeState, /loadMobileLocale/);
+  assert.match(localeState, /persistMobileLocale/);
+  assert.match(nativeLocaleStore, /fun saveLocale[\s\S]*?\.commit\(\)/);
+  assert.match(welcomeScreen, /minHeight: 48/);
+  assert.match(welcomeScreen, /minHeight: 56/);
+  assert.match(welcomeScreen, /paddingBottom: 48/);
+  assert.match(welcomeLanguageSelector, /backgroundColor: 'transparent'/);
+  assert.match(welcomeLanguageSelector, /gap: 0/);
   assert.match(moduleSource, /Name\("DjavebBridge"\)/);
   assert.match(moduleSource, /Function\("ping"\)/);
   assert.match(moduleSource, /AsyncFunction\("getSetupReadiness"\)/);

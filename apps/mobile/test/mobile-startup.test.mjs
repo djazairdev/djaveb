@@ -13,7 +13,8 @@ test('startup instrumentation is called once without delaying root registration'
   const entry = read('index.ts');
   const analytics = read('src/lib/analytics.ts');
 
-  assert.match(entry, /void initializeMobileStartup\(\);\s*registerRootComponent\(App\)/);
+  assert.match(entry, /registerRootComponent\(App\)/);
+  assert.doesNotMatch(entry, /initializeMobileStartup/);
   assert.match(analytics, /if \(!__DEV__\) return Promise\.resolve\(null\)/);
   assert.match(analytics, /initializeStartup: typeof initializeMobileStartup/);
   assert.doesNotMatch(entry, /AppState|await initializeMobileStartup/);
@@ -49,8 +50,8 @@ test('startup events are schema-valid, first-open is deduplicated, and sessions 
     },
   };
   const firstRuntime = createMobileStartupInitializer(dependencies);
-  const firstRun = firstRuntime();
-  const repeatedRun = firstRuntime();
+  const firstRun = firstRuntime('fr');
+  const repeatedRun = firstRuntime('en');
   assert.equal(firstRun, repeatedRun);
   const firstRuntimeResult = await firstRun;
 
@@ -60,7 +61,7 @@ test('startup events are schema-valid, first-open is deduplicated, and sessions 
   assert.equal(persistedEvents.length, 2);
 
   const nextRuntime = createMobileStartupInitializer(dependencies);
-  const nextRuntimeResult = await nextRuntime();
+  const nextRuntimeResult = await nextRuntime('en');
 
   assert.equal(nextRuntimeResult?.firstOpen.status, 'duplicate_first_open');
   assert.equal(nextRuntimeResult?.sessionStarted.status, 'accepted');
@@ -77,8 +78,10 @@ test('startup events are schema-valid, first-open is deduplicated, and sessions 
     assert.equal(event.environment, 'development');
     assert.equal(event.mode, 'not_applicable');
     assert.equal(event.appVersion, '0.1.0');
-    assert.equal(event.properties.locale, 'ar');
   }
+  assert.equal(persistedEvents[0].properties.locale, 'fr');
+  assert.equal(persistedEvents[1].properties.locale, 'fr');
+  assert.equal(persistedEvents[2].properties.locale, 'en');
 });
 
 test('startup skips event writes when the installation identifier is unavailable', async () => {
@@ -94,6 +97,6 @@ test('startup skips event writes when the installation identifier is unavailable
     },
   });
 
-  assert.equal(await initialize(), null);
+  assert.equal(await initialize('ar'), null);
   assert.equal(eventWriteCount, 0);
 });
