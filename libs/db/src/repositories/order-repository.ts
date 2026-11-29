@@ -72,6 +72,7 @@ export const insertSyntheticOrder = async (database: D1Database, order: NewSynth
     ...order,
     currency: 'DZD',
     state: 'NEW',
+    updatedAt: order.createdAt,
   }).onConflictDoNothing({
     target: [syntheticOrder.organizationId, syntheticOrder.reference],
   }).returning({

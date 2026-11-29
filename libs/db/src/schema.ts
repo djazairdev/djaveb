@@ -3,7 +3,8 @@
 // djazairdev/founders.coffee libs/db/src/schema.ts at
 // 4b3613c9f86793ef9d5d3cf79715cea2158a6d04 (AGPL-3.0-only).
 // License and per-file provenance: licenses/third-party/founders-coffee/NOTICE.md.
-import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { check, foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
 
@@ -94,9 +95,38 @@ export const syntheticOrder = sqliteTable('synthetic_order', {
   totalMinor: integer('total_minor').notNull(),
   currency: text('currency').notNull().default('DZD'),
   state: text('state').notNull().default('NEW'),
+  version: integer('version').notNull().default(1),
   createdAt: timestamp('created_at').notNull(),
+  updatedAt: timestamp('updated_at').notNull(),
 }, (table) => [
   uniqueIndex('synthetic_order_organization_reference_unique').on(table.organizationId, table.reference),
+  uniqueIndex('synthetic_order_organization_id_unique').on(table.organizationId, table.id),
+  check('synthetic_order_state_check', sql`${table.state} IN ('NEW', 'CONFIRMED', 'CANCELLED')`),
+  check('synthetic_order_version_check', sql`${table.version} >= 1`),
+]);
+
+export const syntheticOrderWorkflowMutation = sqliteTable('synthetic_order_workflow_mutation', {
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  idempotencyKey: text('idempotency_key').notNull(),
+  recordId: text('record_id').notNull(),
+  expectedVersion: integer('expected_version').notNull(),
+  requestedState: text('requested_state').notNull(),
+  outcome: text('outcome').notNull(),
+  resultRecord: text('result_record'),
+  createdAt: timestamp('created_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.organizationId, table.idempotencyKey], name: 'synthetic_order_workflow_mutation_pk' }),
+  foreignKey({
+    columns: [table.organizationId, table.recordId],
+    foreignColumns: [syntheticOrder.organizationId, syntheticOrder.id],
+    name: 'synthetic_order_workflow_mutation_record_fk',
+  }).onDelete('cascade'),
+  check('synthetic_order_workflow_mutation_key_check', sql`length(${table.idempotencyKey}) BETWEEN 1 AND 128`),
+  check('synthetic_order_workflow_mutation_version_check', sql`${table.expectedVersion} >= 1`),
+  check('synthetic_order_workflow_mutation_state_check', sql`${table.requestedState} IN ('CONFIRMED', 'CANCELLED')`),
+  check('synthetic_order_workflow_mutation_outcome_check', sql`${table.outcome} IN ('PENDING', 'UPDATED', 'VERSION_CONFLICT')`),
+  check('synthetic_order_workflow_mutation_result_check', sql`(${table.outcome} = 'UPDATED' AND ${table.resultRecord} IS NOT NULL) OR (${table.outcome} IN ('PENDING', 'VERSION_CONFLICT') AND ${table.resultRecord} IS NULL)`),
+  index('synthetic_order_workflow_mutation_record_idx').on(table.organizationId, table.recordId, table.createdAt),
 ]);
 
 export const authRateLimit = sqliteTable('auth_rate_limit', {
