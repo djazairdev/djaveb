@@ -23,6 +23,23 @@ export type NativeSetupReadiness = Readonly<{
   selectedSimSlot: number;
 }>;
 
+export type ShizukuIdentityProbeResult = Readonly<{
+  status:
+    | 'busy'
+    | 'cancelled'
+    | 'service_not_running'
+    | 'access_required'
+    | 'verified'
+    | 'access_revoked'
+    | 'service_died'
+    | 'service_error'
+    | 'identity_rejected'
+    | 'cleanup_failed'
+    | 'timeout';
+  observedUid?: number;
+  cleanup: 'not_started' | 'confirmed' | 'failed';
+}>;
+
 export type NativeLocaleSettings = Readonly<{
   preferredLocale: string;
   systemLocale: string;
@@ -37,6 +54,8 @@ export interface DjavebBridgeModule {
   getNativeTelephonyCapabilities(): Promise<NativeTelephonyCapabilities>;
   getSetupReadiness(): Promise<NativeSetupReadiness>;
   requestShizukuPermission(): Promise<boolean>;
+  verifyShizukuUserServiceIdentity(): Promise<ShizukuIdentityProbeResult>;
+  cancelShizukuUserServiceIdentityProbe(): void;
   requestPhoneStatePermission(): Promise<unknown>;
   selectSetupSim(slotIndex: number): Promise<NativeSetupReadiness>;
   getLocaleSettings(): Promise<NativeLocaleSettings>;

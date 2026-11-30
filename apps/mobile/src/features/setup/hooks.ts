@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { getDirection, translate, type Locale, type MessageKey } from '@djaveb/i18n';
 import { ApiClientError } from '@djaveb/api-client';
 
-import { DjavebBridge, type NativeSetupReadiness } from '../../../modules/djaveb-bridge';
+import { DjavebBridge, type NativeSetupReadiness, type ShizukuIdentityProbeResult } from '../../../modules/djaveb-bridge';
 import { mobileApiClient } from '../../lib/api-client';
 import { createLatestRequestGuard, withDeadline } from '../../lib/request-guards';
 
@@ -19,6 +19,7 @@ export const useDeviceReadiness = (
 ) => {
   const nativeRequestGuard = useRef(createLatestRequestGuard()).current;
   const apiRequestGuard = useRef(createLatestRequestGuard()).current;
+  const identityProbeGeneration = useRef(0);
   const [readiness, setReadiness] = useState<NativeSetupReadiness | null>(null);
   const [nativeCheckState, setNativeCheckState] = useState<'checking' | 'ready' | 'error' | 'timeout'>('checking');
   const [apiReachability, setApiReachability] = useState<ApiReachability>('checking');
@@ -27,6 +28,15 @@ export const useDeviceReadiness = (
   const [phoneRationaleVisible, setPhoneRationaleVisible] = useState(false);
   const [permissionActionState, setPermissionActionState] = useState<'idle' | 'checking' | 'error'>('idle');
   const [simSelectionPending, setSimSelectionPending] = useState(false);
+  const [identityProbe, setIdentityProbe] = useState<ShizukuIdentityProbeResult | null>(null);
+  const [identityProbePending, setIdentityProbePending] = useState(false);
+
+  const resetIdentityProbe = useCallback(() => {
+    identityProbeGeneration.current += 1;
+    setIdentityProbe(null);
+    setIdentityProbePending(false);
+    DjavebBridge.cancelShizukuUserServiceIdentityProbe();
+  }, []);
 
   const checkApi = useCallback(async () => {
     setApiReachability('checking');
@@ -49,10 +59,11 @@ export const useDeviceReadiness = (
       (current) => {
         setReadiness(current);
         setNativeCheckState('ready');
+        if (current.shizukuService !== 'running' || current.shizukuPermission !== 'granted') resetIdentityProbe();
       },
       (error) => setNativeCheckState(error instanceof Error && error.message === 'setup_check_timeout' ? 'timeout' : 'error'),
     );
-  }, [nativeRequestGuard]);
+  }, [nativeRequestGuard, resetIdentityProbe]);
 
   const refresh = useCallback(async () => {
     await Promise.all([checkNative(), checkApi()]);
@@ -65,9 +76,13 @@ export const useDeviceReadiness = (
   useEffect(() => {
     void refresh();
     const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refresh();
+      if (state === 'active') {
+        resetIdentityProbe();
+        void refresh();
+      }
     });
     const invalidation = DjavebBridge.addListener('onSetupEvidenceInvalidated', () => {
+      resetIdentityProbe();
       setReadiness(null);
       setNativeCheckState('checking');
       void refresh();
@@ -75,10 +90,24 @@ export const useDeviceReadiness = (
     return () => {
       listener.remove();
       invalidation.remove();
+      DjavebBridge.cancelShizukuUserServiceIdentityProbe();
       nativeRequestGuard.invalidate();
       apiRequestGuard.invalidate();
     };
-  }, [apiRequestGuard, nativeRequestGuard, refresh]);
+  }, [apiRequestGuard, nativeRequestGuard, refresh, resetIdentityProbe]);
+
+  const verifyShizukuIdentity = useCallback(async () => {
+    const generation = identityProbeGeneration.current;
+    setIdentityProbePending(true);
+    try {
+      const result = await DjavebBridge.verifyShizukuUserServiceIdentity();
+      if (generation === identityProbeGeneration.current) setIdentityProbe(result);
+    } catch {
+      if (generation === identityProbeGeneration.current) setIdentityProbe({ status: 'service_error', cleanup: 'not_started' });
+    } finally {
+      if (generation === identityProbeGeneration.current) setIdentityProbePending(false);
+    }
+  }, []);
 
   const selectSim = useCallback(async (slotIndex: number) => {
     setSimSelectionPending(true);
@@ -143,6 +172,8 @@ export const useDeviceReadiness = (
     changeLocale,
     direction: getDirection(locale),
     instructions,
+    identityProbe,
+    identityProbePending,
     locale,
     localeSaveFailed,
     nativeCheckState,
@@ -158,6 +189,7 @@ export const useDeviceReadiness = (
     setInstructions,
     setPhoneRationaleVisible,
     setShizukuRationaleVisible,
+    verifyShizukuIdentity,
     shizukuRationaleVisible,
     text,
   };

@@ -14,12 +14,15 @@ import java.util.UUID
 
 class DjavebBridgeModule : Module() {
   private var pendingShizukuPermission: Promise? = null
+  private var pendingIdentityProbe: Promise? = null
+  private var identityProbe: ShizukuUserServiceProbe? = null
 
   private val shizukuBinderReceivedListener = Shizuku.OnBinderReceivedListener {
     sendEvent("onSetupEvidenceInvalidated")
   }
 
   private val shizukuBinderDeadListener = Shizuku.OnBinderDeadListener {
+    identityProbe?.onShizukuBinderDied()
     pendingShizukuPermission?.reject("SHIZUKU_SERVICE_DIED", "Shizuku stopped before permission was resolved.", null)
     pendingShizukuPermission = null
     sendEvent("onSetupEvidenceInvalidated")
@@ -50,6 +53,10 @@ class DjavebBridgeModule : Module() {
       Shizuku.removeRequestPermissionResultListener(shizukuPermissionResultListener)
       pendingShizukuPermission?.reject("BRIDGE_DESTROYED", "The native bridge was closed before permission was resolved.", null)
       pendingShizukuPermission = null
+      identityProbe?.dispose()
+      identityProbe = null
+      pendingIdentityProbe?.reject("BRIDGE_DESTROYED", "The bridge was closed while checking Shizuku identity.", null)
+      pendingIdentityProbe = null
     }
 
     Function("ping") {
@@ -105,6 +112,28 @@ class DjavebBridgeModule : Module() {
           promise.reject("SHIZUKU_PERMISSION_REQUEST_FAILED", exception.localizedMessage, exception)
         }
       }
+    }
+
+    AsyncFunction("verifyShizukuUserServiceIdentity") { promise: Promise ->
+      if (pendingIdentityProbe != null) {
+        promise.resolve(mapOf("status" to "busy", "cleanup" to "not_started"))
+      } else {
+        val context = requireNotNull(appContext.reactContext)
+        pendingIdentityProbe = promise
+        val probe = identityProbe ?: ShizukuUserServiceProbe(context) {
+          sendEvent("onSetupEvidenceInvalidated")
+        }.also { identityProbe = it }
+        probe.verify { result ->
+          if (pendingIdentityProbe === promise) {
+            pendingIdentityProbe = null
+            promise.resolve(result.toBridgeMap())
+          }
+        }
+      }
+    }
+
+    Function("cancelShizukuUserServiceIdentityProbe") {
+      identityProbe?.cancel()
     }
 
     AsyncFunction("requestPhoneStatePermission") { promise: Promise ->

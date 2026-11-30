@@ -10,6 +10,7 @@ import type { ReadinessTone } from './ReadinessRow';
 import { SetupActionButton } from './SetupActionButton';
 import { SetupDetail } from './SetupDetail';
 import { ShizukuReadinessRows } from './ShizukuReadinessRows';
+import { ShizukuIdentityProbeRow } from './ShizukuIdentityProbeRow';
 import { SimReadinessRow } from './SimReadinessRow';
 import { TelephonyReadinessRow } from './TelephonyReadinessRow';
 import { useDeviceReadiness } from '../hooks';
@@ -81,6 +82,7 @@ export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed, onCo
             unavailableTone={nativeTone}
             onExternalActionFailure={() => setExternalActionFailed(true)}
           />
+          <ShizukuIdentityProbeRow setup={setup} colors={colors} />
           <TelephonyReadinessRow
             setup={setup}
             colors={colors}
