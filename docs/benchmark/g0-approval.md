@@ -35,6 +35,6 @@ The approval reference records the written decision in this workspace. A manifes
 }
 ```
 
-## Scope extensions still pending
+## Separate activity-scope records
 
-This G0 decision covers only the offline synthetic development scope. Interactive or feedback-collecting demos, participant speech, microphone use, provider requests, cloud or staging deployment, physical devices, telephony, holdout fixtures, customer data, and payments each require separate review and written authorization. See the [D-03 authorization packet](../compliance/d03-test-authorization.md) and [D-04 plan](d04-implementation-plan.md).
+This G0 decision continues to cover only the offline synthetic development demo. Interactive or feedback-collecting demos, participant speech, microphone use, provider requests, physical devices, telephony, holdout fixtures, customer data, and payments require separate review and written authorization. On 2026-11-29, the founder separately authorized synthetic-only run-API implementation/deployment to the existing Cloudflare staging Workers and D1. Engineering caps that separate activity at three deployment attempts and 25 API requests total across all acceptance passes/attempts at concurrency one, with no added paid resources or usage beyond the existing plan. This separate D-03 scope does not modify G0's `stagingDeployments: 0` limit for offline demos, and it does not authorize provider inference or calls. See the [D-03 authorization packet](../compliance/d03-test-authorization.md) and [D-04 plan](d04-implementation-plan.md).

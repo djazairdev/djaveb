@@ -12,7 +12,7 @@
 **Primary use case:** E-commerce cash-on-delivery (COD) order confirmation  
 **Distribution:** Dedicated merchant-owned Android devices; public Google Play distribution is a conditional objective, not an established entitlement.
 
-> **Implementation directive:** Do not implement the full product immediately. The first release is a set of small, reproducible experiments. Do not commit to Cloudflare Agents, Cloudflare Realtime SFU, direct WebSocket audio, Pipecat, LiveKit, Shizuku, a specific AI model, or a database until its relevant acceptance gate has been satisfied and an architecture decision record (ADR) has been approved. The preferred outcome is an entirely managed Cloudflare backend without a dedicated VPS, but evidence, lawful operation and product quality take precedence over that preference.
+> **Implementation directive:** Do not implement the full product immediately. The first release is a set of small, reproducible experiments. The founder's 2026-11-29 decision selects Shizuku as the only Android call/media route for this product; it remains unverified, and a failed Shizuku gate means no-go rather than a telephony fallback. This decision supersedes T1/D-07 alternate-route recommendations below. It does not select a voice provider, voice transport, model, or backend runtime. Do not commit to Cloudflare Agents, Cloudflare Realtime SFU, direct WebSocket audio, Pipecat, LiveKit, a specific AI model, or a database until its relevant acceptance gate is satisfied and an architecture decision record (ADR) is approved. The preferred outcome is an entirely managed Cloudflare backend without a dedicated VPS, but evidence, lawful operation and product quality take precedence over that preference.
 
 ## Contents
 
@@ -54,7 +54,7 @@ The SaaS does not sell telephone minutes, supply foreign phone numbers, or assum
 
 | Decision | Current position | Evidence needed |
 |---|---|---|
-| Local telephone access | Android + Shizuku is a conditional laboratory candidate; a regular APK cannot access the required cellular PCM via supported public APIs | Authorized full-duplex test on selected devices, written distribution and telecom assessment; fallback test if it fails |
+| Local telephone access | Android + Shizuku is the sole selected route for this product, not yet proven; a regular APK cannot access the required cellular PCM via supported public APIs | Authorized full-duplex test on the provided device, written distribution and telecom assessment; if Shizuku fails, record no-go and keep cellular calling blocked unless the founder changes direction |
 | Voice transport | Direct secure WebSocket is the simplest candidate; SFU/WebRTC and LiveKit remain alternatives | Controlled latency, packet impairment, quality, scalability and cost benchmark |
 | Agent orchestration | Cloudflare Agents in TypeScript is preferred for evaluation; Pipecat/Python and LiveKit Agents are comparators | Reproducible task success, interruption handling, provider compatibility, deployment and cost results |
 | Hosting | Entire backend on Cloudflare preferred | Runtime, storage, limits, data transfer and operational requirements proven; hybrid allowed if necessary |
@@ -131,11 +131,11 @@ Conduct a controlled comparison after compliance approval: randomize comparable 
 | G5 — commercial pilot | Paid pilot results and support playbook | Positive measured merchant value, reliable operation, approved distribution, credible margin | Controlled expansion |
 | G6 — GA | Production release readiness | Owner sign-off, legal clearance, capacity tests, recovery drill and sustainable economics | Public release only if approved |
 
-G1 and G2 may run in parallel: use synthetic PCM/browser microphone with consent to avoid making voice-engine development depend on cellular access. G0 must precede real-world experiments; production use of real customer data requires G4 approvals. If G1 fails for Android, pivot to authorized SIP/carrier or certified gateway; do not bypass platform controls. If the preferred Cloudflare-only path fails G2/G3, choose the best tested hybrid alternative.
+G1 and G2 may run in parallel: use synthetic PCM/browser microphone with consent to avoid making voice-engine development depend on cellular access. G0 must precede real-world experiments; production use of real customer data requires G4 approvals. Under the founder's 2026-11-29 decision, a failed Shizuku G1 is a no-go and cellular calling stays blocked; an Android telephony-route change requires a new founder decision. If the preferred Cloudflare-only path fails G2/G3, choose the best tested hybrid alternative.
 
 ### 3.2 MLP in scope
 
-Merchant sign-up; roles and tenant isolation; gateway pairing/health/compatibility; one supported COD order source plus CSV/manual/API; outbound transactional call scheduling; natural Darija/French agent; structured order outcome; exception handling; pause/stop and contact suppression; retry rules; usage and cost tracking; browser agent playground; secure order sync; operations view; configurable agent greeting/hours/language; AR/FR interface; auditable configuration and actions.
+Merchant sign-up; roles and tenant isolation; Android gateway app pairing/health/compatibility; one supported COD order source plus CSV/manual/API; outbound transactional call scheduling; natural Darija/French agent; structured order outcome; exception handling; pause/stop and contact suppression; retry rules; usage and cost tracking; browser agent playground; secure order sync; operations view; configurable agent greeting/hours/language; AR/FR interface; auditable configuration and actions.
 
 ### 3.3 Explicit non-goals
 
@@ -151,21 +151,21 @@ The product owner must approve costs and authorize any physical test, external d
 
 ### 4.2 Experiment T0 — Android telephony capability (hard gate)
 
-**Hypothesis:** A dedicated, authorized, unrooted Android device can provide stable, digital two-way cellular audio through a formally acceptable deployment route. Evaluate Shizuku as a research candidate only, not a production entitlement.
+**Hypothesis:** The provided, authorized, unrooted Android device can provide stable, digital two-way cellular audio through Shizuku. Shizuku is the only selected product route, not a production entitlement; its feasibility must be demonstrated on the physical handset.
 
 - Audit [R15–R19]: inspect actual source, release notes, dependencies, license, permission requirements, known device failures and security boundaries of `android-voice-sip-agent` and Shizuku. Document code locations and pinned commits; do not copy GPL components into a proprietary app before licensing review.
 - Establish negative control on a stock app using documented public APIs: distinguish direct cellular audio from ordinary microphone/speaker playback. The expected normal-APK result is failure to obtain protected PCM.
-- Where the deployment method and access have been explicitly authorized and reviewed, evaluate candidate implementations on consenting test calls. No root/custom ROM/unlocked bootloader, no exploiting vulnerabilities, no bypassing permission checks or store review. If no authorized route exists, mark the test blocked and move to a supported fallback.
+- Where the deployment method and access have been explicitly authorized and reviewed, evaluate the Shizuku implementation on the approved test scope. No root/custom ROM/unlocked bootloader, no exploiting vulnerabilities, no bypassing permission checks or store review. If Shizuku is unavailable or unauthorized, mark the test blocked; no alternate telephony route is in scope under the current founder decision.
 - Verify digital RX and TX independently using known signals with acoustic pickup excluded. Then verify simultaneous full duplex, echo, gain, dropouts, resampling, disconnect handling and call-end cleanup. Local playback is not proof of uplink injection.
 - Run at least three candidate phone models, covering distinct OEM/chipset combinations and actual OS builds. Include low-cost models if procurable; do not claim compatibility for untested variants. Verify Wi-Fi/mobile data during calls, VoLTE provisioning, dual-SIM selection, foreground lifecycle, reboot behavior, app update, Shizuku unavailable, permission revoked and carrier failures.
 - Run 100 consented sequential calls on each candidate accepted SKU and a 7-day dedicated-device soak (or report remaining test duration explicitly). Verify no unauthorized call or stale 'ready' status after service failure.
 - Deliver compatibility matrix: model, chipset, OS/build/security patch, carrier/SIM/VoLTE, app/SDK version, RX/TX/duplex verdict, setup time, recovery behavior, supportability and evidence.
 
-**Pass:** ≥1 SKU with lawful, documented supported or formally approved access, repeatable digital RX/TX, no unsafe action, ≥98% technical completion in the controlled call test, clear recovery instructions, and feasible commercial distribution path subject to formal review. A laboratory success without acceptable distribution is not a commercial pass. Target at least two supported models before scaling. Ordinary Android + native modules does not remove the permission boundary. If this gate fails, run T1 fallback; the cloud experiments may continue with synthetic audio.
+**Pass:** The approved Shizuku route on the target SKU has lawful, documented supported or formally approved access, repeatable digital RX/TX, no unsafe action, ≥98% technical completion in the controlled call test, clear recovery instructions, and feasible commercial distribution path subject to formal review. A laboratory success without acceptable distribution is not a commercial pass. Target at least two supported models before scaling. Ordinary Android + native modules does not remove the permission boundary. If this gate fails, record no-go and block cellular calling; cloud experiments may continue with synthetic audio. Do not run T1 unless the founder explicitly changes product direction.
 
-### 4.3 Experiment T1 — supported alternative telephony
+### 4.3 Experiment T1 — supported alternative telephony (superseded)
 
-Validate at least one feasible alternate interface: authorized Algerian carrier SIP/hosted PBX; approved FXO or certified GSM/VoLTE gateway; or a standard Bluetooth HFP/USB accessory where approved and commercially sensible. Use a provider-owned test trunk or lawful test hardware. Confirm inbound/outbound capabilities, caller ID, media format, audio latency, carrier authorization, per-line cost, onboarding, reliability and human handoff. No unauthorized gateways or reselling. A direct SIP solution may require LiveKit SIP or another supported SIP-to-media adapter; do not assume a generic WebRTC SFU terminates SIP. If only the fallback passes, record a product pivot and re-evaluate hardware or carrier dependency against merchant ROI.
+**Status: BLOCKED by the 2026-11-29 founder decision.** Do not contact or test SIP/PBX, gateway, accessory, or other alternative telephony routes. Reopen only after an explicit product-direction change and new activity-specific authorization.
 
 ### 4.4 Voice and media candidate matrix (mandatory)
 
@@ -277,9 +277,9 @@ Enforce role and tenant checks at every server boundary, including WebSocket upg
 
 1. Owner creates organization, selects Arabic or French, completes verification and acknowledges applicable business-line and data-processing terms.
 2. Owner enters calling purpose, allowed windows, business name, estimated volume and fallback contact. Automation remains disabled until required approvals are recorded.
-3. Owner creates a short-lived device pairing QR code. Gateway installs through the approved distribution route and checks OS, supported device build, SIM/line eligibility, native service state, notification permissions and network.
-4. Gateway exchanges the one-time code for a device identity, shows explicit permission explanations and offers a safe stop button. Complete an authorized two-way audio test with a consenting number. Do not collect a real customer order for setup.
-5. Dashboard shows test result, device status and exact unresolved blockers. Only a validated gateway may become `READY`; owner explicitly enables automated calls.
+3. Owner creates a short-lived device pairing QR code. The Android gateway app installs through the approved distribution route and checks OS, supported device build, SIM/line eligibility, native service state, notification permissions and network.
+4. The Android gateway app exchanges the one-time code for a device identity, shows explicit permission explanations and offers a safe stop button. Complete an authorized two-way audio test with a consenting number. Do not collect a real customer order for setup.
+5. Dashboard shows test result, device status and exact unresolved blockers. Only a validated Android gateway app may report `READY`; owner explicitly enables automated calls.
 6. Owner uploads test orders or connects supported commerce source, previews the agent in browser playground, and runs a consented test call. A preview never queues a live customer call.
 
 Target activation time: five minutes for a supported simple route; ≤15 minutes guided for a conditionally approved Shizuku-based pilot, excluding legal/provider approval and hardware procurement. Measure actual p50/p95 from installation to ready. Never promise universal five-minute setup.
@@ -440,7 +440,7 @@ flowchart TB
   Edge --> Storage[R2 optional exports]
 ```
 
-The media arrow is logical: direct WSS bypasses SFU entirely; SFU path publishes/subscribes through WebRTC, with adapters to the voice runtime. A supported carrier/SIP fallback may have an external media edge instead of an Android phone. Do not send audio through Queue, D1, Workers HTTP polling or the ordinary control WebSocket. Do not deploy every diagram component if a smaller architecture meets gates.
+The media arrow is logical: direct WSS bypasses SFU entirely; SFU path publishes/subscribes through WebRTC, with adapters to the voice runtime. The current founder decision requires the Shizuku cellular route; an external carrier/SIP media edge is outside scope unless the founder changes direction. Do not send audio through Queue, D1, Workers HTTP polling or the ordinary control WebSocket. Do not deploy every diagram component if a smaller architecture meets gates.
 
 ### 10.2 Candidate service mapping
 
@@ -488,7 +488,7 @@ flowchart TB
   Adapter <-->|Authorized line| Network[Algerian carrier]
 ```
 
-Define `TelephonyAdapter` with capabilities, supported state observation, dial/end and media source/sink interfaces. Implement `SyntheticTelephonyAdapter` for tests and only approved adapters for production. Candidate implementations: formally acceptable Shizuku-assisted route for supported devices, OEM-supported adapter, or backend carrier/gateway adapter. Keep the cloud domain independent of native implementation. No proprietary deployment may be based on unreviewed code licensing or unsupported privilege assumptions.
+Define `TelephonyAdapter` with capabilities, supported state observation, dial/end and media source/sink interfaces. Implement `SyntheticTelephonyAdapter` for tests and the Shizuku route only if its gates pass. The founder selected Shizuku as the sole Android call/media route; OEM-supported or backend carrier/gateway routes are outside the current product direction and require a new founder decision. Keep the cloud domain independent of native implementation. No proprietary deployment may be based on unreviewed code licensing or unsupported privilege assumptions.
 
 ### 11.2 Lifecycle and recovery
 
@@ -833,7 +833,6 @@ voice-platform/
     testing/                   # Fixtures, fakes, contract and fault harness
   experiments/
     t0-android-audio/          # Authorized native POC, no production dependency
-    t1-telephony-fallback/
     v0-loopback/
     v1-cloudflare-agents-wss/
     v2-custom-wss/
@@ -943,7 +942,7 @@ Maintain requirement-to-test mapping; no P0 marked complete without successful r
 
 ### 18.3 Pilot readiness checklist
 
-- G0–G3 signed ADRs and actual evidence; selected Android or fallback route verified and supported; relevant LEG-01–08 completed for pilot scope.
+- G0–G3 signed ADRs and actual evidence; Shizuku route verified and supported, or cellular calling remains blocked; relevant LEG-01–08 completed for pilot scope.
 - P0 features and safety tests pass, no high/critical unresolved security issues, secrets rotated, monitoring and incident runbooks exercised.
 - Human baseline and pilot design frozen; consenting participants and merchants onboarded; support contact, training, escalation and rollback documented.
 - Agent language/safety locked corpus passes; actual budget and carrier volume caps configured; stop/pause and device revoke proven.
@@ -962,8 +961,8 @@ This backlog is a dependency-ordered plan, not an estimate of calendar delivery.
 | D-04 | Synthetic order and audio corpus, common tools, benchmark instrumentation/harness | D-01, D-03 | Locked fixture set and deterministic expected outcomes; metrics schema |
 | D-05 | T0 public API negative control and reference project audit | D-02, D-03 | Expected restriction demonstrated or documented; authorized path identified |
 | D-06 | T0 device RX/TX/full duplex and lifecycle tests where formally allowed | D-05, D-04 | Physical logs and compatibility matrix or explicit BLOCKED result |
-| D-07 | T1 authorized carrier/SIP or hardware fallback experiment | D-03, D-04 | Supported route tested or blocker documented; relative cost/UX |
-| D-08 | G1 telephony ADR | D-06, D-07 | Authorized viable route selected or product pivot/no-go |
+| D-07 | T1 alternate telephony study — superseded | None; blocked unless founder changes direction | Do not test an alternate route; retain no-go on Shizuku failure |
+| D-08 | G1 Shizuku telephony ADR | D-06 | Authorized Shizuku route passes, or record no-go and keep cellular calling blocked |
 | D-09 | V0 baseline echo/PCM harness | D-04 | Repeatable metrics and known signal validation |
 | D-10 | V1 Cloudflare Agents direct WebSocket | D-09 | Deployed isolated minimal equivalent conversation; artifact bundle |
 | D-11 | V2 custom direct WebSocket pipeline | D-09 | Comparable streaming tool/cancel flow and measurements |
@@ -999,7 +998,7 @@ Suggested sprint slices after G3: (1) secure control plane and domain; (2) paire
 
 | ADR | Decision to make | Required evidence |
 |---|---|---|
-| ADR-001 | Authorized cellular media route and supported devices | T0/T1, legal/distribution review |
+| ADR-001 | Shizuku cellular media route and supported devices, or no-go | D-06 evidence, scoped authorization and distribution review; D-07 is superseded |
 | ADR-002 | Direct WSS vs SFU/WebRTC vs LiveKit transport | V0–V6, network/cost and latency |
 | ADR-003 | Cloudflare Agents vs custom pipeline vs Pipecat vs LiveKit Agents | Controlled benchmark and runtime evidence |
 | ADR-004 | Voice model/provider and fallback | Darija holdout, tool correctness, privacy/cost |
@@ -1018,10 +1017,10 @@ ADR format: context, alternatives, constraints, evidence links/results, decision
 
 | Risk | Likelihood / impact (initial assessment) | Mitigation / trigger |
 |---|---|---|
-| Protected Android audio unavailable or route unacceptable | High / critical | T0 hard gate, T1 fallback; stop unsupported implementation |
+| Protected Android audio unavailable or route unacceptable | High / critical | T0 hard gate; record no-go and block cellular calling. No telephony fallback under current founder direction. |
 | Shizuku works only on selected devices or fails after reboot | High / high | Defined allowlist, soak, visible blocked state, approved recovery; no universal claim |
-| Store approval uncertain | Unknown / critical | Assess exact implementation, formal clarification, lawful enterprise/OEM alternative; no evasion |
-| Carrier disallows automated calls or gateway activity | Unknown / critical | Written approval, contracts and alternative route; no commercial calls without it |
+| Store approval uncertain | Unknown / critical | Assess exact implementation, seek formal clarification, and consider lawful enterprise/OEM distribution routes; no evasion |
+| Carrier disallows calls on the Shizuku-tested line | Unknown / critical | Confirm line authorization and terms for the approved test; keep cellular calls blocked if unresolved. Do not use an alternate telephony route under the current founder direction. |
 | ARPCE classification or ANPDP processing constraints | Unknown / critical | Legal written assessment, residency/provider changes or no-go |
 | Darija/code-switching quality inadequate | High / high | Locked corpus, native review, alternative model, human fallback; narrow use case |
 | Cloudflare runtime/provider adapter unsupported | Medium / high | Deploy every candidate; choose supported custom/alternate engine or hybrid |
@@ -1037,7 +1036,7 @@ ADR format: context, alternatives, constraints, evidence links/results, decision
 
 ### 20.1 Go/no-go checklist
 
-**GO to engineering POCs:** G0 approved, test resources and budgets authorized, no actual customer data. This is the current recommendation. **GO to MLP development:** G1 demonstrates at least one acceptable media route, G2 selects a working voice stack, G3 confirms deployability and data model; relevant privacy and distribution conditions identified. **GO to commercial pilot:** G4 passes all P0, security and LEG gates for pilot; at least 3 credible paid commitments; no unauthorized dialing. **GO to scale:** G5 shows retained paying merchants, positive ROI, target margin credible, task quality and failure/recovery acceptable; G6 approved. **PIVOT:** replace Android with approved carrier/SIP or certified gateway; replace WSS with SFU; replace Cloudflare-only with hybrid; narrow use case if economics/quality require it. **NO-GO:** no authorized media route, unresolved critical privacy/operator restrictions, unacceptable false confirmations, or no plausible profitable and valuable customer workflow after validation.
+**GO to engineering POCs:** G0 approved, test resources and budgets authorized, no actual customer data. This is the current recommendation. **GO to MLP development:** G1 demonstrates the selected Shizuku route for its claimed scope, G2 selects a working voice stack, G3 confirms deployability and data model; relevant privacy and distribution conditions identified. **GO to commercial pilot:** G4 passes all P0, security and LEG gates for pilot; at least 3 credible paid commitments; no unauthorized dialing. **GO to scale:** G5 shows retained paying merchants, positive ROI, target margin credible, task quality and failure/recovery acceptable; G6 approved. **PIVOT:** replace WSS with SFU; replace Cloudflare-only with hybrid; narrow use case if economics/quality require it. Changing Android telephony route requires an explicit founder direction decision. **NO-GO:** Shizuku fails its gate, there is no authorized media route, critical privacy/operator restrictions remain unresolved, false confirmations are unacceptable, or no plausible profitable and valuable customer workflow exists.
 
 ### 20.2 Definition of done for every coding-agent task
 
@@ -1050,7 +1049,7 @@ ADR format: context, alternatives, constraints, evidence links/results, decision
 
 ### 20.3 First instruction to the coding agent
 
-> Read this PRD in full. Start only with D-01 through D-04. Create a dependency-aware implementation plan for the experimental phase, not the commercial application. Inspect current official docs and actual reference source before writing code. Then implement independently runnable V0–V6 prototypes with identical synthetic COD tool contracts and benchmark instrumentation; run V7 only when justified. In parallel prepare T0/T1 capability tests without circumventing Android security, and run physical/carrier tests only with explicit authorization and available devices. Use isolated Cloudflare staging resources, pinned versions, bounded costs and reproducible fixtures. Report every result (PASS/FAIL/BLOCKED/NOT_RUN) with raw evidence, p50/p95, quality, interruption handling, recovery, provider/runtime limits, actual or clearly estimated costs, and a recommended transport/orchestration ADR. Do not create the full dashboard, production database, agent builder or mobile onboarding yet. Do not select a winner from documentation alone or claim tests you have not executed. Ask the product owner to approve the ADR before proceeding to production implementation. If a hard gate fails, propose the best lawful fallback and stop the blocked path.
+> Read this PRD in full. Start only with D-01 through D-04. Create a dependency-aware implementation plan for the experimental phase, not the commercial application. Inspect current official docs and actual reference source before writing code. Then implement independently runnable V0–V6 prototypes with identical synthetic COD tool contracts and benchmark instrumentation; run V7 only when justified. Prepare the Shizuku-only T0 capability test without circumventing Android security, and run physical tests only with explicit authorization and the available device. Use isolated Cloudflare staging resources, pinned versions, bounded costs and reproducible fixtures. Report every result (PASS/FAIL/BLOCKED/NOT_RUN) with raw evidence, p50/p95, quality, interruption handling, recovery, provider/runtime limits, actual or clearly estimated costs, and a recommended transport/orchestration ADR. Do not create the full dashboard, production database, agent builder or mobile onboarding yet. Do not select a winner from documentation alone or claim tests you have not executed. Ask the product owner to approve the ADR before proceeding to production implementation. If Shizuku fails its hard gate, record no-go and keep cellular calls blocked; do not switch telephony routes without a new founder decision.
 
 ## 21. Evidence and reference links
 
@@ -1091,4 +1090,4 @@ This PRD synthesizes the prior conversation and two research briefs/results supp
 | R31 | [TanStack Start on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/) — Cloudflare Vite plugin and deployment |
 | R32 | [Better Auth Drizzle adapter](https://better-auth.com/docs/adapters/drizzle) and [session management](https://better-auth.com/docs/concepts/session-management) — validate the adapted storage and session setup on Workers |
 
-**Final decision:** Proceed with a bounded, evidence-driven POC program. Aim for a Cloudflare-only backend with a native Android audio adapter where officially acceptable; do not predetermine either the telephony implementation or the voice engine. Preserve an authorized SIP/gateway and self-hosted LiveKit fallback. Invest in the MLP only when the technical, compliance and commercial gates justify it.
+**Final decision:** Proceed with a bounded, evidence-driven POC program. The founder selected Shizuku as the sole Android call/media route; if it does not pass, record no-go and leave cellular calling blocked unless the founder changes direction. Aim for a Cloudflare-only backend where evidence and lawful operation permit it. Voice transport/provider candidates and their fallbacks remain separate from the Android telephony-route decision. Invest in the MLP only when the technical, compliance and commercial gates justify it.
