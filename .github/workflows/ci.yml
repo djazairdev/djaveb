@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Workspace and app checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Activate the workspace pnpm version
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.25.0 --activate
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium and system dependencies
+        run: pnpm --dir apps/dashboard exec playwright install --with-deps chromium
+
+      - name: Check Nx discovers all application roots
+        run: pnpm run check:nx-apps
+
+      - name: Lint, build, typecheck, and test offline projects
+        run: pnpm exec nx run-many -t lint build typecheck test --parallel=2 --exclude=mobile
+
+      - name: Run dashboard end-to-end tests against local Workers
+        run: pnpm exec nx run dashboard:e2e
+
+      - name: Validate staging configuration without credentials
+        run: pnpm exec nx run cloudflare-infrastructure:validate-staging
+
+  android:
+    name: Android release-variant APK and permission audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;27.1.12297006" "cmake;3.22.1" "build-tools;37.0.0" "platforms;android-37.0"
+          java -version
+
+      - name: Activate the workspace pnpm version
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.25.0 --activate
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test the mobile scaffold
+        run: |
+          pnpm exec nx run mobile:typecheck
+          pnpm exec nx run mobile:test
+          pnpm exec nx run mobile:lint
+
+      - name: Build the release-variant APK
+        run: pnpm exec nx run mobile:build
+
+      - name: Check merged APK permissions
+        run: pnpm exec nx run mobile:permissions:check

@@ -1,0 +1,35 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "benchmark-harness",
+  "projectType": "library",
+  "tags": [
+    "type:experiment",
+    "runtime:node",
+    "data:synthetic",
+    "domain:experiments",
+    "layer:shared"
+  ],
+  "targets": {
+    "test": {
+      "command": "node --test experiments/benchmark-harness/test/*.test.mjs"
+    },
+    "verify": {
+      "command": "node experiments/fixtures/scripts/verify-corpus.mjs"
+    },
+    "smoke": {
+      "command": "node experiments/benchmark-harness/src/cli.mjs --smoke",
+      "cache": false
+    },
+    "smoke-incomplete": {
+      "command": "node experiments/benchmark-harness/src/cli.mjs --smoke --incomplete",
+      "cache": false
+    },
+    "smoke-holdout": {
+      "command": "node experiments/benchmark-harness/src/cli.mjs --smoke --split=holdout --allow-holdout",
+      "cache": false
+    },
+    "lint": {
+      "command": "pnpm exec eslint experiments/benchmark-harness"
+    }
+  }
+}

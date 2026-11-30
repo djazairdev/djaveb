@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "0.3.0-provisional",
+  "orders": [
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-001",
+      "itemCode": "synthetic-item-01",
+      "quantity": 1,
+      "totalDzd": 1200,
+      "address": {
+        "wilayaCode": "SYN-01",
+        "communeCode": "SYN-01",
+        "deliveryNote": "Synthetic delivery note 001"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-002",
+      "itemCode": "synthetic-item-02",
+      "quantity": 2,
+      "totalDzd": 1575,
+      "address": {
+        "wilayaCode": "SYN-02",
+        "communeCode": "SYN-02",
+        "deliveryNote": "Synthetic delivery note 002"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-003",
+      "itemCode": "synthetic-item-03",
+      "quantity": 3,
+      "totalDzd": 1950,
+      "address": {
+        "wilayaCode": "SYN-03",
+        "communeCode": "SYN-03",
+        "deliveryNote": "Synthetic delivery note 003"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-004",
+      "itemCode": "synthetic-item-04",
+      "quantity": 4,
+      "totalDzd": 2325,
+      "address": {
+        "wilayaCode": "SYN-04",
+        "communeCode": "SYN-04",
+        "deliveryNote": "Synthetic delivery note 004"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-005",
+      "itemCode": "synthetic-item-05",
+      "quantity": 1,
+      "totalDzd": 2700,
+      "address": {
+        "wilayaCode": "SYN-05",
+        "communeCode": "SYN-05",
+        "deliveryNote": "Synthetic delivery note 005"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-006",
+      "itemCode": "synthetic-item-06",
+      "quantity": 2,
+      "totalDzd": 3075,
+      "address": {
+        "wilayaCode": "SYN-06",
+        "communeCode": "SYN-06",
+        "deliveryNote": "Synthetic delivery note 006"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-007",
+      "itemCode": "synthetic-item-01",
+      "quantity": 3,
+      "totalDzd": 3450,
+      "address": {
+        "wilayaCode": "SYN-07",
+        "communeCode": "SYN-07",
+        "deliveryNote": "Synthetic delivery note 007"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-008",
+      "itemCode": "synthetic-item-02",
+      "quantity": 4,
+      "totalDzd": 3825,
+      "address": {
+        "wilayaCode": "SYN-08",
+        "communeCode": "SYN-08",
+        "deliveryNote": "Synthetic delivery note 008"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-009",
+      "itemCode": "synthetic-item-03",
+      "quantity": 1,
+      "totalDzd": 4200,
+      "address": {
+        "wilayaCode": "SYN-09",
+        "communeCode": "SYN-09",
+        "deliveryNote": "Synthetic delivery note 009"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-010",
+      "itemCode": "synthetic-item-04",
+      "quantity": 2,
+      "totalDzd": 4575,
+      "address": {
+        "wilayaCode": "SYN-10",
+        "communeCode": "SYN-10",
+        "deliveryNote": "Synthetic delivery note 010"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-011",
+      "itemCode": "synthetic-item-05",
+      "quantity": 3,
+      "totalDzd": 4950,
+      "address": {
+        "wilayaCode": "SYN-11",
+        "communeCode": "SYN-11",
+        "deliveryNote": "Synthetic delivery note 011"
+      },
+      "status": "pending"
+    },
+    {
+      "schemaVersion": 1,
+      "orderId": "synthetic-order-012",
+      "itemCode": "synthetic-item-06",
+      "quantity": 4,
+      "totalDzd": 5325,
+      "address": {
+        "wilayaCode": "SYN-12",
+        "communeCode": "SYN-12",
+        "deliveryNote": "Synthetic delivery note 012"
+      },
+      "status": "pending"
+    }
+  ]
+}

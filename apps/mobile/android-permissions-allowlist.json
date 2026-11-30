@@ -1,0 +1,12 @@
+{
+  "appId": "dev.djaveb.app",
+  "permissions": [
+    "uses-permission: name='android.permission.INTERNET'",
+    "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'",
+    "uses-permission: name='android.permission.READ_PHONE_STATE'",
+    "uses-permission: name='moe.shizuku.manager.permission.API_V23'",
+    "uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'",
+    "permission: dev.djaveb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "uses-permission: name='dev.djaveb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'"
+  ]
+}

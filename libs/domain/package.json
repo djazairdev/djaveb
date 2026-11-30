@@ -1,0 +1,15 @@
+{
+  "name": "@djaveb/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./orders": "./src/orders/schema.ts",
+    "./orders/rules": "./src/orders/rules.ts",
+    "./workflows": "./src/workflows/index.ts"
+  },
+  "dependencies": {
+    "@djaveb/core": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

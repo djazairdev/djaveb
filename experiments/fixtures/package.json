@@ -1,0 +1,11 @@
+{
+  "name": "@djaveb/experiment-fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./audio": "./src/audio.mjs",
+    "./corpus": "./src/corpus.mjs",
+    "./validation": "./src/validation.mjs"
+  }
+}

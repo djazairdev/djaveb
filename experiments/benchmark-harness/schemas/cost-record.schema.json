@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://founders.coffee/schemas/d04-cost-record.schema.json",
+  "title": "D-04 run cost record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "currency",
+    "externalSpend",
+    "localComputeCost",
+    "externalCalls",
+    "providerRequests",
+    "stagingDeployments"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "const": "USD"
+    },
+    "externalSpend": {
+      "$ref": "#/$defs/externalCost"
+    },
+    "localComputeCost": {
+      "$ref": "#/$defs/cost"
+    },
+    "externalCalls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "providerRequests": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stagingDeployments": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "externalCost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "usd",
+        "missingReason"
+      ],
+      "properties": {
+        "usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "missingReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PROVIDER_BILLING_PENDING",
+            "COST_SOURCE_UNAVAILABLE",
+            "EXTERNAL_COST_NOT_ATTRIBUTABLE",
+            null
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "usd": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "usd"
+            ]
+          },
+          "then": {
+            "properties": {
+              "missingReason": {
+                "enum": [
+                  "PROVIDER_BILLING_PENDING",
+                  "COST_SOURCE_UNAVAILABLE",
+                  "EXTERNAL_COST_NOT_ATTRIBUTABLE"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "missingReason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "usd",
+        "missingReason"
+      ],
+      "properties": {
+        "usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "missingReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "usd": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "usd"
+            ]
+          },
+          "then": {
+            "properties": {
+              "missingReason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "missingReason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

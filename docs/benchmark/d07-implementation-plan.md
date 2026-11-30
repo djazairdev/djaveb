@@ -1,0 +1,5 @@
+# D-07 alternate telephony study — superseded
+
+**Status: SUPERSEDED / BLOCKED (2026-11-29).** The founder selected Shizuku as the sole Android call/media route for this product. D-07's SIP, hosted PBX, gateway, and accessory routes are not approved alternatives. If the Shizuku gate fails, record no-go and leave cellular calling blocked. Do not execute this plan, contact providers, procure equipment, or test an alternate route unless the founder explicitly changes product direction and approves that separate activity.
+
+The former D-07 task sequence is withdrawn from active execution. Historical route research remains in the [D-02 evidence register](d02-evidence-register.md#d-02-task-4-handoff); it is not a recommendation or authorization. The current Android route decision and test boundary are recorded in the [PRD](../AI-Voice-Platform-PRD.md#43-experiment-t1--supported-alternative-telephony-superseded) and [D-06 plan](d06-implementation-plan.md). D-08 evaluates the Shizuku route from D-06 evidence alone; it does not wait for or require D-07.

@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:djaveb:schemas:cloudflare-staging-manifest:v1",
+  "title": "Djaveb Cloudflare staging manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "environment",
+    "authorization",
+    "task2Staging",
+    "w06RunApiStaging",
+    "deployment",
+    "workers",
+    "futureWorkers",
+    "resources",
+    "inference",
+    "migrations",
+    "teardown"
+  ],
+  "properties": {
+    "$schema": { "const": "./manifest.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "environment": { "const": "staging" },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "authorizationDocument",
+        "approvalEvidence",
+        "accountId",
+        "approvedAt",
+        "expiresAt",
+        "approvedServices",
+        "dataScope",
+        "region",
+        "maxDeployments",
+        "maxProviderRequests",
+        "maxEmailMessages",
+        "maxRuntimeMinutes",
+        "maxConcurrency",
+        "maxSpendUsd"
+      ],
+      "properties": {
+        "status": { "enum": ["pending", "approved"] },
+        "authorizationDocument": { "const": "docs/compliance/d03-test-authorization.md" },
+        "approvalEvidence": { "type": ["string", "null"] },
+        "accountId": { "type": ["string", "null"] },
+        "approvedAt": { "type": ["string", "null"] },
+        "expiresAt": { "type": ["string", "null"] },
+        "approvedServices": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "dataScope": { "type": ["string", "null"] },
+        "region": { "type": ["string", "null"] },
+        "maxDeployments": { "type": "integer", "minimum": 0 },
+        "maxProviderRequests": { "type": "integer", "minimum": 0 },
+        "maxEmailMessages": { "type": "integer", "minimum": 0 },
+        "maxRuntimeMinutes": { "type": "integer", "minimum": 0 },
+        "maxConcurrency": { "type": "integer", "minimum": 0 },
+        "maxSpendUsd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "task2Staging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "decisionDocument", "authorizedAt", "hostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxDeployments", "maxEmailMessagesPerDay", "maxProviderRequests"],
+      "properties": {
+        "status": { "const": "authorized" },
+        "decisionDocument": { "const": "docs/compliance/task2-staging-authorization.md" },
+        "authorizedAt": { "type": "string", "format": "date-time" },
+        "hostname": { "const": "staging.ksarjs.com" },
+        "zoneName": { "const": "ksarjs.com" },
+        "zoneId": { "const": "dda73c13b61d11a16bd2104c8e986a62" },
+        "accountIdSource": { "const": "apps/dashboard/.dev.vars:CLOUDFLARE_ACCOUNT_ID" },
+        "d1DatabaseName": { "const": "djaveb-staging" },
+        "d1DatabaseId": { "const": "ba1f27ed-1c7f-48c5-8761-72efb0c394db" },
+        "emailSender": { "const": "no-reply@ksarjs.com" },
+        "recipientPolicy": { "const": "all" },
+        "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "maxEmailMessagesPerDay": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "maxProviderRequests": { "const": 0 }
+      }
+    },
+    "w06RunApiStaging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "decisionDocument", "authorizedAt", "githubEnvironment", "maxDeployments", "maxApiRequests", "maxApiRequestsPerAttempt", "maxConcurrency"],
+      "properties": {
+        "status": { "const": "authorized" },
+        "decisionDocument": { "const": "docs/compliance/d03-test-authorization.md" },
+        "authorizedAt": { "type": "string", "format": "date-time" },
+        "githubEnvironment": { "const": "staging" },
+        "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "maxApiRequests": { "type": "integer", "minimum": 1, "maximum": 25 },
+        "maxApiRequestsPerAttempt": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "maxConcurrency": { "const": 1 }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "trigger", "githubEnvironment", "workersDev", "routes", "requiredResources", "accessControl"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "trigger": { "const": "workflow_dispatch" },
+        "githubEnvironment": { "const": "staging" },
+        "workersDev": { "type": "boolean" },
+        "routes": { "type": "array", "items": { "type": "string" } },
+        "requiredResources": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "accessControl": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "provider", "applicationId", "hostname"],
+          "properties": {
+            "status": { "enum": ["pending", "approved"] },
+            "provider": { "type": ["string", "null"] },
+            "applicationId": { "type": ["string", "null"] },
+            "hostname": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "workers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["serviceName", "role", "entrypoint", "entrypointPath", "configPath", "routeTemplate", "route", "status"],
+        "properties": {
+          "serviceName": { "type": "string", "pattern": "^djaveb-[a-z-]+-staging$" },
+          "role": { "type": "string", "minLength": 1 },
+          "entrypoint": { "type": "string", "minLength": 1 },
+          "entrypointPath": { "type": "string", "minLength": 1 },
+          "configPath": { "type": "string", "minLength": 1 },
+          "routeTemplate": { "enum": ["${STAGING_HOSTNAME}", "${STAGING_HOSTNAME}/api/*"] },
+          "route": { "type": ["string", "null"] },
+          "status": { "enum": ["planned", "ready"] }
+        }
+      }
+    },
+    "futureWorkers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["serviceName", "implementationGate", "status"],
+        "properties": {
+          "serviceName": { "type": "string", "pattern": "^djaveb-[a-z-]+-staging$" },
+          "implementationGate": { "enum": ["D-19", "G2"] },
+          "status": { "const": "not_scaffolded" }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["binding", "kind", "name", "workerService", "resourceId", "status"],
+        "properties": {
+          "binding": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["d1", "email_send_binding", "durable_object_namespace", "queue_producer", "queue_dead_letter"] },
+          "name": { "type": ["string", "null"] },
+          "workerService": { "type": "string", "minLength": 1 },
+          "className": { "type": ["string", "null"] },
+          "resourceId": { "type": ["string", "null"] },
+          "status": { "enum": ["planned", "enabled"] }
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binding", "provider", "enabled", "requestsEnabled", "modelId", "dataScope"],
+      "properties": {
+        "binding": { "const": "AI" },
+        "provider": { "const": "cloudflare-workers-ai" },
+        "enabled": { "type": "boolean" },
+        "requestsEnabled": { "type": "boolean" },
+        "modelId": { "type": ["string", "null"] },
+        "dataScope": { "type": ["string", "null"] }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "ownerTask", "remoteApplyAllowed", "emptyMigrationAllowed"],
+      "properties": {
+        "path": { "const": "apps/api/migrations" },
+        "ownerTask": { "const": "Task 2" },
+        "remoteApplyAllowed": { "type": "boolean" },
+        "emptyMigrationAllowed": { "type": "boolean" }
+      }
+    },
+    "teardown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deletionSeparatelyAuthorized", "runbook"],
+      "properties": {
+        "deletionSeparatelyAuthorized": { "type": "boolean" },
+        "runbook": { "const": "infrastructure/cloudflare/staging/README.md" }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@djaveb/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node ../../tools/ci/assert-safe-worker-build.mjs dist",
+    "test:worker": "vitest run --config vitest.config.ts",
+    "test": "pnpm run test:worker"
+  },
+  "dependencies": {
+    "@djaveb/auth": "workspace:*",
+    "@djaveb/core": "workspace:*",
+    "@djaveb/db": "workspace:*",
+    "@djaveb/domain": "workspace:*",
+    "@djaveb/observability": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.22",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@cloudflare/vitest-plugin": "1.9.2",
+    "@cloudflare/workers-types": "5.20261125.1",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.168.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "cloudflare-infrastructure",
+  "projectType": "library",
+  "tags": [
+    "scope:infrastructure",
+    "runtime:workers",
+    "domain:infrastructure",
+    "layer:shared",
+    "type:lib"
+  ],
+  "targets": {
+    "validate-staging": {
+      "command": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs"
+    },
+    "preflight-staging": {
+      "command": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode preflight"
+    },
+    "deploy-preflight-staging": {
+      "command": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode deploy"
+    },
+    "test": {
+      "command": "node --test infrastructure/cloudflare/test/*.test.mjs"
+    },
+    "lint": {
+      "command": "pnpm exec eslint infrastructure/cloudflare tools/ci tools/mobile"
+    }
+  }
+}

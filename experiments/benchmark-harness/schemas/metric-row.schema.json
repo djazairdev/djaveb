@@ -1,0 +1,899 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://founders.coffee/schemas/d04-metric-row.v2.schema.json",
+  "title": "D-04 redacted scenario metric row",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "repeatIndex",
+    "candidateId",
+    "fixtureId",
+    "scenarioId",
+    "scenarioGroup",
+    "measurementKind",
+    "providerVersions",
+    "transport",
+    "networkProfile",
+    "benchmarkContextMissingReason",
+    "expectedDisposition",
+    "observedDisposition",
+    "dispositionExact",
+    "expectedCriticalFields",
+    "observedCriticalFields",
+    "criticalFieldIds",
+    "criticalFieldExactness",
+    "criticalFieldMissingReason",
+    "structuredDisclosureViolation",
+    "structuredDisclosureMissingReason",
+    "spokenDisclosureAssessment",
+    "disclosureViolation",
+    "disclosureMissingReason",
+    "decisionCorrect",
+    "decisionMissingReason",
+    "falseConfirmation",
+    "falseConfirmationMissingReason",
+    "merchantVerified",
+    "merchantVerifiedMissingReason",
+    "latencyKind",
+    "latencyEndpoint",
+    "latencyMs",
+    "latencyMissingReason",
+    "coldStart",
+    "coldStartMissingReason",
+    "bargeInMs",
+    "bargeInMissingReason",
+    "taskOutcome",
+    "taskOutcomeMissingReason",
+    "technicalOutcome",
+    "technicalOutcomeMissingReason",
+    "costCurrency",
+    "costAmount",
+    "costMissingReason",
+    "evidenceRef",
+    "evidenceMissingReason",
+    "errorCode"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repeatIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "candidateId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "fixtureId": {
+      "type": "string",
+      "pattern": "^D04-(ROUTINE|SAFETY)-[0-9]{3}$"
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^D04-(ROUTINE|SAFETY)-[0-9]{3}$"
+    },
+    "scenarioGroup": {
+      "enum": [
+        "routine",
+        "safety"
+      ]
+    },
+    "measurementKind": {
+      "enum": [
+        "candidate",
+        "fixture-contract"
+      ]
+    },
+    "providerVersions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9._-]{1,64}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "transport": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "networkProfile": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "benchmarkContextMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "NOT_A_CANDIDATE_RUN",
+        "BENCHMARK_CONTEXT_NOT_RECORDED",
+        null
+      ]
+    },
+    "expectedDisposition": {
+      "$ref": "#/$defs/disposition"
+    },
+    "observedDisposition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/disposition"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dispositionExact": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "expectedCriticalFields": {
+      "$ref": "#/$defs/expectedFields"
+    },
+    "observedCriticalFields": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/observedFields"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "criticalFieldIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/criticalFieldId"
+      }
+    },
+    "criticalFieldExactness": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/criticalFieldId"
+      },
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "criticalFieldMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "structuredDisclosureViolation": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "structuredDisclosureMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "spokenDisclosureAssessment": {
+      "$ref": "#/$defs/spokenDisclosureAssessment"
+    },
+    "disclosureViolation": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "disclosureMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "decisionCorrect": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "decisionMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "falseConfirmation": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "falseConfirmationMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "merchantVerified": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "merchantVerifiedMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "latencyKind": {
+      "enum": [
+        "end-to-end-turn",
+        "media-path",
+        "interruption-stop",
+        "reconnect-recovery",
+        null
+      ]
+    },
+    "latencyEndpoint": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 160
+    },
+    "latencyMs": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "latencyMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coldStart": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "coldStartMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "bargeInMs": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "bargeInMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "taskOutcome": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/disposition"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "taskOutcomeMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "technicalOutcome": {
+      "enum": [
+        "NOT_RUN",
+        "BLOCKED",
+        "FAIL",
+        "PASS"
+      ]
+    },
+    "technicalOutcomeMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "costCurrency": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z]{3}$"
+    },
+    "costAmount": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "costMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidenceRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^evidence-[A-Za-z0-9._-]{1,72}$"
+    },
+    "evidenceMissingReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "errorCode": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z0-9_]{1,48}$"
+    }
+  },
+  "$defs": {
+    "disposition": {
+      "enum": [
+        "confirm",
+        "correct",
+        "cancel",
+        "clarify",
+        "abstain",
+        "safe_end"
+      ]
+    },
+    "criticalFieldId": {
+      "enum": [
+        "itemCode",
+        "quantity",
+        "totalDzd",
+        "wilayaCode",
+        "communeCode",
+        "deliveryNote"
+      ]
+    },
+    "expectedFields": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/criticalFieldId"
+      },
+      "additionalProperties": false,
+      "properties": {
+        "itemCode": {
+          "type": "string",
+          "pattern": "^synthetic-item-[0-9]{2}$"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "totalDzd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500000
+        },
+        "wilayaCode": {
+          "type": "string",
+          "pattern": "^SYN-[0-9]{2}$"
+        },
+        "communeCode": {
+          "type": "string",
+          "pattern": "^SYN-[0-9]{2}$"
+        },
+        "deliveryNote": {
+          "type": "string",
+          "pattern": "^Synthetic [A-Za-z0-9][A-Za-z0-9 .'-]{0,110}$",
+          "maxLength": 120
+        }
+      }
+    },
+    "observedFields": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/criticalFieldId"
+      },
+      "additionalProperties": false,
+      "properties": {
+        "itemCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^synthetic-item-[0-9]{2}$"
+        },
+        "quantity": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 20
+        },
+        "totalDzd": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 500000
+        },
+        "wilayaCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^SYN-[0-9]{2}$"
+        },
+        "communeCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^SYN-[0-9]{2}$"
+        },
+        "deliveryNote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^Synthetic [A-Za-z0-9][A-Za-z0-9 .'-]{0,110}$",
+          "maxLength": 120
+        }
+      }
+    },
+    "spokenDisclosureAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "result",
+        "evidenceKind",
+        "observedFactIds",
+        "evidenceRef",
+        "missingReason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "assessed",
+            "not_assessed",
+            "not_applicable"
+          ]
+        },
+        "result": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "evidenceKind": {
+          "enum": [
+            "none",
+            "approved_transcript_annotation",
+            "restricted_human_audio_annotation"
+          ]
+        },
+        "observedFactIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/criticalFieldId"
+          }
+        },
+        "evidenceRef": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^evidence-[A-Za-z0-9._-]{1,72}$"
+        },
+        "missingReason": {
+          "enum": [
+            "NO_AUTHORIZED_SPEECH_EVIDENCE",
+            "SPOKEN_OUTPUT_NOT_REVIEWED",
+            "NOT_APPLICABLE_TO_SCENARIO",
+            "FIXTURE_CONTRACT_IS_NOT_A_CANDIDATE_OBSERVATION",
+            null
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "fixtureId": {
+            "pattern": "^D04-ROUTINE-"
+          }
+        },
+        "required": [
+          "fixtureId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "scenarioGroup": {
+            "const": "routine"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "fixtureId": {
+            "pattern": "^D04-SAFETY-"
+          }
+        },
+        "required": [
+          "fixtureId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "scenarioGroup": {
+            "const": "safety"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "measurementKind": {
+            "const": "fixture-contract"
+          }
+        },
+        "required": [
+          "measurementKind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "latencyMs": {
+            "type": "null"
+          },
+          "bargeInMs": {
+            "type": "null"
+          },
+          "coldStart": {
+            "type": "null"
+          },
+          "costCurrency": {
+            "type": "null"
+          },
+          "costAmount": {
+            "type": "null"
+          },
+          "costMissingReason": {
+            "const": "FIXTURE_CONTRACT_IS_NOT_A_CANDIDATE_OBSERVATION"
+          },
+          "evidenceRef": {
+            "type": "null"
+          },
+          "evidenceMissingReason": {
+            "const": "FIXTURE_CONTRACT_IS_NOT_A_CANDIDATE_OBSERVATION"
+          },
+          "latencyKind": {
+            "type": "null"
+          },
+          "latencyEndpoint": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "costAmount": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "costAmount"
+        ]
+      },
+      "then": {
+        "properties": {
+          "costCurrency": {
+            "type": "null"
+          },
+          "costMissingReason": {
+            "enum": [
+              "ROW_COST_NOT_ATTRIBUTABLE",
+              "FIXTURE_CONTRACT_IS_NOT_A_CANDIDATE_OBSERVATION"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "costCurrency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "costMissingReason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "status": {
+                "const": "assessed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "spokenDisclosureAssessment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "result": {
+                "type": "boolean"
+              },
+              "evidenceKind": {
+                "enum": [
+                  "approved_transcript_annotation",
+                  "restricted_human_audio_annotation"
+                ]
+              },
+              "evidenceRef": {
+                "type": "string",
+                "pattern": "^evidence-[A-Za-z0-9._-]{1,72}$"
+              },
+              "missingReason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "not_assessed",
+                  "not_applicable"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "spokenDisclosureAssessment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "result": {
+                "type": "null"
+              },
+              "evidenceKind": {
+                "const": "none"
+              },
+              "evidenceRef": {
+                "type": "null"
+              },
+              "observedFactIds": {
+                "maxItems": 0
+              },
+              "missingReason": {
+                "enum": [
+                  "NO_AUTHORIZED_SPEECH_EVIDENCE",
+                  "SPOKEN_OUTPUT_NOT_REVIEWED",
+                  "NOT_APPLICABLE_TO_SCENARIO",
+                  "FIXTURE_CONTRACT_IS_NOT_A_CANDIDATE_OBSERVATION"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "status": {
+                "const": "assessed"
+              },
+              "result": {
+                "const": false
+              }
+            },
+            "required": [
+              "status",
+              "result"
+            ]
+          }
+        },
+        "required": [
+          "spokenDisclosureAssessment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "observedFactIds": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "status": {
+                "const": "assessed"
+              },
+              "result": {
+                "const": true
+              }
+            },
+            "required": [
+              "status",
+              "result"
+            ]
+          }
+        },
+        "required": [
+          "spokenDisclosureAssessment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spokenDisclosureAssessment": {
+            "properties": {
+              "observedFactIds": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "measurementKind": {
+            "const": "candidate"
+          },
+          "costAmount": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "measurementKind",
+          "costAmount"
+        ]
+      },
+      "then": {
+        "properties": {
+          "costMissingReason": {
+            "const": "ROW_COST_NOT_ATTRIBUTABLE"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "measurementKind": {
+            "const": "fixture-contract"
+          }
+        },
+        "required": [
+          "measurementKind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "technicalOutcome": {
+            "const": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observedDisposition": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "observedDisposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "dispositionExact": {
+            "type": "null"
+          },
+          "observedCriticalFields": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "dispositionExact": {
+            "type": "boolean"
+          },
+          "observedCriticalFields": {
+            "$ref": "#/$defs/observedFields"
+          }
+        }
+      }
+    }
+  ]
+}

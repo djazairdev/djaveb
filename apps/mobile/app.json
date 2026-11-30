@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Djaveb",
+    "slug": "djaveb",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "dev.djaveb.app",
+      "permissions": [],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "plugins": ["./plugins/withSetupReadiness.cjs", "expo-dev-client"]
+  }
+}

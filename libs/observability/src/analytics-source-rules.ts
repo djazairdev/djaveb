@@ -1,0 +1,45 @@
+import type { AnalyticsEventName, AnalyticsEventSource } from './analytics-schema.ts';
+
+const allowedSources = {
+  landing_viewed: ['web'],
+  demo_cta_clicked: ['web'],
+  apk_download_requested: ['web'],
+  apk_download_served: ['api'],
+  app_first_opened: ['mobile'],
+  app_session_started: ['mobile'],
+  onboarding_started: ['mobile'],
+  onboarding_step_completed: ['mobile'],
+  compatibility_checked: ['mobile', 'device'],
+  shizuku_setup_started: ['mobile'],
+  shizuku_setup_completed: ['mobile'],
+  permission_prompted: ['mobile'],
+  permission_granted: ['mobile'],
+  permission_denied: ['mobile'],
+  device_ready: ['device', 'api'],
+  device_unavailable: ['device', 'api'],
+  template_viewed: ['mobile'],
+  template_selected: ['mobile'],
+  demo_input_validated: ['mobile'],
+  demo_authorization_requested: ['mobile', 'api'],
+  demo_authorization_granted: ['api'],
+  demo_authorization_denied: ['api'],
+  call_attempt_started: ['device', 'api'],
+  call_connected: ['device', 'api'],
+  call_attempt_ended: ['device', 'api'],
+  workflow_run_completed: ['workflow'],
+  workflow_run_failed: ['workflow'],
+  first_live_call_completed: ['api'],
+  repeat_live_call_completed: ['api'],
+  demo_outcome_verified: ['workflow'],
+  call_stopped: ['api', 'device'],
+  opt_out_registered: ['api', 'device'],
+  quota_exhausted: ['api'],
+  feedback_submitted: ['api'],
+  pilot_request_submitted: ['api'],
+  support_request_submitted: ['api'],
+  data_deletion_requested: ['api'],
+} satisfies Record<AnalyticsEventName, readonly AnalyticsEventSource[]>;
+
+export const getAllowedAnalyticsSources = (eventName: AnalyticsEventName): readonly AnalyticsEventSource[] => (
+  allowedSources[eventName]
+);

@@ -1,0 +1,20 @@
+{
+  "name": "@djaveb/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./otp-rate-limit": "./src/otp-rate-limit.ts",
+    "./permissions": "./src/permissions.ts"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.28",
+    "@djaveb/db": "workspace:*",
+    "better-auth": "1.7.28",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261125.1"
+  }
+}

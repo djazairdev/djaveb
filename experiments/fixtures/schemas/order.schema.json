@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://founders.coffee/schemas/d04-order.schema.json",
+  "title": "D-04 synthetic COD order fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "orderId", "itemCode", "quantity", "totalDzd", "address", "status"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "orderId": { "type": "string", "pattern": "^synthetic-order-[0-9]{3}$" },
+    "itemCode": { "type": "string", "pattern": "^synthetic-item-[0-9]{2}$" },
+    "quantity": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "totalDzd": { "type": "integer", "minimum": 1, "maximum": 500000 },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wilayaCode", "communeCode", "deliveryNote"],
+      "properties": {
+        "wilayaCode": { "type": "string", "pattern": "^SYN-[0-9]{2}$" },
+        "communeCode": { "type": "string", "pattern": "^SYN-[0-9]{2}$" },
+        "deliveryNote": { "type": "string", "minLength": 1, "maxLength": 120 }
+      }
+    },
+    "status": { "const": "pending" }
+  }
+}

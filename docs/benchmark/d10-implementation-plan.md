@@ -1,0 +1,16 @@
+# D-10 V1 Cloudflare Agents over WebSocket implementation plan
+
+V1 tests the shortest Cloudflare Agents path from a fixture client to an audible response over an authenticated direct WebSocket. Start after the V0 baseline passes. Use D-04's synthetic COD script and tool contracts, and record deployment and provider permissions through D-03. [D-03 plan](d03-implementation-plan.md) · [D-04 plan](d04-implementation-plan.md) · [D-09 baseline](d09-implementation-plan.md)
+
+Confirm G0 sign-off and the run's authorized resources and budget before starting. Replay D-04's versioned spoken development clips for the conversation checks. Put the experiment in `experiments/v1-cloudflare-agents-wss/` with pinned dependencies, Nx run and test targets, and README instructions for local setup, approved staging deployment, and teardown. Estimates cover active work. [G0 sign-off and fixture handoff](d04-implementation-plan.md#g0-sign-off)
+
+| Task | Estimate | Work | Done when |
+|---|---:|---|---|
+| 1. Verify and pin the voice SDK | 25–40 min | Review the official voice docs and sample against the D-02 findings. Pin the SDK and provider versions. Record the supported input and output PCM formats, framing, events, tool hooks, and persistence defaults. | The experiment README has a source-backed protocol checklist and exact versions. |
+| 2. Set up an isolated voice session | 40–60 min | Create the Worker and Agent or Durable Object session. Add authentication, scope the connection to one test session, and bound duration and frames. Configure conversation persistence within the approved scope. | Valid sessions connect. Missing or expired credentials and oversized frames are rejected. |
+| 3. Connect the fixture client | 35–50 min | Replay V0-validated PCM and adapt it to the pinned protocol. Decode returned PCM at the receiving endpoint and trace the first response audio and termination. | A synthetic clip makes a complete audio round trip with the negotiated formats. |
+| 4. Add the shared COD flow | 35–50 min | Connect `get_order` and `submit_decision`, normalize results, and pin the script, model, voice, and settings. Check provider override behavior where relevant. | A confirmation and an abstention case produce the expected structured outcomes through the same shared tool contracts. |
+| 5. Verify interruption and cleanup | 30–45 min | Interrupt an active response, capture obsolete audio at the receiving endpoint, and exercise disconnect and timeout. Check effective persistence and resource cleanup. | The run shows how cancellation behaves, whether stale audio or tool results escape, and what data and resources remain. |
+| 6. Run approved staging and export | 35–50 min | Deploy the isolated experiment, rerun the smoke cases, and record turn timing, usage units, errors, runtime limits, and dependency versions. Tear down the test resources. | A versioned staging run and a separately labeled local run are reproducible from the evidence bundle. |
+
+**Done when** the isolated deployed V1 completes the equivalent conversation, exercises interruption and cleanup, and provides an artifact bundle. If deployment or the provider is blocked, record the precise prerequisite and which checks ran. [D-16 candidate handoff](d16-implementation-plan.md#candidate-handoff)

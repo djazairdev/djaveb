@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "0.3.0-provisional",
+  "speechStatus": "BLOCKED",
+  "fixtures": [
+    {
+      "id": "pcm-signal-440hz-1s",
+      "path": "audio/signal-440hz-1s.wav",
+      "kind": "sine-signal",
+      "source": "generated locally by experiments/fixtures/scripts/generate-audio.mjs; no TTS or external service",
+      "format": "WAV PCM signed 16-bit little-endian, mono",
+      "sampleRateHz": 16000,
+      "durationSeconds": 1,
+      "markers": [
+        {
+          "label": "signal",
+          "startSeconds": 0,
+          "endSeconds": 1,
+          "frequencyHz": 440
+        }
+      ],
+      "sha256": "dbf9f2cab6ae21a6c3dfee86066d74c59a788a3ddf62ee791836ac558c8b1824"
+    },
+    {
+      "id": "pcm-silence-1s",
+      "path": "audio/silence-1s.wav",
+      "kind": "silence",
+      "source": "generated locally by experiments/fixtures/scripts/generate-audio.mjs; no TTS or external service",
+      "format": "WAV PCM signed 16-bit little-endian, mono",
+      "sampleRateHz": 16000,
+      "durationSeconds": 1,
+      "markers": [],
+      "sha256": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc"
+    },
+    {
+      "id": "pcm-seeded-noise-1s",
+      "path": "audio/noise-seed-d04a11ce-1s.wav",
+      "kind": "seeded-white-noise",
+      "source": "generated locally by experiments/fixtures/scripts/generate-audio.mjs; no TTS or external service",
+      "format": "WAV PCM signed 16-bit little-endian, mono",
+      "sampleRateHz": 16000,
+      "durationSeconds": 1,
+      "seed": "0xD04A11CE",
+      "markers": [],
+      "sha256": "e7ed436d093343660cf7a956db45fa6937c17796ef71b998e8ae6960e2ce4670"
+    },
+    {
+      "id": "pcm-timing-markers-2s",
+      "path": "audio/timing-markers-2s.wav",
+      "kind": "timing-markers",
+      "source": "generated locally by experiments/fixtures/scripts/generate-audio.mjs; no TTS or external service",
+      "format": "WAV PCM signed 16-bit little-endian, mono",
+      "sampleRateHz": 16000,
+      "durationSeconds": 2,
+      "markers": [
+        {
+          "label": "marker-1",
+          "startSeconds": 0.15,
+          "endSeconds": 0.35,
+          "frequencyHz": 1000
+        },
+        {
+          "label": "marker-2",
+          "startSeconds": 0.75,
+          "endSeconds": 0.95,
+          "frequencyHz": 1000
+        },
+        {
+          "label": "marker-3",
+          "startSeconds": 1.35,
+          "endSeconds": 1.55,
+          "frequencyHz": 1000
+        }
+      ],
+      "sha256": "2a07c5a8058298b9c3dfb2673d25d97213ebc3973af229d8350cbcb62802ab61"
+    }
+  ]
+}

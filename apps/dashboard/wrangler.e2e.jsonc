@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "djaveb-dashboard-e2e-local",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "services": [{ "binding": "API", "service": "djaveb-api-e2e-local" }],
+  "vars": {
+    "APP_ORIGIN": "https://localhost:3001",
+    "API_ORIGIN": "http://127.0.0.1:8787"
+  }
+}

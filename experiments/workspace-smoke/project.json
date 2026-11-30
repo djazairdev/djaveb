@@ -1,0 +1,28 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "workspace-smoke",
+  "projectType": "library",
+  "tags": [
+    "type:experiment",
+    "runtime:node",
+    "domain:experiments",
+    "layer:shared"
+  ],
+  "targets": {
+    "build": {
+      "command": "tsc -p experiments/workspace-smoke/tsconfig.json",
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "build"
+      ],
+      "command": "node --test experiments/workspace-smoke/workspace.test.mjs"
+    },
+    "lint": {
+      "command": "pnpm exec eslint experiments/workspace-smoke"
+    }
+  }
+}

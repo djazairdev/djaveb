@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "workspace-root",
+  "projectType": "library",
+  "sourceRoot": "tools",
+  "tags": ["type:lib", "domain:tooling", "layer:shared"],
+  "targets": {
+    "lint": {
+      "command": "pnpm exec eslint eslint.config.mjs tools"
+    },
+    "test": {
+      "command": "node --test tools/ci/*.test.mjs"
+    }
+  }
+}

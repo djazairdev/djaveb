@@ -1,0 +1,27 @@
+{
+  "name": "djaveb",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "24.x || 26.x"
+  },
+  "scripts": {
+    "build": "nx run-many -t build --exclude=workspace-root",
+    "test": "nx run-many -t test",
+    "lint": "nx run-many -t lint",
+    "ui:dev": "pnpm --dir apps/dashboard exec vite --host 127.0.0.1 --port 3000 --strictPort",
+    "check:nx-apps": "nx show projects --json | node tools/ci/assert-nx-app-roots.mjs",
+    "staging:validate": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs",
+    "staging:preflight": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode preflight",
+    "staging:deploy-check": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode deploy"
+  },
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@7.0.2",
+    "@nx/eslint-plugin": "24.0.7",
+    "@typescript-eslint/eslint-plugin": "8.73.0",
+    "@typescript-eslint/parser": "8.73.0",
+    "eslint": "10.15.0",
+    "nx": "24.0.7",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}
