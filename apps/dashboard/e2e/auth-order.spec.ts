@@ -21,10 +21,11 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
   await signInForm.getByRole('button', { name: 'Send sign-in code' }).click();
   const otpResponse = await otpResponsePromise;
   const otpRequestHeaders = await otpResponse.request().allHeaders();
+  const applicationUrl = new URL(page.url());
   expect(otpResponse.status(), JSON.stringify({
-    origin: otpRequestHeaders.origin,
-    host: otpRequestHeaders.host,
-    contentType: otpRequestHeaders['content-type'],
+    matchesApplicationOrigin: otpRequestHeaders.origin === applicationUrl.origin,
+    matchesApplicationHost: otpRequestHeaders.host === applicationUrl.host,
+    isJson: otpRequestHeaders['content-type']?.toLowerCase().includes('application/json') ?? false,
     hasTurnstileToken: Boolean(otpRequestHeaders['cf-turnstile-response']),
   })).toBe(200);
 
@@ -39,29 +40,104 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
   }
   expect(/^\d{6}$/.test(code), 'Local Email Worker returned an invalid sign-in code.').toBe(true);
   const verifyForm = page.locator('form:has([name="code"])');
-  await verifyForm.locator('[name="code"]').fill(code);
+  try {
+    await verifyForm.locator('[name="code"]').fill(code);
+  } catch {
+    throw new Error('Could not enter the local sign-in code.');
+  }
   await verifyForm.getByRole('button', { name: 'Verify code' }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(email)).toBeVisible();
   const workspaceForm = page.locator('form:has([name="name"])');
   await workspaceForm.locator('[name="name"]').fill('Local E2E Workspace');
-  const createWorkspaceResponsePromise = page.waitForResponse((response) => response.url().endsWith('/api/auth/organization/create'));
+  const applicationOrigin = new URL(page.url()).origin;
+  const organizationEvents: Array<
+    | { type: 'request'; method: string; pathname: string }
+    | { type: 'response'; method: string; pathname: string; status: number }
+    | { type: 'request-failed'; method: string; pathname: string; errorType: string; errorText: string }
+    | { name: string; sourceLocation: string }
+  > = [];
+  const organizationPath = (urlValue: string) => {
+    const url = new URL(urlValue);
+    return url.origin === applicationOrigin && url.pathname.startsWith('/api/auth/organization/')
+      ? url.pathname
+      : null;
+  };
+  const sanitizedFailureText = (errorText: string) => errorText
+    .replace(/https?:\/\/[^\s)]+/g, (value) => {
+      try {
+        const url = new URL(value);
+        return `${url.origin}${url.pathname}`;
+      } catch {
+        return '[request URL]';
+      }
+    })
+    .slice(0, 240);
+  const sourceLocation = (error: Error) => {
+    const stackLines = error.stack?.split('\n').slice(1) ?? [];
+    for (const line of stackLines) {
+      const match = line.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/);
+      if (!match) continue;
+      try {
+        const url = new URL(match[1]);
+        if (url.origin === applicationOrigin) return `${url.origin}${url.pathname}:${match[2]}:${match[3]}`;
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  };
+  page.on('request', (request) => {
+    const pathname = organizationPath(request.url());
+    if (pathname) organizationEvents.push({ type: 'request', method: request.method(), pathname });
+  });
+  page.on('response', (response) => {
+    const request = response.request();
+    const pathname = organizationPath(request.url());
+    if (pathname) organizationEvents.push({ type: 'response', method: request.method(), pathname, status: response.status() });
+  });
+  page.on('requestfailed', (request) => {
+    const pathname = organizationPath(request.url());
+    const failureText = request.failure()?.errorText ?? 'Unknown request failure';
+    if (pathname) {
+      organizationEvents.push({
+        type: 'request-failed',
+        method: request.method(),
+        pathname,
+        errorType: failureText.split(':', 1)[0].trim(),
+        errorText: sanitizedFailureText(failureText),
+      });
+    }
+  });
+  page.on('pageerror', (error) => {
+    const location = sourceLocation(error);
+    if (location) organizationEvents.push({ name: error.name, sourceLocation: location });
+  });
+  const createWorkspaceResponsePromise = page.waitForResponse((response) => {
+    const pathname = organizationPath(response.url());
+    return pathname === '/api/auth/organization/create';
+  }).then((response) => ({ response }), () => ({ response: null }));
   const setActiveWorkspaceResponsePromise = Promise.allSettled([
-    page.waitForResponse((response) => response.url().endsWith('/api/auth/organization/set-active')),
+    page.waitForResponse((response) => organizationPath(response.url()) === '/api/auth/organization/set-active'),
   ]);
-  await workspaceForm.getByRole('button', { name: 'Create workspace' }).click();
+  const createWorkspaceButton = workspaceForm.getByRole('button', { name: 'Create workspace' });
+  await expect(createWorkspaceButton).toBeEnabled();
+  await createWorkspaceButton.click();
 
-  const createWorkspaceResponse = await createWorkspaceResponsePromise;
+  const createWorkspaceResponseResult = await createWorkspaceResponsePromise;
+  if (!createWorkspaceResponseResult.response) {
+    throw new Error(`No workspace creation response was observed. Diagnostics: ${JSON.stringify(organizationEvents)}`);
+  }
+  const createWorkspaceResponse = createWorkspaceResponseResult.response;
   const createdWorkspace = await createWorkspaceResponse.json().catch(() => null);
-  expect(createWorkspaceResponse.status(), JSON.stringify(createdWorkspace)).toBe(200);
-  expect(typeof createdWorkspace?.id, JSON.stringify(createdWorkspace)).toBe('string');
+  expect(createWorkspaceResponse.status(), 'Workspace creation returned a non-success status.').toBe(200);
+  expect(typeof createdWorkspace?.id, 'Workspace creation response did not include a workspace ID.').toBe('string');
 
   const [setActiveWorkspaceResponseResult] = await setActiveWorkspaceResponsePromise;
   if (setActiveWorkspaceResponseResult.status === 'rejected') throw setActiveWorkspaceResponseResult.reason;
   const setActiveWorkspaceResponse = setActiveWorkspaceResponseResult.value;
-  const setActiveWorkspaceBody = await setActiveWorkspaceResponse.json().catch(() => null);
-  expect(setActiveWorkspaceResponse.status(), JSON.stringify(setActiveWorkspaceBody)).toBe(200);
+  expect(setActiveWorkspaceResponse.status(), 'Workspace activation returned a non-success status.').toBe(200);
 
   const sessionResponse = await page.request.get('/api/v1/session');
   const sessionBody = await sessionResponse.json().catch(() => null);
