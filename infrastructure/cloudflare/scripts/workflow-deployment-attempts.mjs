@@ -1,4 +1,4 @@
-import { githubEndpoint, githubJson, listGithubPages } from './github-actions-api.mjs';
+import { listGithubPages } from './github-actions-api.mjs';
 
 const assertWorkflowRun = ({ run, workflowId, workflowPath }) => {
   if (run?.workflow_id !== workflowId
@@ -55,7 +55,6 @@ export const listWorkflowDeploymentAttempts = async ({
   }
   const runs = await listGithubPages({
     apiUrl,
-    repository,
     token,
     pathname: `/repos/${repository}/actions/workflows/${workflowId}/runs`,
     arrayProperty: 'workflow_runs',
@@ -70,7 +69,6 @@ export const listWorkflowDeploymentAttempts = async ({
     for (let runAttempt = 1; runAttempt <= run.run_attempt; runAttempt += 1) {
       const jobs = await listGithubPages({
         apiUrl,
-        repository,
         token,
         pathname: `/repos/${repository}/actions/runs/${run.id}/attempts/${runAttempt}/jobs`,
         arrayProperty: 'jobs',

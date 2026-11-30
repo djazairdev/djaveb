@@ -102,7 +102,6 @@ const readCurrentWorkflowRun = async ({ apiUrl, repository, runId, token, fetchI
 const readCurrentDeploymentJob = async ({ apiUrl, repository, runId, runAttempt, token, fetchImpl }) => {
   const jobs = await listGithubPages({
     apiUrl,
-    repository,
     token,
     pathname: `/repos/${repository}/actions/runs/${encodeURIComponent(runId)}/attempts/${runAttempt}/jobs`,
     arrayProperty: 'jobs',

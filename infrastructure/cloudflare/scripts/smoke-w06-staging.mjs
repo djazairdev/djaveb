@@ -6,8 +6,6 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const manifest = JSON.parse(readFileSync(resolve(REPO_ROOT, 'infrastructure/cloudflare/staging/manifest.json'), 'utf8'));
 const MAX_APPLICATION_REQUESTS = manifest.w06RunApiStaging?.maxApiRequestsPerAttempt;
 
-const accessChallengePaths = ['/api/health', '/api/v1/workflow-templates', '/api/v1/session'];
-
 const isAccessChallenge = (response, base) => {
   if (response.status === 401 || response.status === 403) return true;
   if (response.status < 300 || response.status >= 400) return false;
@@ -41,10 +39,6 @@ const request = async ({ base, path, clientId, clientSecret, fetchImpl }) => fet
     headers: { 'CF-Access-Client-Id': clientId, 'CF-Access-Client-Secret': clientSecret },
   } : {}),
 });
-
-const assertResponse = (valid, mode, path, status) => {
-  if (!valid) throw new Error(`W06 staging smoke failed: ${mode} ${path} returned ${status}`);
-};
 
 const assertUnavailableCatalog = (catalog) => {
   if (!catalog || typeof catalog !== 'object'

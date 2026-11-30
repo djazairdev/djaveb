@@ -19,7 +19,6 @@ export const githubJson = async (url, token, fetchImpl = fetch, apiVersion = '20
 
 export const listGithubPages = async ({
   apiUrl,
-  repository,
   token,
   pathname,
   arrayProperty,
