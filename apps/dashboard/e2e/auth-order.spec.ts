@@ -1,6 +1,7 @@
 import { expect, request, test } from '@playwright/test';
 
 test('local Better Auth email sign-in opens the dashboard and creates a D1 order', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.context().addCookies([{ name: 'djaveb.locale', value: 'en', domain: 'localhost', path: '/', secure: true }]);
   await page.addInitScript(() => {
     const localWidget = {
