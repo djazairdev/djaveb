@@ -20,10 +20,8 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
   const otpResponsePromise = page.waitForResponse((response) => response.url().includes('/api/auth/email-otp/send-verification-otp'));
   await signInForm.getByRole('button', { name: 'Send sign-in code' }).click();
   const otpResponse = await otpResponsePromise;
-  const otpResponseBody = await otpResponse.json().catch(() => null);
   const otpRequestHeaders = await otpResponse.request().allHeaders();
   expect(otpResponse.status(), JSON.stringify({
-    body: otpResponseBody,
     origin: otpRequestHeaders.origin,
     host: otpRequestHeaders.host,
     contentType: otpRequestHeaders['content-type'],
@@ -39,7 +37,7 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
   if (typeof code !== 'string') {
     throw new Error('Local Email Worker did not capture the sign-in code.');
   }
-  expect(code).toMatch(/^\d{6}$/);
+  expect(/^\d{6}$/.test(code), 'Local Email Worker returned an invalid sign-in code.').toBe(true);
   const verifyForm = page.locator('form:has([name="code"])');
   await verifyForm.locator('[name="code"]').fill(code);
   await verifyForm.getByRole('button', { name: 'Verify code' }).click();
@@ -48,10 +46,42 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
   await expect(page.getByText(email)).toBeVisible();
   const workspaceForm = page.locator('form:has([name="name"])');
   await workspaceForm.locator('[name="name"]').fill('Local E2E Workspace');
+  const createWorkspaceResponsePromise = page.waitForResponse((response) => response.url().endsWith('/api/auth/organization/create'));
+  const setActiveWorkspaceResponsePromise = Promise.allSettled([
+    page.waitForResponse((response) => response.url().endsWith('/api/auth/organization/set-active')),
+  ]);
   await workspaceForm.getByRole('button', { name: 'Create workspace' }).click();
+
+  const createWorkspaceResponse = await createWorkspaceResponsePromise;
+  const createdWorkspace = await createWorkspaceResponse.json().catch(() => null);
+  expect(createWorkspaceResponse.status(), JSON.stringify(createdWorkspace)).toBe(200);
+  expect(typeof createdWorkspace?.id, JSON.stringify(createdWorkspace)).toBe('string');
+
+  const [setActiveWorkspaceResponseResult] = await setActiveWorkspaceResponsePromise;
+  if (setActiveWorkspaceResponseResult.status === 'rejected') throw setActiveWorkspaceResponseResult.reason;
+  const setActiveWorkspaceResponse = setActiveWorkspaceResponseResult.value;
+  const setActiveWorkspaceBody = await setActiveWorkspaceResponse.json().catch(() => null);
+  expect(setActiveWorkspaceResponse.status(), JSON.stringify(setActiveWorkspaceBody)).toBe(200);
+
+  const sessionResponse = await page.request.get('/api/v1/session');
+  const sessionBody = await sessionResponse.json().catch(() => null);
+  const sessionSummary = {
+    status: sessionResponse.status(),
+    error: sessionBody?.error,
+    activeOrganizationId: sessionBody?.activeOrganizationId ?? null,
+    organizations: Array.isArray(sessionBody?.organizations)
+      ? sessionBody.organizations.map(({ id, role }) => ({ id, role }))
+      : [],
+  };
+  expect(sessionResponse.status(), JSON.stringify(sessionSummary)).toBe(200);
+  expect(sessionBody?.activeOrganizationId, JSON.stringify(sessionSummary)).toBe(createdWorkspace.id);
+  const activeWorkspace = sessionBody.organizations.find(({ id }) => id === createdWorkspace.id);
+  expect(activeWorkspace?.role, JSON.stringify(sessionSummary)).toBe('owner');
 
   const reference = `E2E-${Date.now()}`;
   const form = page.locator('form:has(input[name="reference"])');
+  await expect(form).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Save synthetic order' })).toBeEnabled();
   await form.locator('[name="reference"]').fill(reference);
   await form.locator('[name="productName"]').fill('Synthetic browser order');
   await form.locator('[name="quantity"]').fill('2');
