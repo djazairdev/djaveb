@@ -58,7 +58,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      deployments: read
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,6 +86,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           STAGING_DEPLOY_JOB_NAME: Apply migrations and deploy staging Workers
+
+      - name: Verify protected staging inputs are present
+        run: node infrastructure/cloudflare/scripts/verify-staging-inputs.mjs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          STAGING_HOSTNAME: ${{ vars.STAGING_HOSTNAME }}
+          STAGING_ACCESS_SERVICE_TOKEN_ID: ${{ vars.STAGING_ACCESS_SERVICE_TOKEN_ID }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          STAGING_ACCESS_ALLOWED_EMAIL: ${{ secrets.STAGING_ACCESS_ALLOWED_EMAIL }}
+          STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
+          STAGING_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
 
       - name: Render Task 2 staging configs and repeat full preflight
         run: |

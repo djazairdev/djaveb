@@ -10,6 +10,7 @@
     "environment",
     "authorization",
     "task2Staging",
+    "w06RunApiStaging",
     "deployment",
     "workers",
     "futureWorkers",
@@ -79,6 +80,21 @@
         "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 3 },
         "maxEmailMessagesPerDay": { "type": "integer", "minimum": 1, "maximum": 10 },
         "maxProviderRequests": { "const": 0 }
+      }
+    },
+    "w06RunApiStaging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "decisionDocument", "authorizedAt", "githubEnvironment", "maxDeployments", "maxApiRequests", "maxApiRequestsPerAttempt", "maxConcurrency"],
+      "properties": {
+        "status": { "const": "authorized" },
+        "decisionDocument": { "const": "docs/compliance/d03-test-authorization.md" },
+        "authorizedAt": { "type": "string", "format": "date-time" },
+        "githubEnvironment": { "const": "staging" },
+        "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "maxApiRequests": { "type": "integer", "minimum": 1, "maximum": 25 },
+        "maxApiRequestsPerAttempt": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "maxConcurrency": { "const": 1 }
       }
     },
     "deployment": {

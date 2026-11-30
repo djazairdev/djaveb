@@ -20,6 +20,10 @@ export function validateStagingManifest(
   if (manifest.inference?.enabled !== false || manifest.inference?.requestsEnabled !== false) {
     errors.push('Inference must remain disabled outside the separately approved scope');
   }
+  if (manifest.w06RunApiStaging?.maxDeployments * manifest.w06RunApiStaging?.maxApiRequestsPerAttempt
+    > manifest.w06RunApiStaging?.maxApiRequests) {
+    errors.push('W06 maximum application requests per deployment attempt exceed the authorized total');
+  }
 
   const configs = checkLocalSafety(manifest, rootDirectory, errors, mode);
   if (mode === 'preflight' || mode === 'deploy-ready' || mode === 'deploy') {

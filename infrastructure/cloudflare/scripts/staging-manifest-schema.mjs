@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const REQUIRED_SCHEMA_FIELDS = Object.freeze({
   $root: [
-    '$schema', 'schemaVersion', 'environment', 'authorization', 'task2Staging', 'deployment', 'workers',
+    '$schema', 'schemaVersion', 'environment', 'authorization', 'task2Staging', 'w06RunApiStaging', 'deployment', 'workers',
     'futureWorkers', 'resources', 'inference', 'migrations', 'teardown',
   ],
   authorization: [
@@ -15,6 +15,10 @@ const REQUIRED_SCHEMA_FIELDS = Object.freeze({
     'status', 'decisionDocument', 'authorizedAt', 'hostname', 'zoneName', 'zoneId', 'accountIdSource',
     'd1DatabaseName', 'd1DatabaseId', 'emailSender', 'recipientPolicy', 'maxDeployments',
     'maxEmailMessagesPerDay', 'maxProviderRequests',
+  ],
+  w06RunApiStaging: [
+    'status', 'decisionDocument', 'authorizedAt', 'githubEnvironment', 'maxDeployments',
+    'maxApiRequests', 'maxApiRequestsPerAttempt', 'maxConcurrency',
   ],
   deployment: ['enabled', 'trigger', 'githubEnvironment', 'workersDev', 'routes', 'requiredResources', 'accessControl'],
   accessControl: ['status', 'provider', 'applicationId', 'hostname'],
@@ -44,6 +48,7 @@ function validateSchemaContract(schema, errors) {
     ['$root', schema],
     ['authorization', schema?.properties?.authorization],
     ['task2Staging', schema?.properties?.task2Staging],
+    ['w06RunApiStaging', schema?.properties?.w06RunApiStaging],
     ['deployment', schema?.properties?.deployment],
     ['accessControl', schema?.properties?.deployment?.properties?.accessControl],
     ['worker', schema?.properties?.workers?.items],

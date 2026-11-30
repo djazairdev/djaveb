@@ -91,6 +91,14 @@ test('inference remains unavailable under the scoped Task 2 authorization', () =
   assert.ok(errors.some((error) => error.includes('Inference must remain disabled outside')));
 });
 
+test('W06 manifest request cap covers every authorized deployment attempt', () => {
+  const manifest = readManifest();
+  manifest.w06RunApiStaging.maxApiRequestsPerAttempt = 9;
+
+  const errors = validateStagingManifest(manifest, { rootDirectory });
+  assert.ok(errors.includes('W06 maximum application requests per deployment attempt exceed the authorized total'));
+});
+
 test('deploy mode also requires protected environment credentials matching the approved account', () => {
   const manifest = readManifest();
 

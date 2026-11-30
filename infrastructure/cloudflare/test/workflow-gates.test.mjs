@@ -28,10 +28,12 @@ test('staging deploy is manual, gated, staging-only, and uses a protected GitHub
   assert.match(workflow, /Render Task 2 staging configs and repeat full preflight/);
   assert.match(workflow, /Verify Cloudflare Access application and policies/);
   assert.match(workflow, /Enforce founder-authorized deployment-attempt cap/);
+  assert.match(workflow, /Verify protected staging inputs are present/);
+  assert.match(workflow, /verify-staging-inputs\.mjs/);
   assert.match(workflow, /render-staging-config\.mjs/);
   assert.match(workflow, /validate-staging-manifest\.mjs --mode deploy-ready/);
-  assert.match(workflow, /deployments: read/);
   assert.match(workflow, /actions: read/);
+  assert.doesNotMatch(workflow, /deployments: read/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /CLOUDFLARE_ACCOUNT_ID/);
   assert.match(workflow, /wrangler d1 migrations apply/);
@@ -46,9 +48,11 @@ test('staging deploy is manual, gated, staging-only, and uses a protected GitHub
   const preflightJob = workflow.slice(0, workflow.indexOf('\n  deploy:\n'));
   const repeatPreflight = deployJob.indexOf('Render Task 2 staging configs and repeat full preflight');
   const capCheck = deployJob.indexOf('Enforce founder-authorized deployment-attempt cap');
+  const inputCheck = deployJob.indexOf('Verify protected staging inputs are present');
   const firstCloudflareSecret = deployJob.indexOf('CLOUDFLARE_API_TOKEN:');
   const firstWrangler = deployJob.indexOf('pnpm exec wrangler');
   assert.ok(repeatPreflight >= 0 && repeatPreflight > capCheck);
+  assert.ok(inputCheck > capCheck && inputCheck < repeatPreflight);
   assert.ok(capCheck >= 0 && capCheck < firstCloudflareSecret && capCheck < firstWrangler);
   assert.doesNotMatch(preflightJob, /wrangler/);
   assert.doesNotMatch(deployJob.slice(0, firstCloudflareSecret), /CLOUDFLARE_API_TOKEN/);

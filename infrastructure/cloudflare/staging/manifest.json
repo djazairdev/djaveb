@@ -35,6 +35,16 @@
     "maxEmailMessagesPerDay": 10,
     "maxProviderRequests": 0
   },
+  "w06RunApiStaging": {
+    "status": "authorized",
+    "decisionDocument": "docs/compliance/d03-test-authorization.md",
+    "authorizedAt": "2026-11-29T00:00:00.000Z",
+    "githubEnvironment": "staging",
+    "maxDeployments": 3,
+    "maxApiRequests": 25,
+    "maxApiRequestsPerAttempt": 8,
+    "maxConcurrency": 1
+  },
   "deployment": {
     "enabled": true,
     "trigger": "workflow_dispatch",
