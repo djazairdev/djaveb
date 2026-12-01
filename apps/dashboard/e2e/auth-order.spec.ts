@@ -56,79 +56,101 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
   const organizationEvents: Array<
     | { type: 'request'; method: string; pathname: string }
     | { type: 'response'; method: string; pathname: string; status: number }
-    | { type: 'request-failed'; method: string; pathname: string; errorType: string; errorText: string }
-    | { name: string; sourceLocation: string }
+    | { type: 'request-failed'; method: string; pathname: string; failureType: string }
   > = [];
-  const organizationPath = (urlValue: string) => {
+  const applicationPath = (urlValue: string) => {
     const url = new URL(urlValue);
-    return url.origin === applicationOrigin && url.pathname.startsWith('/api/auth/organization/')
+    return url.origin === applicationOrigin && url.pathname.startsWith('/api/')
       ? url.pathname
       : null;
   };
-  const sanitizedFailureText = (errorText: string) => errorText
-    .replace(/https?:\/\/[^\s)]+/g, (value) => {
-      try {
-        const url = new URL(value);
-        return `${url.origin}${url.pathname}`;
-      } catch {
-        return '[request URL]';
-      }
-    })
-    .slice(0, 240);
-  const sourceLocation = (error: Error) => {
+  const sameOriginSourcePath = (urlValue: string) => {
+    try {
+      const url = new URL(urlValue);
+      return url.origin === applicationOrigin ? url.pathname : null;
+    } catch {
+      return null;
+    }
+  };
+  const errorSourcePath = (error: Error) => {
     const stackLines = error.stack?.split('\n').slice(1) ?? [];
     for (const line of stackLines) {
       const match = line.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/);
       if (!match) continue;
-      try {
-        const url = new URL(match[1]);
-        if (url.origin === applicationOrigin) return `${url.origin}${url.pathname}:${match[2]}:${match[3]}`;
-      } catch {
-        continue;
-      }
+      const pathname = sameOriginSourcePath(match[1]);
+      if (pathname) return `${pathname}:${match[2]}:${match[3]}`;
     }
     return null;
   };
+  const runtimeErrors: Array<{ type: 'pageerror' | 'console'; errorType: string; sourcePath: string | null }> = [];
+  const mainFrameNavigations: string[] = [];
+  let workspaceFormSubmitObserved = false;
   page.on('request', (request) => {
-    const pathname = organizationPath(request.url());
+    const pathname = applicationPath(request.url());
     if (pathname) organizationEvents.push({ type: 'request', method: request.method(), pathname });
   });
   page.on('response', (response) => {
     const request = response.request();
-    const pathname = organizationPath(request.url());
+    const pathname = applicationPath(request.url());
     if (pathname) organizationEvents.push({ type: 'response', method: request.method(), pathname, status: response.status() });
   });
   page.on('requestfailed', (request) => {
-    const pathname = organizationPath(request.url());
-    const failureText = request.failure()?.errorText ?? 'Unknown request failure';
+    const pathname = applicationPath(request.url());
+    const failureText = request.failure()?.errorText ?? '';
+    const failureType = failureText.match(/(?:net::)?[A-Z0-9_]+/)?.[0] ?? 'Unknown';
     if (pathname) {
       organizationEvents.push({
         type: 'request-failed',
         method: request.method(),
         pathname,
-        errorType: failureText.split(':', 1)[0].trim(),
-        errorText: sanitizedFailureText(failureText),
+        failureType,
       });
     }
   });
   page.on('pageerror', (error) => {
-    const location = sourceLocation(error);
-    if (location) organizationEvents.push({ name: error.name, sourceLocation: location });
+    runtimeErrors.push({ type: 'pageerror', errorType: error.name, sourcePath: errorSourcePath(error) });
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'info' && message.text() === 'E2E_WORKSPACE_FORM_SUBMIT') {
+      workspaceFormSubmitObserved = true;
+      return;
+    }
+    if (message.type() !== 'error') return;
+    runtimeErrors.push({
+      type: 'console',
+      errorType: message.type(),
+      sourcePath: sameOriginSourcePath(message.location().url),
+    });
+  });
+  page.on('framenavigated', (frame) => {
+    if (frame !== page.mainFrame()) return;
+    const pathname = sameOriginSourcePath(frame.url());
+    if (pathname) mainFrameNavigations.push(pathname);
   });
   const createWorkspaceResponsePromise = page.waitForResponse((response) => {
-    const pathname = organizationPath(response.url());
+    const pathname = applicationPath(response.url());
     return pathname === '/api/auth/organization/create';
-  }).then((response) => ({ response }), () => ({ response: null }));
+  }, { timeout: 15_000 }).then((response) => ({ response }), () => ({ response: null }));
   const setActiveWorkspaceResponsePromise = Promise.allSettled([
-    page.waitForResponse((response) => organizationPath(response.url()) === '/api/auth/organization/set-active'),
+    page.waitForResponse((response) => applicationPath(response.url()) === '/api/auth/organization/set-active'),
   ]);
   const createWorkspaceButton = workspaceForm.getByRole('button', { name: 'Create workspace' });
   await expect(createWorkspaceButton).toBeEnabled();
+  await workspaceForm.evaluate((form) => {
+    // eslint-disable-next-line no-console -- fixed E2E marker is matched exactly and never logged.
+    form.addEventListener('submit', () => console.info('E2E_WORKSPACE_FORM_SUBMIT'), { once: true });
+  });
   await createWorkspaceButton.click();
 
   const createWorkspaceResponseResult = await createWorkspaceResponsePromise;
   if (!createWorkspaceResponseResult.response) {
-    throw new Error(`No workspace creation response was observed. Diagnostics: ${JSON.stringify(organizationEvents)}`);
+    const diagnostics = {
+      apiEvents: organizationEvents,
+      workspaceFormSubmitObserved,
+      runtimeErrors,
+      mainFrameNavigations,
+    };
+    throw new Error(`No workspace creation response was observed. Diagnostics: ${JSON.stringify(diagnostics)}`);
   }
   const createWorkspaceResponse = createWorkspaceResponseResult.response;
   const createdWorkspace = await createWorkspaceResponse.json().catch(() => null);
