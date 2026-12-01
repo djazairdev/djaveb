@@ -16,6 +16,7 @@ const persistencePath = join(runtimePath, 'wrangler-state');
 const keyPath = join(runtimePath, 'localhost-key.pem');
 const certificatePath = join(runtimePath, 'localhost-cert.pem');
 const processes = [];
+const processErrors = new WeakMap();
 let proxy;
 let readinessServer;
 let stopPromise;
@@ -33,7 +34,12 @@ const start = (command, args, cwd, environment = process.env, suppressEmailOutpu
     stdio: suppressEmailOutput ? ['ignore', 'pipe', 'pipe'] : 'inherit',
   });
   processes.push(child);
-  child.once('error', (error) => { process.stderr.write(`${error.message}\n`); process.exitCode = 1; });
+  child.once('error', (error) => {
+    const code = typeof error.code === 'string' && /^[A-Z0-9_]+$/.test(error.code) ? error.code : undefined;
+    const name = /^[A-Za-z][A-Za-z0-9]*Error$/.test(error.name) ? error.name : 'Error';
+    processErrors.set(child, { code, name });
+    process.exitCode = 1;
+  });
   if (suppressEmailOutput) {
     createInterface({ input: child.stdout }).on('line', () => undefined);
     createInterface({ input: child.stderr }).on('line', () => undefined);
@@ -64,12 +70,18 @@ const stop = () => {
   return stopPromise;
 };
 
-const waitFor = async (url, label) => {
+const waitFor = async (url, label, child) => {
   const deadline = Date.now() + 90_000;
   let lastFailure = 'no response';
   while (Date.now() < deadline) {
+    const processError = processErrors.get(child);
+    if (processError) {
+      throw new Error(`${label} failed to spawn (${processError.code ?? processError.name})`);
+    }
+    if (child.exitCode !== null) throw new Error(`${label} exited before readiness (code ${child.exitCode})`);
+    if (child.signalCode !== null) throw new Error(`${label} exited before readiness (signal ${child.signalCode})`);
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
       if (response.ok) return;
       lastFailure = `HTTP ${response.status}`;
     } catch (error) {
@@ -114,7 +126,7 @@ const run = async () => {
     'exec', 'wrangler', 'd1', 'migrations', 'apply', 'djaveb-e2e-only', '--local',
     '--config', 'wrangler.e2e.jsonc', '--persist-to', persistencePath,
   ], apiRoot, apiEnvironment);
-  start('pnpm', [
+  const apiWorker = start('pnpm', [
     'exec', 'wrangler', 'dev', '--config', 'wrangler.e2e.jsonc', '--local', '--ip', '127.0.0.1',
     '--port', '8787', '--persist-to', persistencePath,
   ], apiRoot, apiEnvironment, true);
@@ -124,10 +136,10 @@ const run = async () => {
     CLOUDFLARE_PERSIST_STATE: persistencePath,
     WRANGLER_SEND_METRICS: 'false',
   };
-  start('pnpm', ['exec', 'vite', 'dev', '--host', '127.0.0.1', '--port', '3000', '--strictPort'], dashboardRoot, dashboardEnvironment);
+  const dashboardWorker = start('pnpm', ['exec', 'vite', 'dev', '--host', '127.0.0.1', '--port', '3000', '--strictPort'], dashboardRoot, dashboardEnvironment);
   await Promise.all([
-    waitFor('http://127.0.0.1:8787/health', 'Local API Worker'),
-    waitFor('http://127.0.0.1:3000/login', 'Local dashboard Worker'),
+    waitFor('http://127.0.0.1:8787/health', 'Local API Worker', apiWorker),
+    waitFor('http://127.0.0.1:3000/login', 'Local dashboard Worker', dashboardWorker),
   ]);
   execute('openssl', [
     'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', keyPath, '-out', certificatePath,
