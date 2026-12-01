@@ -15,55 +15,13 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
     Object.defineProperty(window, 'turnstile', { value: localWidget, configurable: true });
   });
   await page.goto('/login');
-  const email = 'founder@example.test';
-  const signInForm = page.locator('form:has([name="email"])');
-  await signInForm.locator('[name="email"]').fill(email);
-  const otpResponsePromise = page.waitForResponse((response) => response.url().includes('/api/auth/email-otp/send-verification-otp'));
-  await signInForm.getByRole('button', { name: 'Send sign-in code' }).click();
-  const otpResponse = await otpResponsePromise;
-  const otpRequestHeaders = await otpResponse.request().allHeaders();
-  const applicationUrl = new URL(page.url());
-  expect(otpResponse.status(), JSON.stringify({
-    matchesApplicationOrigin: otpRequestHeaders.origin === applicationUrl.origin,
-    matchesApplicationHost: otpRequestHeaders.host === applicationUrl.host,
-    isJson: otpRequestHeaders['content-type']?.toLowerCase().includes('application/json') ?? false,
-    hasTurnstileToken: Boolean(otpRequestHeaders['cf-turnstile-response']),
-  })).toBe(200);
-
-  let code;
-  for (let attempt = 0; attempt < 50 && !code; attempt += 1) {
-    const response = await page.request.get('/__e2e/otp');
-    if (response.ok()) code = (await response.json()).code;
-    else await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
-  }
-  if (typeof code !== 'string') {
-    throw new Error('Local Email Worker did not capture the sign-in code.');
-  }
-  expect(/^\d{6}$/.test(code), 'Local Email Worker returned an invalid sign-in code.').toBe(true);
-  const verifyForm = page.locator('form:has([name="code"])');
-  try {
-    await verifyForm.locator('[name="code"]').fill(code);
-  } catch {
-    throw new Error('Could not enter the local sign-in code.');
-  }
-  await verifyForm.getByRole('button', { name: 'Verify code' }).click();
-
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText(email)).toBeVisible();
-  const languageSelect = page.locator('header select');
-  await expect(languageSelect).toBeVisible();
-  await languageSelect.selectOption('fr');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await languageSelect.selectOption('en');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  const workspaceForm = page.locator('form:has([name="name"])');
-  await workspaceForm.locator('[name="name"]').fill('Local E2E Workspace');
   const applicationOrigin = new URL(page.url()).origin;
   const organizationEvents: Array<
     | { type: 'request'; method: string; pathname: string }
     | { type: 'response'; method: string; pathname: string; status: number }
     | { type: 'request-failed'; method: string; pathname: string; failureType: string }
   > = [];
+  const clientScriptEvents: Array<{ pathname: string; status?: number; failureType?: string }> = [];
   const applicationPath = (urlValue: string) => {
     const url = new URL(urlValue);
     return url.origin === applicationOrigin && url.pathname.startsWith('/api/')
@@ -99,19 +57,18 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
     const request = response.request();
     const pathname = applicationPath(request.url());
     if (pathname) organizationEvents.push({ type: 'response', method: request.method(), pathname, status: response.status() });
+    if (request.resourceType() !== 'script') return;
+    const scriptPath = sameOriginSourcePath(request.url());
+    if (scriptPath) clientScriptEvents.push({ pathname: scriptPath, status: response.status() });
   });
   page.on('requestfailed', (request) => {
-    const pathname = applicationPath(request.url());
     const failureText = request.failure()?.errorText ?? '';
     const failureType = failureText.match(/(?:net::)?[A-Z0-9_]+/)?.[0] ?? 'Unknown';
-    if (pathname) {
-      organizationEvents.push({
-        type: 'request-failed',
-        method: request.method(),
-        pathname,
-        failureType,
-      });
-    }
+    const pathname = applicationPath(request.url());
+    if (pathname) organizationEvents.push({ type: 'request-failed', method: request.method(), pathname, failureType });
+    if (request.resourceType() !== 'script') return;
+    const scriptPath = sameOriginSourcePath(request.url());
+    if (scriptPath) clientScriptEvents.push({ pathname: scriptPath, failureType });
   });
   page.on('pageerror', (error) => {
     runtimeErrors.push({ type: 'pageerror', errorType: error.name, sourcePath: errorSourcePath(error) });
@@ -133,6 +90,77 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
     const pathname = sameOriginSourcePath(frame.url());
     if (pathname) mainFrameNavigations.push(pathname);
   });
+  const email = 'founder@example.test';
+  const signInForm = page.locator('form:has([name="email"])');
+  await signInForm.locator('[name="email"]').fill(email);
+  const otpResponsePromise = page.waitForResponse((response) => response.url().includes('/api/auth/email-otp/send-verification-otp'));
+  await signInForm.getByRole('button', { name: 'Send sign-in code' }).click();
+  const otpResponse = await otpResponsePromise;
+  const otpRequestHeaders = await otpResponse.request().allHeaders();
+  const applicationUrl = new URL(page.url());
+  expect(otpResponse.status(), JSON.stringify({
+    matchesApplicationOrigin: otpRequestHeaders.origin === applicationUrl.origin,
+    matchesApplicationHost: otpRequestHeaders.host === applicationUrl.host,
+    isJson: otpRequestHeaders['content-type']?.toLowerCase().includes('application/json') ?? false,
+    hasTurnstileToken: Boolean(otpRequestHeaders['cf-turnstile-response']),
+  })).toBe(200);
+
+  let code;
+  for (let attempt = 0; attempt < 50 && !code; attempt += 1) {
+    const response = await page.request.get('/__e2e/otp');
+    if (response.ok()) code = (await response.json()).code;
+    else await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
+  }
+  if (typeof code !== 'string') {
+    throw new Error('Local Email Worker did not capture the sign-in code.');
+  }
+  expect(/^\d{6}$/.test(code), 'Local Email Worker returned an invalid sign-in code.').toBe(true);
+  const verifyForm = page.locator('form:has([name="code"])');
+  try {
+    await verifyForm.locator('[name="code"]').fill(code);
+  } catch {
+    throw new Error('Could not enter the local sign-in code.');
+  }
+  await verifyForm.getByRole('button', { name: 'Verify code' }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(email)).toBeVisible();
+  await page.waitForLoadState('load');
+  expect(
+    clientScriptEvents.some(({ status }) => status !== undefined && status >= 200 && status < 300),
+    `No successful same-origin client script was observed. Scripts: ${JSON.stringify(clientScriptEvents)}`,
+  ).toBe(true);
+  const languageSelect = page.locator('header select');
+  await expect(languageSelect).toBeVisible();
+  let frenchLocaleHydrated = false;
+  for (let attempt = 0; attempt < 5 && !frenchLocaleHydrated; attempt += 1) {
+    await languageSelect.selectOption('fr');
+    try {
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr', { timeout: 2_500 });
+      frenchLocaleHydrated = true;
+    } catch {
+      await languageSelect.selectOption('en');
+      try {
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 1_000 });
+      } catch {
+        frenchLocaleHydrated = false;
+      }
+    }
+  }
+  if (!frenchLocaleHydrated) {
+    const diagnostics = {
+      attempts: 5,
+      clientScriptEvents,
+      runtimeErrors,
+      mainFrameNavigations,
+      apiEvents: organizationEvents,
+    };
+    throw new Error(`Client locale hydration did not reach French. Diagnostics: ${JSON.stringify(diagnostics)}`);
+  }
+  await languageSelect.selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const workspaceForm = page.locator('form:has([name="name"])');
+  await workspaceForm.locator('[name="name"]').fill('Local E2E Workspace');
   const createWorkspaceResponsePromise = page.waitForResponse((response) => {
     const pathname = applicationPath(response.url());
     return pathname === '/api/auth/organization/create';
