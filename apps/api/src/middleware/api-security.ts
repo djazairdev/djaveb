@@ -6,21 +6,15 @@ import {
 } from '@djaveb/auth/otp-rate-limit';
 import { Hono } from 'hono';
 import { type ApiBindings, type ApiContext, type ApiVariables, jsonError, type SessionProvider } from '../api-types.ts';
+import { isApiRuntimeEnvironmentReady } from '../services/api-readiness.ts';
 import { resolveSession } from '../services/tenant-access.ts';
 import { validateOtpTurnstile } from '../services/turnstile.ts';
 
-const authEnvironmentReady = (environment: ApiBindings): boolean => {
-  try {
-    validatedAppOrigin(environment.APP_ORIGIN);
-    return Boolean(environment.DB && environment.BETTER_AUTH_SECRET && environment.BETTER_AUTH_SECRET.length >= 32);
-  } catch {
-    return false;
-  }
-};
-
 const requestOriginAllowed = (context: ApiContext): boolean => {
+  const origin = context.req.header('origin');
+  if (origin === undefined) return true;
   try {
-    return context.req.header('origin') === validatedAppOrigin(context.env.APP_ORIGIN);
+    return origin === validatedAppOrigin(context.env.APP_ORIGIN);
   } catch {
     return false;
   }
@@ -106,11 +100,15 @@ export const applyApiSecurity = (
   sessionProvider?: SessionProvider,
 ) => {
   app.use('/api/*', async (context, next) => {
-    if (!authEnvironmentReady(context.env)) {
+    const readinessRoute = context.req.path === '/api/health' && context.req.method === 'GET';
+    if (!isApiRuntimeEnvironmentReady(context.env) && !readinessRoute) {
       return jsonError(context, 503, 'AUTH_NOT_CONFIGURED', 'Sign-in is temporarily unavailable.');
     }
 
-    const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(context.req.method);
+    const isDeviceControlHandshake = context.req.path === '/api/v1/devices/control'
+      && context.req.method === 'GET'
+      && context.req.header('upgrade')?.toLowerCase() === 'websocket';
+    const mutation = isDeviceControlHandshake || !['GET', 'HEAD', 'OPTIONS'].includes(context.req.method);
     const isAuthRequest = context.req.path.startsWith('/api/auth/');
     const isApiMutation = context.req.path.startsWith('/api/v1/');
     if (mutation && (isAuthRequest || isApiMutation) && !requestOriginAllowed(context)) {

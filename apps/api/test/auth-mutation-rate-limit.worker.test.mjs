@@ -65,4 +65,21 @@ describe('D1-backed authentication mutation limits', () => {
     const limit = await env.DB.prepare('SELECT max(attempts) AS attempts FROM auth_rate_limit').first();
     expect(limit.attempts).toBe(20);
   });
+
+  it('treats the device WebSocket handshake as a D1-backed IP-limited mutation without Turnstile', async () => {
+    const app = createApiApp();
+    const handshake = () => app.request(`${origin}/api/v1/devices/control`, {
+      headers: {
+        origin,
+        upgrade: 'websocket',
+        authorization: 'Bearer device_invalid',
+        'cf-connecting-ip': '192.0.2.77',
+      },
+    }, env);
+    const responses = await Promise.all(Array.from({ length: 21 }, handshake));
+    expect(responses.filter((response) => response.status === 429)).toHaveLength(1);
+    expect(responses.filter((response) => response.status === 401)).toHaveLength(20);
+    const limit = await env.DB.prepare('SELECT max(attempts) AS attempts FROM auth_rate_limit').first();
+    expect(limit.attempts).toBe(20);
+  });
 });

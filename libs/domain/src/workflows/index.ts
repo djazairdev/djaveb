@@ -33,6 +33,12 @@ export type { PublishedWorkflowSnapshot, WorkflowPublicationResult } from './pub
 export {
   isWorkflowApiRunTransitionAllowed,
   WorkflowApiRunFailureSchema,
+  WorkflowApiRunHistoryResponseSchema,
+  WorkflowApiRunDetailResponseSchema,
+  WorkflowApiRunResponseSchema,
+  WorkflowApiRunStepSchema,
+  WorkflowRunAuthorizationDeniedResponseSchema,
+  WorkflowRunCreateRequestSchema,
   WorkflowApiRunLifecycleStatusSchema,
   WorkflowApiRunSnapshotV1Schema,
   WorkflowCallAttemptStatusSchema,
@@ -41,6 +47,7 @@ export type {
   WorkflowApiRunLifecycleStatus,
   WorkflowApiRunSnapshotV1,
   WorkflowCallAttemptStatus,
+  WorkflowApiRunStep,
 } from './api-run-contract.ts';
 export {
   WorkflowRunCommandSchema,
@@ -57,6 +64,20 @@ export {
   OrderConfirmationWorkflowRegistry,
 } from './order-confirmation-workflow.ts';
 export type { WorkflowRunCommand, WorkflowRunFailureCode, WorkflowRunRecord, WorkflowStepRecord } from './runtime.ts';
+export {
+  isAllowedDurableTransition,
+  WorkflowDurableEventSchema,
+  WorkflowDurableRunSchema,
+  WorkflowDurableStepSchema,
+} from '@djaveb/core/workflow-persistence';
+export type {
+  WorkflowDurableEvent,
+  WorkflowDurableMutationResult,
+  WorkflowDurableRun,
+  WorkflowDurableStep,
+} from '@djaveb/core/workflow-persistence';
+export type { WorkflowPersistencePort } from './persistence-port.ts';
+export { validateWorkflowPersistenceEvent } from './persistence-port.ts';
 export { runWorkflowAsync } from './async-runtime.ts';
 export type { AsyncWorkflowExecutionContext, AsyncWorkflowExecutor, AsyncWorkflowExecutors } from './async-runtime.ts';
 export {
@@ -101,3 +122,39 @@ export {
   WorkflowTemplateCatalogResponseSchema,
 } from './catalog-contract.ts';
 export type { TrialAllowance, WorkflowTemplateCatalogEntry, WorkflowTemplateCatalogResponse } from './catalog-contract.ts';
+export { WorkflowQueueMessageSchema } from './queue-contract.ts';
+export type { WorkflowQueueMessage } from './queue-contract.ts';
+export {
+  CallAuthorizationDecisionSchema,
+  CallAuthorizationDenialSchema,
+  UnavailableQuotaSchema,
+  evaluateCallAuthorizationPolicy,
+  getUnavailableQuota,
+} from './call-authorization-policy.ts';
+export type { CallAuthorizationDecision, UnavailableQuota } from './call-authorization-policy.ts';
+export {
+  AddCallDestinationRequestSchema,
+  CallAttemptListResponseSchema,
+  CallAttemptReconciliationResponseSchema,
+  CallAttemptReconciliationRequestSchema,
+  CallDestinationListResponseSchema,
+  CallDestinationRemovalResponseSchema,
+  CallDestinationResponseSchema,
+  CallDestinationSchema,
+  CallAttemptSchema,
+  CallQuotaPolicySchema,
+  CallQuotaResponseSchema,
+  CallQuotaResetRequestSchema,
+  CallQuotaResetResponseSchema,
+  CallQuotaUsageSchema,
+  DzdMoneySchema,
+} from './call-quota-contract.ts';
+export type {
+  AddCallDestinationRequest,
+  CallAttemptReconciliationRequest,
+  CallAttempt,
+  CallDestination,
+  CallQuotaPolicy,
+  CallQuotaResetRequest,
+  CallQuotaUsage,
+} from './call-quota-contract.ts';
