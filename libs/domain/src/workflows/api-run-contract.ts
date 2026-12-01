@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import { CallAuthorizationDecisionSchema, UnavailableQuotaSchema } from './call-authorization-policy.ts';
+import { OrderConfirmationInputSchema } from './order-confirmation-workflow.ts';
+
+export const WorkflowRunCreateRequestSchema = z.object({
+  workflowId: z.literal('order-confirmation'),
+  workflowVersion: z.literal(1),
+  input: OrderConfirmationInputSchema,
+}).strict();
 
 export const WorkflowApiRunLifecycleStatusSchema = z.enum([
   'created',
@@ -43,9 +51,40 @@ export const WorkflowCallAttemptStatusSchema = z.enum([
   'unknown',
 ]);
 
+export const WorkflowApiRunStepSchema = z.object({
+  nodeId: z.string().min(1).max(128),
+  nodeType: z.string().min(1).max(128),
+  status: z.enum(['succeeded', 'failed', 'uncertain']),
+  selectedPort: z.string().max(128).optional(),
+  failureCode: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/).optional(),
+}).strict();
+
+export const WorkflowApiRunHistoryResponseSchema = z.object({
+  runs: z.array(WorkflowApiRunSnapshotV1Schema),
+}).strict();
+
+export const WorkflowApiRunDetailResponseSchema = z.object({
+  run: WorkflowApiRunSnapshotV1Schema,
+  steps: z.array(WorkflowApiRunStepSchema),
+}).strict();
+
+export const WorkflowApiRunResponseSchema = z.object({
+  run: WorkflowApiRunSnapshotV1Schema,
+}).strict();
+
+export const WorkflowRunAuthorizationDeniedResponseSchema = z.object({
+  error: z.object({
+    code: z.literal('CALL_AUTHORIZATION_DENIED'),
+    message: z.string().min(1),
+  }).strict(),
+  authorization: CallAuthorizationDecisionSchema,
+  quota: UnavailableQuotaSchema,
+}).strict();
+
 export type WorkflowApiRunLifecycleStatus = z.infer<typeof WorkflowApiRunLifecycleStatusSchema>;
 export type WorkflowApiRunSnapshotV1 = z.infer<typeof WorkflowApiRunSnapshotV1Schema>;
 export type WorkflowCallAttemptStatus = z.infer<typeof WorkflowCallAttemptStatusSchema>;
+export type WorkflowApiRunStep = z.infer<typeof WorkflowApiRunStepSchema>;
 
 const lifecycleTransitions: Readonly<Record<WorkflowApiRunLifecycleStatus, readonly WorkflowApiRunLifecycleStatus[]>> = {
   created: ['validated', 'failed', 'cancelled'],

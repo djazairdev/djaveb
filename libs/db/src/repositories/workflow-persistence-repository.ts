@@ -9,6 +9,7 @@ import {
   type WorkflowDurableStep,
 } from '@djaveb/core/workflow-persistence';
 import { WorkflowRunRecordSchema } from '@djaveb/core/workflow-record';
+import { createWorkflowRunWithOutbox } from './workflow-run-create-repository.ts';
 
 type RunRow = { organization_id: string; id: string; version: number; status: string; snapshot_json: string; updated_at: number };
 type EventRow = { request_json: string };
@@ -87,6 +88,9 @@ const eventResult = async (
 };
 
 export const createWorkflowPersistenceRepository = (database: D1Database) => ({
+  createWithOutbox: (input: Omit<WorkflowDurableRun, 'version'>, outbox: { id: string; deduplicationKey: string }) =>
+    createWorkflowRunWithOutbox(database, input, outbox),
+
   create: async (input: Omit<WorkflowDurableRun, 'version'>): Promise<WorkflowDurableRun | null> => {
     const parsed = WorkflowDurableRunSchema.safeParse({ ...input, version: 1 });
     if (!parsed.success || parsed.data.snapshot.status !== 'created'
@@ -105,6 +109,15 @@ export const createWorkflowPersistenceRepository = (database: D1Database) => ({
   get: async (organizationId: string, runId: string): Promise<WorkflowDurableRun | null> => {
     const row = await runRow(database, organizationId, runId);
     return row === null ? null : parseRunRow(row);
+  },
+
+  list: async (organizationId: string, limit: number, offset: number): Promise<WorkflowDurableRun[]> => {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100
+      || !Number.isInteger(offset) || offset < 0 || offset > 10_000) return [];
+    const rows = await database.prepare(`SELECT organization_id, id, version, status, snapshot_json, updated_at
+      FROM workflow_run WHERE organization_id = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`)
+      .bind(organizationId, limit, offset).all<RunRow>();
+    return rows.results.map(parseRunRow);
   },
 
   listSteps: async (organizationId: string, runId: string): Promise<WorkflowDurableStep[]> => {

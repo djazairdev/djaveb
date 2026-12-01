@@ -1,16 +1,27 @@
 import { createLogger } from '@djaveb/observability';
+import type { WorkflowQueueMessage } from '@djaveb/domain/workflows';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { type ApiBindings, type ApiVariables, jsonError, type SessionProvider } from './api-types.ts';
 import { applyApiSecurity } from './middleware/api-security.ts';
 import { createMerchantStatusRoutes } from './routes/merchant-status.ts';
 import { createOrderRoutes } from './routes/orders.ts';
 import { createSessionRoutes } from './routes/session.ts';
+import { createTrialDeviceRoutes } from './routes/trial-devices.ts';
+import { createCallQuotaRoutes } from './routes/call-quota.ts';
 import { createWorkflowTemplateRoutes } from './routes/workflow-templates.ts';
+import { createWorkflowRunRoutes } from './routes/workflow-runs.ts';
+import { processWorkflowQueueMessage, publishPendingWorkflowOutbox } from './services/workflow-queue-service.ts';
+import { checkApiReadiness } from './services/api-readiness.ts';
 
 const logger = createLogger();
 
 export const createApiApp = (sessionProvider?: SessionProvider, siteverifyFetch: typeof fetch = fetch) => {
   const app = new Hono<{ Bindings: ApiBindings; Variables: ApiVariables }>();
+  app.use('/api/*', bodyLimit({
+    maxSize: 65_536,
+    onError: (context) => context.json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } }, 413),
+  }));
   applyApiSecurity(app, siteverifyFetch, sessionProvider);
 
   app.get('/api/v1/turnstile-config', (context) => {
@@ -22,11 +33,16 @@ export const createApiApp = (sessionProvider?: SessionProvider, siteverifyFetch:
 
   app.all('/api/auth/*', (context) => context.get('auth').handler(context.req.raw));
   app.route('/api/v1', createSessionRoutes(sessionProvider));
+  app.route('/api/v1', createTrialDeviceRoutes(sessionProvider));
+  app.route('/api/v1', createCallQuotaRoutes(sessionProvider));
   app.route('/api/v1', createOrderRoutes(sessionProvider));
   app.route('/api/v1', createMerchantStatusRoutes(sessionProvider));
   app.route('/api/v1', createWorkflowTemplateRoutes());
+  app.route('/api/v1', createWorkflowRunRoutes(sessionProvider));
   app.get('/health', (context) => context.json({ status: 'ok' }));
-  app.get('/api/health', (context) => context.json({ status: 'ok' }));
+  app.get('/api/health', async (context) => await checkApiReadiness(context.env)
+    ? context.json({ status: 'ok' })
+    : context.json({ status: 'unavailable' }, 503));
   app.notFound((context) => context.json({ error: { code: 'NOT_FOUND', message: 'Not found.' } }, 404));
   app.onError((error, context) => {
     logger.error('api_request_failed', { name: error.name });
@@ -36,4 +52,32 @@ export const createApiApp = (sessionProvider?: SessionProvider, siteverifyFetch:
   return app;
 };
 
-export default createApiApp();
+const app = createApiApp();
+
+export { DeviceCoordinator } from './durable-objects/device-coordinator.ts';
+
+export const handleQueueBatch = async (batch: MessageBatch<WorkflowQueueMessage>, environment: ApiBindings) => {
+  for (const message of batch.messages) {
+    try {
+      const result = await processWorkflowQueueMessage(environment, batch.queue, message.id, message.body);
+      if (result === 'retry' || result === 'invalid') message.retry();
+      else message.ack();
+    } catch (error) {
+      logger.error('workflow_queue_message_failed', { name: error instanceof Error ? error.name : 'UnknownError' });
+      message.retry();
+    }
+  }
+};
+
+const worker = {
+  fetch: (request, environment, executionContext) => app.fetch(request, environment, executionContext),
+  queue: handleQueueBatch,
+  scheduled: async (_controller, environment) => {
+    const result = await publishPendingWorkflowOutbox(environment);
+    if (result.exhausted > 0 || result.deferred > 0) {
+      logger.warn('workflow_outbox_reconciliation_incomplete', result);
+    }
+  },
+} satisfies ExportedHandler<ApiBindings, WorkflowQueueMessage>;
+
+export default worker;

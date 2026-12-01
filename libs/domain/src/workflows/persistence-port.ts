@@ -10,6 +10,7 @@ import { VoiceCallResultSchema } from './voice-call-contract.ts';
 export interface WorkflowPersistencePort {
   create(run: Omit<WorkflowDurableRun, 'version'>): Promise<WorkflowDurableRun | null>;
   get(organizationId: string, runId: string): Promise<WorkflowDurableRun | null>;
+  list(organizationId: string, limit: number, offset: number): Promise<WorkflowDurableRun[]>;
   listSteps(organizationId: string, runId: string): Promise<WorkflowDurableStep[]>;
   append(event: WorkflowDurableEvent): Promise<WorkflowDurableMutationResult>;
   recoverInterrupted(organizationId: string, updatedAt: number): Promise<number>;

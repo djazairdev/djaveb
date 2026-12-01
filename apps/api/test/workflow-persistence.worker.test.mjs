@@ -43,6 +43,7 @@ const sideEffectStep = (status, idempotencyKey = 'w11-call-once') => ({
 beforeEach(async () => {
   await env.DB.prepare('DROP TRIGGER IF EXISTS w11_abort_event').run();
   await env.DB.prepare('DROP TRIGGER IF EXISTS w11_stale_recovery').run();
+  await env.DB.prepare('DROP TRIGGER IF EXISTS a06_abort_outbox').run();
   await env.DB.prepare('DELETE FROM organization WHERE id = ?').bind(organizationId).run();
   await env.DB.prepare('DELETE FROM user WHERE id = ?').bind(`${organizationId}-user`).run();
   await env.DB.batch([
@@ -56,6 +57,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await env.DB.prepare('DROP TRIGGER IF EXISTS w11_abort_event').run();
   await env.DB.prepare('DROP TRIGGER IF EXISTS w11_stale_recovery').run();
+  await env.DB.prepare('DROP TRIGGER IF EXISTS a06_abort_outbox').run();
   await env.DB.prepare('DELETE FROM organization WHERE id = ?').bind(organizationId).run();
   await env.DB.prepare('DELETE FROM user WHERE id = ?').bind(`${organizationId}-user`).run();
 });

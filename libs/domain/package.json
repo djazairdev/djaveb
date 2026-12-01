@@ -6,6 +6,7 @@
   "exports": {
     "./orders": "./src/orders/schema.ts",
     "./orders/rules": "./src/orders/rules.ts",
+    "./devices": "./src/devices/schemas.ts",
     "./workflows": "./src/workflows/index.ts"
   },
   "dependencies": {

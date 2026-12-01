@@ -11,9 +11,23 @@
     "AUTH_EMAIL_ALLOWED_RECIPIENTS": "*",
     "AUTH_EMAIL_DAILY_LIMIT": "10",
     "TURNSTILE_SITE_KEY": "test-only-site-key",
-    "TURNSTILE_SECRET_KEY": "test-only-secret-key"
+    "TURNSTILE_SECRET_KEY": "test-only-secret-key",
+    "CALL_JOBS_QUEUE_NAME": "djaveb-api-e2e-call-jobs",
+    "CALL_JOBS_DLQ_NAME": "djaveb-api-e2e-call-jobs-dlq"
   },
   "send_email": [{ "name": "EMAIL", "remote": false }],
+  "durable_objects": {
+    "bindings": [{ "name": "DEVICE_COORDINATOR", "class_name": "DeviceCoordinator" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DeviceCoordinator"] }],
+  "queues": {
+    "producers": [{ "binding": "CALL_JOBS", "queue": "djaveb-api-e2e-call-jobs" }],
+    "consumers": [
+      { "queue": "djaveb-api-e2e-call-jobs", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3, "dead_letter_queue": "djaveb-api-e2e-call-jobs-dlq" },
+      { "queue": "djaveb-api-e2e-call-jobs-dlq", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3 }
+    ]
+  },
+  "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

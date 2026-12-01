@@ -1,0 +1,128 @@
+import { createId } from '@djaveb/core';
+import { createTrialDeviceRepository } from '@djaveb/db/repositories';
+import { DeviceSummarySchema, TrialEnrollmentSchema } from '@djaveb/domain/devices';
+import type { DeviceSummary, EnrollDeviceRequest, TrialEnrollment } from '@djaveb/domain/devices';
+
+export const devicePairingTokenLifetimeMs = 10 * 60_000;
+
+const createOpaqueToken = (prefix: 'pair' | 'device'): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const value = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${prefix}_${value}`;
+};
+
+const hashCredential = async (credential: string): Promise<string> => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
+export const enrollOrganizationTrial = async (
+  database: D1Database,
+  organizationId: string,
+  actorUserId: string,
+  now = Date.now(),
+): Promise<TrialEnrollment> => {
+  const stored = await createTrialDeviceRepository(database).enrollTrial({ organizationId, actorUserId, now });
+  return TrialEnrollmentSchema.parse({
+    ...stored,
+    status: 'enrolled',
+    allowance: { status: 'unavailable', reason: 'quota_source_unavailable' },
+  });
+};
+
+export const getOrganizationTrial = (
+  database: D1Database,
+  organizationId: string,
+): Promise<TrialEnrollment | null> => createTrialDeviceRepository(database).getTrial(organizationId)
+  .then((stored) => stored === null ? null : TrialEnrollmentSchema.parse({
+    ...stored,
+    status: 'enrolled',
+    allowance: { status: 'unavailable', reason: 'quota_source_unavailable' },
+  }));
+
+export const issueDevicePairingToken = async (
+  database: D1Database,
+  organizationId: string,
+  actorUserId: string,
+  now = Date.now(),
+): Promise<{ pairingToken: string; expiresAt: number }> => {
+  const pairingToken = createOpaqueToken('pair');
+  const expiresAt = now + devicePairingTokenLifetimeMs;
+  const created = await createTrialDeviceRepository(database).createPairingToken({
+    tokenHash: await hashCredential(pairingToken),
+    organizationId,
+    actorUserId,
+    expiresAt,
+    now,
+  });
+  if (!created) throw new Error('Pairing token was not persisted.');
+  return { pairingToken, expiresAt };
+};
+
+export type EnrollDeviceResult =
+  | { kind: 'enrolled'; device: DeviceSummary; deviceToken: string }
+  | { kind: 'pairing_token_invalid' };
+
+export const enrollDeviceWithPairingToken = async (
+  database: D1Database,
+  organizationId: string,
+  actorUserId: string,
+  input: EnrollDeviceRequest,
+  now = Date.now(),
+): Promise<EnrollDeviceResult> => {
+  const deviceToken = createOpaqueToken('device');
+  const device = await createTrialDeviceRepository(database).enrollDevice({
+    pairingTokenHash: await hashCredential(input.pairingToken),
+    credentialHash: await hashCredential(deviceToken),
+    organizationId,
+    deviceId: createId('device'),
+    displayName: input.displayName,
+    model: input.model ?? null,
+    osBuild: input.osBuild ?? null,
+    appVersion: input.appVersion ?? null,
+    actorUserId,
+    now,
+  });
+  return device === null
+    ? { kind: 'pairing_token_invalid' }
+    : { kind: 'enrolled', device: DeviceSummarySchema.parse(device), deviceToken };
+};
+
+export const listOrganizationDevices = async (database: D1Database, organizationId: string): Promise<DeviceSummary[]> =>
+  (await createTrialDeviceRepository(database).listDevices(organizationId)).map((device) => DeviceSummarySchema.parse(device));
+
+export const getOrganizationDevice = (
+  database: D1Database,
+  organizationId: string,
+  deviceId: string,
+): Promise<DeviceSummary | null> => createTrialDeviceRepository(database).getDevice(organizationId, deviceId)
+  .then((device) => device === null ? null : DeviceSummarySchema.parse(device));
+
+export const rotateOrganizationDeviceCredential = async (
+  database: D1Database,
+  organizationId: string,
+  deviceId: string,
+  actorUserId: string,
+  now = Date.now(),
+): Promise<{ deviceToken: string; credentialHash: string } | null> => {
+  const deviceToken = createOpaqueToken('device');
+  const credentialHash = await hashCredential(deviceToken);
+  const rotated = await createTrialDeviceRepository(database).rotateDeviceCredential(
+    organizationId, deviceId, credentialHash, actorUserId, now,
+  );
+  return rotated ? { deviceToken, credentialHash } : null;
+};
+
+export const revokeOrganizationDevice = (
+  database: D1Database,
+  organizationId: string,
+  deviceId: string,
+  actorUserId: string,
+  now = Date.now(),
+) => createTrialDeviceRepository(database).revokeDevice(organizationId, deviceId, actorUserId, now);
+
+export const authenticateDeviceCredential = async (database: D1Database, credential: string) => {
+  const credentialHash = await hashCredential(credential);
+  const device = await createTrialDeviceRepository(database).findActiveDeviceByCredentialHash(credentialHash);
+  return device === null ? null : { ...device, credentialHash };
+};

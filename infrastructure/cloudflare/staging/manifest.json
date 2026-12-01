@@ -131,7 +131,7 @@
       "binding": "CALL_JOBS_DLQ",
       "kind": "queue_dead_letter",
       "name": "djaveb-call-jobs-staging-dlq",
-      "workerService": "djaveb-call-jobs-staging",
+      "workerService": "djaveb-api-staging",
       "resourceId": null,
       "status": "planned"
     }

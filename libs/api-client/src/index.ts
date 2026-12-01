@@ -1,7 +1,37 @@
 import { z } from 'zod';
 import { CreateOrderSchema, OrderSchema, type CreateOrder, type Order } from '@djaveb/domain/orders';
-import { parseMoneyInput } from '@djaveb/core';
-import { OrderConfirmationInputSchema, WorkflowTemplateCatalogResponseSchema, type WorkflowTemplateCatalogResponse } from '@djaveb/domain/workflows';
+import {
+  DeviceCredentialResponseSchema,
+  DeviceEnrollmentResponseSchema,
+  DeviceListResponseSchema,
+  DevicePairingTokenResponseSchema,
+  DeviceResponseSchema,
+  EnrollDeviceRequestSchema,
+  TrialEnrollmentResponseSchema,
+  type DeviceSummary,
+  type TrialEnrollment,
+} from '@djaveb/domain/devices';
+import { IdentifierSchema, parseMoneyInput } from '@djaveb/core';
+import {
+  OrderConfirmationInputSchema,
+  WorkflowApiRunDetailResponseSchema,
+  WorkflowApiRunHistoryResponseSchema,
+  WorkflowApiRunResponseSchema,
+  WorkflowRunAuthorizationDeniedResponseSchema,
+  WorkflowRunCreateRequestSchema,
+  CallAttemptListResponseSchema,
+  CallAttemptReconciliationRequestSchema,
+  CallAttemptReconciliationResponseSchema,
+  CallDestinationListResponseSchema,
+  CallDestinationRemovalResponseSchema,
+  CallDestinationResponseSchema,
+  CallQuotaResetRequestSchema,
+  CallQuotaResetResponseSchema,
+  CallQuotaResponseSchema,
+  AddCallDestinationRequestSchema,
+  WorkflowTemplateCatalogResponseSchema,
+  type WorkflowTemplateCatalogResponse,
+} from '@djaveb/domain/workflows';
 
 const sessionSchema = z.object({
   user: z.object({ id: z.string(), name: z.string(), email: z.string().email() }),
@@ -27,7 +57,11 @@ const healthResponseSchema = z.object({ status: z.literal('ok') }).strict();
 export type DashboardSession = z.infer<typeof sessionSchema>;
 export type OrderList = z.infer<typeof orderListSchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+export type { DeviceSummary, TrialEnrollment };
 export type { WorkflowTemplateCatalogResponse };
+export type WorkflowRunCreateResult =
+  | { kind: 'created'; response: z.infer<typeof WorkflowApiRunResponseSchema> }
+  | { kind: 'denied'; response: z.infer<typeof WorkflowRunAuthorizationDeniedResponseSchema> };
 export { OrderConfirmationInputSchema };
 export { parseMoneyInput };
 export type OrderConfirmationInput = z.infer<typeof OrderConfirmationInputSchema>;
@@ -36,12 +70,14 @@ export type { CreateOrder, Order };
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly payload: unknown;
 
-  constructor(message: string, status: number, code: string) {
+  constructor(message: string, status: number, code: string, payload: unknown = null) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
+    this.payload = payload;
   }
 }
 
@@ -95,6 +131,7 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
           typeof details.message === 'string' ? details.message : 'The request could not be completed.',
           response.status,
           typeof details.code === 'string' ? details.code : 'REQUEST_FAILED',
+          payload,
         );
       }
       return schema.parse(payload);
@@ -109,11 +146,91 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
     getSession: () => request('/api/v1/session', sessionSchema),
     listOrders: () => request('/api/v1/orders', orderListSchema),
     getWorkflowTemplateCatalog: (signal?: AbortSignal) => request('/api/v1/workflow-templates', WorkflowTemplateCatalogResponseSchema, { signal }),
+    createWorkflowRun: async (input: z.input<typeof OrderConfirmationInputSchema>): Promise<WorkflowRunCreateResult> => {
+      const body = WorkflowRunCreateRequestSchema.parse({ workflowId: 'order-confirmation', workflowVersion: 1, input });
+      try {
+        return {
+          kind: 'created',
+          response: await request('/api/v1/workflow-runs', WorkflowApiRunResponseSchema, {
+            method: 'POST', body: JSON.stringify(body),
+          }),
+        };
+      } catch (error) {
+        if (error instanceof ApiClientError && error.status === 409 && error.code === 'CALL_AUTHORIZATION_DENIED') {
+          return { kind: 'denied', response: WorkflowRunAuthorizationDeniedResponseSchema.parse(error.payload) };
+        }
+        throw error;
+      }
+    },
+    listWorkflowRuns: (limit = 50, offset = 0) => request(
+      `/api/v1/workflow-runs?limit=${encodeURIComponent(String(limit))}&offset=${encodeURIComponent(String(offset))}`,
+      WorkflowApiRunHistoryResponseSchema,
+    ),
+    getWorkflowRun: (runId: string) => {
+      const parsedRunId = IdentifierSchema.parse(runId);
+      return request(`/api/v1/workflow-runs/${encodeURIComponent(parsedRunId)}`, WorkflowApiRunDetailResponseSchema);
+    },
+    cancelWorkflowRun: (runId: string, expectedVersion: number, idempotencyKey: string) => {
+      const parsedRunId = IdentifierSchema.parse(runId);
+      const parsedIdempotencyKey = IdentifierSchema.parse(idempotencyKey);
+      const version = z.number().int().positive().safe().parse(expectedVersion);
+      return request(`/api/v1/workflow-runs/${encodeURIComponent(parsedRunId)}/cancel`, WorkflowApiRunResponseSchema, {
+        method: 'POST',
+        headers: { 'idempotency-key': parsedIdempotencyKey, 'if-match': String(version) },
+        body: JSON.stringify({}),
+      });
+    },
     createOrder: (input: CreateOrder) => request('/api/v1/orders', orderResponseSchema, {
       method: 'POST',
       body: JSON.stringify(CreateOrderSchema.parse(input)),
     }),
-    listDevices: () => request('/api/v1/devices', z.object({ devices: z.array(z.never()), state: z.literal('not_enrolled') }).strict()),
+    listDevices: () => request('/api/v1/devices', DeviceListResponseSchema),
+    getDevice: (deviceId: string) => request(`/api/v1/devices/${encodeURIComponent(deviceId)}`, DeviceResponseSchema),
+    getTrialEnrollment: () => request('/api/v1/trial', TrialEnrollmentResponseSchema),
+    getCallQuota: () => request('/api/v1/call-quota', CallQuotaResponseSchema),
+    listCallDestinations: () => request('/api/v1/call-quota/destinations', CallDestinationListResponseSchema),
+    addCallDestination: (input: z.input<typeof AddCallDestinationRequestSchema>) => request(
+      '/api/v1/call-quota/destinations',
+      CallDestinationResponseSchema,
+      { method: 'POST', body: JSON.stringify(AddCallDestinationRequestSchema.parse(input)) },
+    ),
+    removeCallDestination: (destinationId: string) => {
+      const parsedDestinationId = IdentifierSchema.parse(destinationId);
+      return request(`/api/v1/call-quota/destinations/${encodeURIComponent(parsedDestinationId)}`,
+        CallDestinationRemovalResponseSchema, { method: 'DELETE' });
+    },
+    listCallAttempts: () => request('/api/v1/call-quota/attempts', CallAttemptListResponseSchema),
+    reconcileCallAttempt: (input: z.input<typeof CallAttemptReconciliationRequestSchema>) => request(
+      '/api/v1/call-quota/attempts/reconcile',
+      CallAttemptReconciliationResponseSchema,
+      { method: 'POST', body: JSON.stringify(CallAttemptReconciliationRequestSchema.parse(input)) },
+    ),
+    resetCallQuota: () => request('/api/v1/call-quota/reset', CallQuotaResetResponseSchema, {
+      method: 'POST', body: JSON.stringify(CallQuotaResetRequestSchema.parse({})),
+    }),
+    enrollTrial: () => request('/api/v1/trial/enroll', TrialEnrollmentResponseSchema, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+    createDevicePairingToken: () => request('/api/v1/devices/pairing-tokens', DevicePairingTokenResponseSchema, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+    enrollDevice: (input: z.input<typeof EnrollDeviceRequestSchema>) => request(
+      '/api/v1/devices/enroll',
+      DeviceEnrollmentResponseSchema,
+      { method: 'POST', body: JSON.stringify(EnrollDeviceRequestSchema.parse(input)) },
+    ),
+    rotateDeviceCredential: (deviceId: string) => request(
+      `/api/v1/devices/${encodeURIComponent(deviceId)}/rotate-credential`,
+      DeviceCredentialResponseSchema,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+    revokeDevice: (deviceId: string) => request(
+      `/api/v1/devices/${encodeURIComponent(deviceId)}/revoke`,
+      DeviceResponseSchema,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
     listOutcomes: () => request('/api/v1/outcomes', z.object({ outcomes: z.array(z.never()), state: z.literal('no_calls_yet') }).strict()),
     listReviews: () => request('/api/v1/reviews', z.object({ reviews: z.array(z.never()), state: z.literal('no_calls_yet') }).strict()),
     getTurnstileConfig: () => request('/api/v1/turnstile-config', turnstileConfigSchema),
