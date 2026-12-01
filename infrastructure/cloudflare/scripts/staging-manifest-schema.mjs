@@ -145,5 +145,6 @@ export const REQUIRED_APP_ROOTS = [
   'dashboard',
   'device-gateway',
   'mobile',
+  'public',
   'voice-agent',
 ];
