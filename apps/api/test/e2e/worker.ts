@@ -1,5 +1,7 @@
 import { createApiApp } from '../../src/index.ts';
 
+export { DeviceCoordinator } from '../../src/index.ts';
+
 const expectedToken = 'local-e2e-turnstile-token';
 const expectedSecret = 'test-only-secret-key';
 const siteverifyEndpoint = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
