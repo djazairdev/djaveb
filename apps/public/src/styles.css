@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root {
+  --djaveb-ink: #19231f;
+  --djaveb-paper: #f5f7f5;
+  --djaveb-accent: #176b49;
+  --djaveb-phone-panel: #081c3a;
+}
+
+body {
+  color: var(--djaveb-ink);
+  background: var(--djaveb-paper);
+}

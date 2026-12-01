@@ -41,6 +41,12 @@
       "@djaveb/domain/workflows": [
         "./libs/domain/src/workflows/index.ts"
       ],
+      "@djaveb/domain/demo-call": [
+        "./libs/domain/src/demo-call/schemas.ts"
+      ],
+      "@djaveb/domain/devices": [
+        "./libs/domain/src/devices/schemas.ts"
+      ],
       "@djaveb/experiment-fixtures/audio": [
         "./experiments/fixtures/src/audio.mjs"
       ],

@@ -1,3 +1,4 @@
+import { landingCatalog } from './landing-catalog.ts';
 import { setupCatalog } from './setup-catalog.ts';
 import { welcomeCatalog } from './welcome-catalog.ts';
 import { workflowCatalog } from './workflow-catalog.ts';
@@ -58,6 +59,7 @@ export const localeCatalog = {
     orderSavedNotice: 'تم حفظ الطلب التجريبي. لم تُستخدم بيانات العملاء أو الطلبات الفعلية.',
     syntheticNotice: 'كل الطلبات أدناه بيانات تجريبية مصطنعة. لا تُدخل بيانات العملاء أو بيانات الإنتاج.',
     ...setupCatalog.ar,
+    ...landingCatalog.ar,
     ...welcomeCatalog.ar,
     ...workflowCatalog.ar,
   },
@@ -116,6 +118,7 @@ export const localeCatalog = {
     orderSavedNotice: 'Commande fictive enregistrée. Aucune donnée client ou réelle n’a été utilisée.',
     syntheticNotice: 'Toutes les commandes ci-dessous sont fictives. N’entrez aucune donnée client ou de production.',
     ...setupCatalog.fr,
+    ...landingCatalog.fr,
     ...welcomeCatalog.fr,
     ...workflowCatalog.fr,
   },
@@ -174,6 +177,7 @@ export const localeCatalog = {
     orderSavedNotice: 'Synthetic order saved. No customer or live order data was used.',
     syntheticNotice: 'All orders below are fabricated test data. Do not enter customer or production information.',
     ...setupCatalog.en,
+    ...landingCatalog.en,
     ...welcomeCatalog.en,
     ...workflowCatalog.en,
   },

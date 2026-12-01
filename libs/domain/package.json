@@ -7,10 +7,12 @@
     "./orders": "./src/orders/schema.ts",
     "./orders/rules": "./src/orders/rules.ts",
     "./devices": "./src/devices/schemas.ts",
-    "./workflows": "./src/workflows/index.ts"
+    "./workflows": "./src/workflows/index.ts",
+    "./demo-call": "./src/demo-call/schemas.ts"
   },
   "dependencies": {
     "@djaveb/core": "workspace:*",
+    "@djaveb/i18n": "workspace:*",
     "zod": "4.6.7"
   }
 }

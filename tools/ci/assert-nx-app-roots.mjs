@@ -9,11 +9,12 @@ export const EXPECTED_APP_PROJECTS = Object.freeze([
   'dashboard',
   'device-gateway',
   'mobile',
+  'public',
   'voice-agent',
 ]);
 
 const BACKEND_PACKAGE_PROJECTS = Object.freeze(['device-gateway', 'call-jobs', 'voice-agent']);
-const BUILDABLE_PROJECTS = Object.freeze(['api', 'call-jobs', 'dashboard', 'device-gateway', 'mobile', 'voice-agent']);
+const BUILDABLE_PROJECTS = Object.freeze(['api', 'call-jobs', 'dashboard', 'device-gateway', 'mobile', 'public', 'voice-agent']);
 
 export function projectNamesFromNxOutput(document) {
   if (Array.isArray(document)) {
@@ -120,7 +121,7 @@ async function main() {
 
   const projectDocument = JSON.parse(await readProjectList());
   assertNxIncludesExpectedProjects(projectNamesFromNxOutput(projectDocument));
-  process.stdout.write('Nx discovered all six application roots with build, typecheck, and test targets; backend package and mobile boundaries are intact.\n');
+  process.stdout.write('Nx discovered all seven application roots with build, typecheck, and test targets; backend package and mobile boundaries are intact.\n');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -12,6 +12,7 @@ import {
   type TrialEnrollment,
 } from '@djaveb/domain/devices';
 import { IdentifierSchema, parseMoneyInput } from '@djaveb/core';
+import { DemoCallRequestSchema } from '@djaveb/domain/demo-call';
 import {
   OrderConfirmationInputSchema,
   WorkflowApiRunDetailResponseSchema,
@@ -63,8 +64,10 @@ export type WorkflowRunCreateResult =
   | { kind: 'created'; response: z.infer<typeof WorkflowApiRunResponseSchema> }
   | { kind: 'denied'; response: z.infer<typeof WorkflowRunAuthorizationDeniedResponseSchema> };
 export { OrderConfirmationInputSchema };
+export { DemoCallRequestSchema };
 export { parseMoneyInput };
 export type OrderConfirmationInput = z.infer<typeof OrderConfirmationInputSchema>;
+export type DemoCallRequest = z.infer<typeof DemoCallRequestSchema>;
 export type { CreateOrder, Order };
 
 export class ApiClientError extends Error {

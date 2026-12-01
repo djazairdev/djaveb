@@ -13,6 +13,7 @@ const ignoredFiles = [
   '**/.expo/**',
   'apps/mobile/android/**',
   'apps/dashboard/src/routeTree.gen.ts',
+  'apps/public/src/routeTree.gen.ts',
   'pnpm-lock.yaml',
 ];
 
