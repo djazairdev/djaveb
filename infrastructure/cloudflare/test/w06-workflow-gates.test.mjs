@@ -63,6 +63,6 @@ test('W06 staging runbook records the protected environment and API-only boundar
   assert.match(readme, /shares the protected `staging` environment/);
   assert.match(readme, /required reviewer/);
   assert.match(readme, /eight total/);
-  assert.match(readme, /does not implement or claim a run API/);
+  assert.match(readme, /workflow creation still denies before any call authorization or dispatch/);
   assert.match(readme, /GitHub settings were verified in Firefox/);
 });
