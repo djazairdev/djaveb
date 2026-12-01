@@ -50,6 +50,12 @@ test('local Better Auth email sign-in opens the dashboard and creates a D1 order
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(email)).toBeVisible();
+  const languageSelect = page.locator('header select');
+  await expect(languageSelect).toBeVisible();
+  await languageSelect.selectOption('fr');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await languageSelect.selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   const workspaceForm = page.locator('form:has([name="name"])');
   await workspaceForm.locator('[name="name"]').fill('Local E2E Workspace');
   const applicationOrigin = new URL(page.url()).origin;
