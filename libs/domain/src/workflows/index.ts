@@ -57,6 +57,20 @@ export {
   OrderConfirmationWorkflowRegistry,
 } from './order-confirmation-workflow.ts';
 export type { WorkflowRunCommand, WorkflowRunFailureCode, WorkflowRunRecord, WorkflowStepRecord } from './runtime.ts';
+export {
+  isAllowedDurableTransition,
+  WorkflowDurableEventSchema,
+  WorkflowDurableRunSchema,
+  WorkflowDurableStepSchema,
+} from '@djaveb/core/workflow-persistence';
+export type {
+  WorkflowDurableEvent,
+  WorkflowDurableMutationResult,
+  WorkflowDurableRun,
+  WorkflowDurableStep,
+} from '@djaveb/core/workflow-persistence';
+export type { WorkflowPersistencePort } from './persistence-port.ts';
+export { validateWorkflowPersistenceEvent } from './persistence-port.ts';
 export { runWorkflowAsync } from './async-runtime.ts';
 export type { AsyncWorkflowExecutionContext, AsyncWorkflowExecutor, AsyncWorkflowExecutors } from './async-runtime.ts';
 export {

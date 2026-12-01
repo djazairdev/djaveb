@@ -17,6 +17,12 @@
       "@djaveb/core": [
         "./libs/core/src/validation.ts"
       ],
+      "@djaveb/core/workflow-record": [
+        "./libs/core/src/workflow-record.ts"
+      ],
+      "@djaveb/core/workflow-persistence": [
+        "./libs/core/src/workflow-persistence.ts"
+      ],
       "@djaveb/core/ids": [
         "./libs/core/src/ids.ts"
       ],

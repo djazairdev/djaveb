@@ -10,6 +10,8 @@ export {
   findWorkflowSyntheticOrder,
   mutateWorkflowSyntheticOrderState,
 } from './synthetic-order-workflow-repository.ts';
+export { createWorkflowPersistenceRepository } from './workflow-persistence-repository.ts';
+export type { WorkflowPersistenceRepository } from './workflow-persistence-repository.ts';
 export type {
   MutateWorkflowSyntheticOrderStateInput,
   WorkflowSyntheticOrderMutationResult,

@@ -129,6 +129,64 @@ export const syntheticOrderWorkflowMutation = sqliteTable('synthetic_order_workf
   index('synthetic_order_workflow_mutation_record_idx').on(table.organizationId, table.recordId, table.createdAt),
 ]);
 
+export const workflowRun = sqliteTable('workflow_run', {
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  id: text('id').notNull(),
+  version: integer('version').notNull().default(1),
+  status: text('status').notNull(),
+  snapshotJson: text('snapshot_json').notNull(),
+  lastEventId: text('last_event_id').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.organizationId, table.id], name: 'workflow_run_pk' }),
+  check('workflow_run_version_check', sql`${table.version} >= 1`),
+  check('workflow_run_status_check', sql`${table.status} IN ('created', 'validated', 'running', 'waiting', 'succeeded', 'failed', 'cancelled', 'uncertain')`),
+  check('workflow_run_snapshot_check', sql`json_valid(${table.snapshotJson}) AND length(${table.snapshotJson}) <= 65536`),
+]);
+
+export const workflowRunStep = sqliteTable('workflow_run_step', {
+  organizationId: text('organization_id').notNull(),
+  runId: text('run_id').notNull(),
+  nodeId: text('node_id').notNull(),
+  nodeType: text('node_type').notNull(),
+  status: text('status').notNull(),
+  sideEffecting: integer('side_effecting', { mode: 'boolean' }).notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.organizationId, table.runId, table.nodeId], name: 'workflow_run_step_pk' }),
+  foreignKey({
+    columns: [table.organizationId, table.runId],
+    foreignColumns: [workflowRun.organizationId, workflowRun.id],
+    name: 'workflow_run_step_run_fk',
+  }).onDelete('cascade'),
+  check('workflow_run_step_node_check', sql`length(${table.nodeId}) BETWEEN 1 AND 128 AND length(${table.nodeType}) BETWEEN 1 AND 128`),
+  check('workflow_run_step_status_check', sql`${table.status} IN ('started', 'succeeded', 'failed', 'uncertain')`),
+  check('workflow_run_step_idempotency_check', sql`length(${table.idempotencyKey}) BETWEEN 1 AND 128`),
+  check('workflow_run_step_payload_check', sql`json_valid(${table.payloadJson}) AND length(${table.payloadJson}) <= 16384`),
+  index('workflow_run_step_status_idx').on(table.organizationId, table.runId, table.status),
+  uniqueIndex('workflow_run_step_idempotency_unique').on(table.organizationId, table.runId, table.idempotencyKey),
+]);
+
+export const workflowRunEvent = sqliteTable('workflow_run_event', {
+  organizationId: text('organization_id').notNull(),
+  runId: text('run_id').notNull(),
+  eventId: text('event_id').notNull(),
+  requestJson: text('request_json').notNull(),
+  resultingVersion: integer('resulting_version').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.organizationId, table.runId, table.eventId], name: 'workflow_run_event_pk' }),
+  foreignKey({
+    columns: [table.organizationId, table.runId],
+    foreignColumns: [workflowRun.organizationId, workflowRun.id],
+    name: 'workflow_run_event_run_fk',
+  }).onDelete('cascade'),
+  check('workflow_run_event_id_check', sql`length(${table.eventId}) BETWEEN 1 AND 128`),
+  check('workflow_run_event_request_check', sql`json_valid(${table.requestJson}) AND length(${table.requestJson}) <= 98304`),
+]);
+
 export const authRateLimit = sqliteTable('auth_rate_limit', {
   keyHash: text('key_hash').primaryKey(),
   windowStartedAt: integer('window_started_at').notNull(),
