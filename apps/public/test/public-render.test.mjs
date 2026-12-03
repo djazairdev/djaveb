@@ -101,6 +101,22 @@ const landingKeys = [
   'landingVerifyReasonSpendLimitReached',
   'landingVerifyReasonCallQuotaExhausted',
   'landingVerifyReasonCallPolicyDenied',
+  'landingVerifyCallLiveTitle',
+  'landingVerifyCallStateQueued',
+  'landingVerifyCallStateDialing',
+  'landingVerifyCallStateRinging',
+  'landingVerifyCallStateConnected',
+  'landingVerifyCallStateCompleted',
+  'landingVerifyCallStateFailed',
+  'landingVerifyCallElapsed',
+  'landingVerifyCallFinalDuration',
+  'landingVerifyCallCancel',
+  'landingVerifyCallCancelPending',
+  'landingVerifyCallLoading',
+  'landingVerifyCallStale',
+  'landingVerifyCallStatusUnavailableTitle',
+  'landingVerifyCallStatusUnavailableBody',
+  'landingVerifyCallFailedRecovery',
 ];
 
 test('landing catalog exposes the same keys in Arabic, French, and English', () => {

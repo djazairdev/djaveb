@@ -2,8 +2,10 @@ import { translate, type Locale } from '@djaveb/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { stepForVerification } from '../api.ts';
+import { useCallStatusPoll } from '../call-status.ts';
 import type { ActiveVerification, PendingVerificationInvalidation, VerificationDraft, VerificationIntent, VerificationIntentKind, VerificationStepId } from '../types.ts';
 import { CallHandoffStep } from './CallHandoffStep';
+import { CallStatusStep } from './CallStatusStep';
 import { ConfirmCallStep } from './ConfirmCallStep';
 import { OtpCodeStep } from './OtpCodeStep';
 
@@ -46,8 +48,11 @@ export const VerificationModal = ({
     ? verification.snapshot
     : null;
   const callHandoff = verifiedSnapshot === null ? null : verifiedSnapshot.callHandoff;
+  const queuedCallId = callHandoff !== null && callHandoff.status === 'call_queued' ? callHandoff.callId : null;
   const unavailableHandoff = callHandoff !== null && callHandoff.status === 'call_unavailable' ? callHandoff : null;
+  const callRead = useCallStatusPoll(null, verification);
   const activeStep: VerificationStepId = stepForVerification(verification === null ? null : verification.snapshot);
+  const [, setCompletedCallId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -98,6 +103,19 @@ export const VerificationModal = ({
     };
   }, [mounted, onClose]);
 
+  const liveCallStep = verifiedSnapshot !== null && queuedCallId !== null && verification !== null ? (
+    <CallStatusStep
+      locale={locale}
+      snapshot={verifiedSnapshot}
+      snapshotReceivedAtMs={verification.receivedAtMs}
+      read={callRead}
+      onCompleted={() => {
+        setCompletedCallId(queuedCallId);
+      }}
+      onRestart={onRestartVerification}
+      onClose={onClose}
+    />
+  ) : null;
   const activeIndex = steps.findIndex((step) => step.id === activeStep);
   const progressLabel = translate(locale, 'landingVerifyProgressLabel', {
     current: String(activeIndex + 1),
@@ -203,6 +221,7 @@ export const VerificationModal = ({
                 onRestartVerification={onRestartVerification}
               />
             ) : null}
+            {activeStep === 'call' ? liveCallStep : null}
             {activeStep === 'call' && unavailableHandoff !== null ? (
               <CallHandoffStep locale={locale} handoff={unavailableHandoff} onDone={onClose} />
             ) : null}

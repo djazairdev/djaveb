@@ -5,6 +5,7 @@ import type {
   DemoVerificationSnapshot,
 } from '@djaveb/api-client';
 import type { Locale } from '@djaveb/i18n';
+import type { PulseOrbState } from './components/PulseOrb.tsx';
 
 export type VerificationCallType = DemoVerificationCreateRequest['callType'];
 
@@ -113,4 +114,42 @@ export type VerifiedDemoSnapshot = Extract<DemoVerificationSnapshot, { status: '
 
 export type UnavailableCallHandoff = Extract<VerifiedDemoSnapshot['callHandoff'], { status: 'call_unavailable' }>;
 
+export type CallStatusState = 'queued' | 'dialing' | 'ringing' | 'connected' | 'completed' | 'failed';
 
+export interface CallStatusReport {
+  state: CallStatusState;
+  serverNowMs: number;
+  connectedAtMs: number | null;
+  endedAtMs: number | null;
+  cancelOffered: boolean;
+}
+
+
+export type CallStatusPhase = 'loading' | 'live' | 'stale' | 'unavailable';
+
+export interface CallStatusPollState {
+  phase: CallStatusPhase;
+  report: CallStatusReport | null;
+  receivedAtMs: number | null;
+  consecutiveFailures: number;
+}
+
+export type CallStatusEvent =
+  | { type: 'unavailable' }
+  | { type: 'reset' }
+  | { type: 'fetching' }
+  | { type: 'report'; report: CallStatusReport; receivedAtMs: number }
+  | { type: 'transient-error' };
+
+export interface CallStatusView {
+  phase: CallStatusPhase;
+  callState: CallStatusState;
+  orbState: PulseOrbState;
+  elapsedSeconds: number | null;
+  finalDurationSeconds: number | null;
+  canCancel: boolean;
+  cancelPending: boolean;
+  isTerminal: boolean;
+  completedSuccessfully: boolean;
+  grantExpired: boolean;
+}
