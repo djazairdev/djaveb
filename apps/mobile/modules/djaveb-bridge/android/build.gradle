@@ -59,3 +59,14 @@ tasks.register('verifyShizukuUserServiceIdentityContract', JavaExec) {
   )
   mainClass.set('dev.djaveb.bridge.ShizukuUserServiceIdentityContractTest')
 }
+
+tasks.register('verifyShizukuSmsDiagnosticContract', JavaExec) {
+  dependsOn('compileDebugUnitTestKotlin')
+  classpath = files(
+    "$buildDir/tmp/kotlin-classes/debugUnitTest",
+    "$buildDir/tmp/kotlin-classes/debug",
+    android.bootClasspath,
+    kotlin.Unit.class.protectionDomain.codeSource.location,
+  )
+  mainClass.set('dev.djaveb.bridge.ShizukuSmsDiagnosticContractTest')
+}
