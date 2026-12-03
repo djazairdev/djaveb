@@ -50,6 +50,12 @@ test('S02 readiness copy is localized and respects Arabic RTL and French/English
   assert.match(translate('en', 's02PhoneRationale'), /ICCID/);
 });
 
+test('S02 identifies the Android calling-service API feature without claiming cellular calls are unavailable', () => {
+  assert.match(translate('en', 's02TelephonyCallingFeature'), /Android.*calling-service API feature/);
+  assert.match(translate('fr', 's02TelephonyCallingFeature'), /API Android.*appels/);
+  assert.match(translate('ar', 's02TelephonyCallingFeature'), /Android.*المكالمات الهاتفية/);
+});
+
 test('S01 welcome disclosures and locale recovery are translated in all supported languages', () => {
   for (const locale of ['ar', 'fr', 'en']) {
     assert.notEqual(translate(locale, 's01Title'), 's01Title');

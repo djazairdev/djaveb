@@ -88,6 +88,29 @@ export const enrollDeviceWithPairingToken = async (
     : { kind: 'enrolled', device: DeviceSummarySchema.parse(device), deviceToken };
 };
 
+export const enrollDeviceFromPairingToken = async (
+  database: D1Database,
+  input: EnrollDeviceRequest,
+  now = Date.now(),
+): Promise<EnrollDeviceResult> => {
+  const deviceToken = createOpaqueToken('device');
+  const enrolled = await createTrialDeviceRepository(database).enrollDeviceFromPairingToken({
+    pairingTokenHash: await hashCredential(input.pairingToken),
+    credentialHash: await hashCredential(deviceToken),
+    deviceId: createId('device'),
+    displayName: input.displayName,
+    model: input.model ?? null,
+    osBuild: input.osBuild ?? null,
+    appVersion: input.appVersion ?? null,
+    now,
+  });
+  return enrolled === null ? { kind: 'pairing_token_invalid' } : {
+    kind: 'enrolled',
+    device: DeviceSummarySchema.parse(enrolled.device),
+    deviceToken,
+  };
+};
+
 export const listOrganizationDevices = async (database: D1Database, organizationId: string): Promise<DeviceSummary[]> =>
   (await createTrialDeviceRepository(database).listDevices(organizationId)).map((device) => DeviceSummarySchema.parse(device));
 

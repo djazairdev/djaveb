@@ -12,6 +12,8 @@ import {
   type TrialEnrollment,
 } from '@djaveb/domain/devices';
 import { IdentifierSchema, parseMoneyInput } from '@djaveb/core';
+import { DemoCallRequestSchema } from '@djaveb/domain/demo-call';
+import { createDemoVerificationApi } from './demo-verification.ts';
 import {
   OrderConfirmationInputSchema,
   WorkflowApiRunDetailResponseSchema,
@@ -63,8 +65,11 @@ export type WorkflowRunCreateResult =
   | { kind: 'created'; response: z.infer<typeof WorkflowApiRunResponseSchema> }
   | { kind: 'denied'; response: z.infer<typeof WorkflowRunAuthorizationDeniedResponseSchema> };
 export { OrderConfirmationInputSchema };
+export { DemoCallRequestSchema };
+export * from '@djaveb/domain/demo-verification';
 export { parseMoneyInput };
 export type OrderConfirmationInput = z.infer<typeof OrderConfirmationInputSchema>;
+export type DemoCallRequest = z.infer<typeof DemoCallRequestSchema>;
 export type { CreateOrder, Order };
 
 export class ApiClientError extends Error {
@@ -208,6 +213,7 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
     resetCallQuota: () => request('/api/v1/call-quota/reset', CallQuotaResetResponseSchema, {
       method: 'POST', body: JSON.stringify(CallQuotaResetRequestSchema.parse({})),
     }),
+    ...createDemoVerificationApi(request),
     enrollTrial: () => request('/api/v1/trial/enroll', TrialEnrollmentResponseSchema, {
       method: 'POST',
       body: JSON.stringify({}),

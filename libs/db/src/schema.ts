@@ -355,6 +355,7 @@ export const callAttemptReservation = sqliteTable('call_attempt_reservation', {
   runId: text('run_id').notNull(),
   idempotencyKey: text('idempotency_key').notNull().unique(),
   destinationHash: text('destination_hash').notNull(),
+  requestFingerprint: text('request_fingerprint').notNull(),
   status: text('status').notNull(),
   reservedMinor: integer('reserved_minor').notNull(),
   actualMinor: integer('actual_minor'),
@@ -413,6 +414,156 @@ export const callQuotaAudit = sqliteTable('call_quota_audit', {
   check('call_quota_audit_target_check', sql`length(${table.targetId}) BETWEEN 1 AND 128`),
   check('call_quota_audit_metadata_check', sql`json_valid(${table.metadataJson}) AND length(${table.metadataJson}) <= 2048`),
   index('call_quota_audit_organization_created_idx').on(table.organizationId, table.createdAt, table.id),
+]);
+
+export const demoSmsDestinationAllowlist = sqliteTable('demo_sms_destination_allowlist', {
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  destinationHash: text('destination_hash').notNull(),
+  destinationLastDigits: text('destination_last_digits').notNull(),
+  status: text('status').notNull(),
+  createdBy: text('created_by').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  createdAt: integer('created_at').notNull(),
+  revokedAt: integer('revoked_at'),
+}, (table) => [
+  primaryKey({ columns: [table.organizationId, table.destinationHash] }),
+  check('demo_sms_destination_hash_check', sql`length(${table.destinationHash}) = 64`),
+  check('demo_sms_destination_digits_check', sql`length(${table.destinationLastDigits}) BETWEEN 2 AND 4`),
+  check('demo_sms_destination_status_check', sql`${table.status} IN ('approved', 'revoked')`),
+  check('demo_sms_destination_revoked_check', sql`(${table.status} = 'approved' AND ${table.revokedAt} IS NULL) OR (${table.status} = 'revoked' AND ${table.revokedAt} IS NOT NULL)`),
+  index('demo_sms_destination_allowlist_status_idx').on(table.organizationId, table.status, table.createdAt),
+]);
+
+export const demoSmsDestinationAudit = sqliteTable('demo_sms_destination_audit', {
+  id: text('id').primaryKey(),
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  actorUserId: text('actor_user_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  destinationHash: text('destination_hash').notNull(),
+  action: text('action').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, (table) => [
+  check('demo_sms_destination_audit_id_check', sql`length(${table.id}) BETWEEN 1 AND 128`),
+  check('demo_sms_destination_audit_hash_check', sql`length(${table.destinationHash}) = 64`),
+  check('demo_sms_destination_audit_action_check', sql`${table.action} IN ('destination.approved', 'destination.revoked')`),
+  index('demo_sms_destination_audit_created_idx').on(table.organizationId, table.createdAt, table.id),
+]);
+
+export const demoSmsOutbox = sqliteTable('demo_sms_outbox', {
+  id: text('id').primaryKey(),
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  deviceId: text('device_id').notNull(),
+  destinationHash: text('destination_hash').notNull(),
+  encryptedPayload: text('encrypted_payload'),
+  idempotencyKey: text('idempotency_key').notNull().unique(),
+  status: text('status').notNull().default('pending'),
+  reservedMinor: integer('reserved_minor').notNull(),
+  createdAt: integer('created_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  lastEnqueuedAt: integer('last_enqueued_at'),
+  claimedAt: integer('claimed_at'),
+  completedAt: integer('completed_at'),
+  resultCode: text('result_code'),
+}, (table) => [
+  check('demo_sms_outbox_status_check', sql`${table.status} IN ('pending', 'claimed', 'sent', 'failed', 'ambiguous', 'expired')`),
+  check('demo_sms_outbox_reservation_check', sql`${table.reservedMinor} = 500`),
+  check('demo_sms_outbox_expiry_check', sql`${table.expiresAt} > ${table.createdAt}`),
+  check('demo_sms_outbox_ciphertext_check', sql`length(${table.encryptedPayload}) BETWEEN 1 AND 4096`),
+  index('demo_sms_outbox_device_pending_idx').on(table.organizationId, table.deviceId, table.status, table.expiresAt, table.createdAt),
+  uniqueIndex('demo_sms_outbox_one_active_per_device_idx').on(table.organizationId, table.deviceId)
+    .where(sql`${table.status} IN ('pending', 'claimed', 'ambiguous')`),
+  foreignKey({ columns: [table.organizationId, table.deviceId], foreignColumns: [device.organizationId, device.id] })
+    .onDelete('restrict'),
+]);
+
+export const demoSmsDeliveryAudit = sqliteTable('demo_sms_delivery_audit', {
+  id: text('id').primaryKey(),
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  actorUserId: text('actor_user_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  jobId: text('job_id').notNull().references(() => demoSmsOutbox.id, { onDelete: 'restrict' }),
+  outcome: text('outcome').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, (table) => [
+  check('demo_sms_delivery_audit_id_check', sql`length(${table.id}) BETWEEN 1 AND 128`),
+  check('demo_sms_delivery_audit_outcome_check', sql`${table.outcome} IN ('sent', 'failed')`),
+  index('demo_sms_delivery_audit_created_idx').on(table.organizationId, table.createdAt, table.id),
+  uniqueIndex('demo_sms_delivery_audit_job_idx').on(table.jobId),
+]);
+
+export const demoVerification = sqliteTable('demo_verification', {
+  id: text('id').primaryKey(),
+  organizationId: text('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  deviceId: text('device_id').notNull(),
+  destinationHash: text('destination_hash').notNull(),
+  destinationCiphertext: text('destination_ciphertext'),
+  requestFingerprint: text('request_fingerprint').notNull(),
+  grantHash: text('grant_hash').notNull().unique(),
+  callType: text('call_type').notNull(),
+  callLanguage: text('call_language').notNull(),
+  consent: integer('consent').notNull(),
+  consentVersion: text('consent_version').notNull(),
+  consentAt: integer('consent_at').notNull(),
+  status: text('status').notNull(),
+  challengeVersion: integer('challenge_version').notNull(),
+  latestSmsJobId: text('latest_sms_job_id').notNull().references(() => demoSmsOutbox.id, { onDelete: 'restrict' }),
+  codeVerifierHash: text('code_verifier_hash').notNull(),
+  codeExpiresAt: integer('code_expires_at').notNull(),
+  resendAvailableAt: integer('resend_available_at').notNull(),
+  attemptsRemaining: integer('attempts_remaining').notNull(),
+  grantExpiresAt: integer('grant_expires_at').notNull(),
+  invalidatedAt: integer('invalidated_at'),
+  verifiedAt: integer('verified_at'),
+  callHandoffStatus: text('call_handoff_status'),
+  callHandoffReasonCode: text('call_handoff_reason_code'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [
+  check('demo_verification_destination_hash_check', sql`length(${table.destinationHash}) = 64`),
+  check('demo_verification_destination_ciphertext_check', sql`${table.destinationCiphertext} IS NULL OR length(${table.destinationCiphertext}) BETWEEN 1 AND 1024`),
+  check('demo_verification_fingerprint_check', sql`length(${table.requestFingerprint}) = 64`),
+  check('demo_verification_grant_hash_check', sql`length(${table.grantHash}) = 64`),
+  check('demo_verification_code_hash_check', sql`length(${table.codeVerifierHash}) = 64`),
+  check('demo_verification_call_type_check', sql`${table.callType} = 'order-confirmation'`),
+  check('demo_verification_language_check', sql`${table.callLanguage} IN ('darija', 'arabic', 'french')`),
+  check('demo_verification_consent_check', sql`${table.consent} = 1`),
+  check('demo_verification_consent_version_check', sql`${table.consentVersion} = 'demo-call-consent-v1'`),
+  check('demo_verification_status_check', sql`${table.status} IN ('pending_delivery', 'awaiting_code', 'verified', 'expired', 'exhausted', 'invalidated')`),
+  check('demo_verification_version_check', sql`${table.challengeVersion} >= 1`),
+  check('demo_verification_attempts_check', sql`${table.attemptsRemaining} BETWEEN 0 AND 5`),
+  check('demo_verification_expiry_check', sql`${table.grantExpiresAt} > ${table.createdAt} AND ${table.codeExpiresAt} > ${table.createdAt}`),
+  check('demo_verification_invalidation_check', sql`(${table.status} = 'invalidated' AND ${table.invalidatedAt} IS NOT NULL) OR (${table.status} <> 'invalidated' AND ${table.invalidatedAt} IS NULL)`),
+  check('demo_verification_confirmation_check', sql`(${table.status} = 'verified' AND ${table.verifiedAt} IS NOT NULL AND ${table.callHandoffStatus} = 'call_unavailable' AND ${table.callHandoffReasonCode} = 'CALL_DISPATCH_DISABLED') OR (${table.status} <> 'verified' AND ${table.verifiedAt} IS NULL AND ${table.callHandoffStatus} IS NULL AND ${table.callHandoffReasonCode} IS NULL)`),
+  uniqueIndex('demo_verification_one_active_destination_idx').on(table.destinationHash)
+    .where(sql`${table.status} IN ('pending_delivery', 'awaiting_code')`),
+  index('demo_verification_sms_job_idx').on(table.latestSmsJobId, table.challengeVersion),
+  foreignKey({ columns: [table.organizationId, table.deviceId], foreignColumns: [device.organizationId, device.id] })
+    .onDelete('restrict'),
+]);
+
+export const demoVerificationOperation = sqliteTable('demo_verification_operation', {
+  idempotencyHash: text('idempotency_hash').primaryKey(),
+  verificationId: text('verification_id').notNull().references(() => demoVerification.id, { onDelete: 'cascade' }),
+  action: text('action').notNull(),
+  requestFingerprint: text('request_fingerprint').notNull(),
+  createdAt: integer('created_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+}, (table) => [
+  check('demo_verification_operation_hash_check', sql`length(${table.idempotencyHash}) = 64`),
+  check('demo_verification_operation_action_check', sql`${table.action} IN ('create', 'resend', 'confirm', 'invalidate')`),
+  check('demo_verification_operation_fingerprint_check', sql`length(${table.requestFingerprint}) = 64`),
+  check('demo_verification_operation_expiry_check', sql`${table.expiresAt} > ${table.createdAt}`),
+  index('demo_verification_operation_expiry_idx').on(table.expiresAt),
+]);
+
+export const demoVerificationPhoneLimit = sqliteTable('demo_verification_phone_limit', {
+  destinationHash: text('destination_hash').primaryKey(),
+  shortWindowStartedAt: integer('short_window_started_at').notNull(),
+  shortWindowCount: integer('short_window_count').notNull(),
+  dayWindowStartedAt: integer('day_window_started_at').notNull(),
+  dayWindowCount: integer('day_window_count').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [
+  check('demo_verification_phone_limit_hash_check', sql`length(${table.destinationHash}) = 64`),
+  check('demo_verification_phone_limit_short_check', sql`${table.shortWindowCount} BETWEEN 1 AND 3`),
+  check('demo_verification_phone_limit_day_check', sql`${table.dayWindowCount} BETWEEN 1 AND 10`),
 ]);
 
 export const authSchema = { user, session, account, verification, organization, member, invitation };

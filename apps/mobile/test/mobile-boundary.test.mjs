@@ -68,7 +68,13 @@ test('mobile starts on welcome and continues to native readiness with only scope
   assert.match(pluginSource, /rikka\.shizuku\.ShizukuProvider/);
   assert.match(pluginSource, /android\.permission\.INTERACT_ACROSS_USERS_FULL/);
   assert.deepEqual(moduleConfig.platforms, ['android']);
-  assert.deepEqual(appConfig.android.permissions, []);
+  assert.deepEqual(appConfig.android.permissions, [
+    'android.permission.READ_PHONE_STATE',
+    'android.permission.SEND_SMS',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
+  ]);
   assert.deepEqual(appConfig.android.blockedPermissions, [
     'android.permission.READ_EXTERNAL_STORAGE',
     'android.permission.WRITE_EXTERNAL_STORAGE',
@@ -80,6 +86,9 @@ test('mobile starts on welcome and continues to native readiness with only scope
   assert.ok(appConfig.plugins.includes('expo-dev-client'));
   assert.ok(appConfig.plugins.includes('./plugins/withSetupReadiness.cjs'));
   assert.ok(allowlist.permissions.includes("uses-permission: name='android.permission.READ_PHONE_STATE'"));
+  for (const permission of ['SEND_SMS', 'POST_NOTIFICATIONS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_REMOTE_MESSAGING']) {
+    assert.ok(allowlist.permissions.includes("uses-permission: name='android.permission." + permission + "'"));
+  }
   assert.doesNotMatch(app, /fetch\s*\(|WebSocket|Shizuku|READ_PHONE_STATE|CALL_PHONE|AudioRecord/);
   assert.doesNotMatch(moduleSource + setupReadiness, /ACTION_CALL|CALL_PHONE|AudioRecord|AudioTrack|MediaRecorder|TelephonyManager/);
 });

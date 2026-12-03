@@ -2,6 +2,7 @@ import { consumeTurnstileToken } from '@djaveb/db/repositories';
 
 export interface TurnstileEnvironment {
   APP_ORIGIN?: string;
+  DEMO_VERIFICATION_ORIGIN?: string;
   TURNSTILE_SECRET_KEY?: string;
   DB: D1Database;
 }
@@ -16,7 +17,6 @@ interface SiteverifyResponse {
 }
 
 const verifyEndpoint = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const expectedAction = 'email_sign_in';
 const maxTokenAgeMs = 300_000;
 const allowedClockSkewMs = 30_000;
 
@@ -25,14 +25,16 @@ export const validateOtpTurnstile = async (
   token: string,
   now = Date.now(),
   send = fetch,
+  expectedAction = 'email_sign_in',
+  expectedOrigin = environment.APP_ORIGIN,
 ): Promise<TurnstileResult> => {
-  if (!environment.TURNSTILE_SECRET_KEY || !environment.APP_ORIGIN) return 'unavailable';
+  if (!environment.TURNSTILE_SECRET_KEY || !expectedOrigin) return 'unavailable';
   if (!token || token.length > 2048) return 'invalid';
 
   let expectedHostname: string;
   try {
-    const origin = new URL(environment.APP_ORIGIN);
-    if (origin.protocol !== 'https:' || origin.origin !== environment.APP_ORIGIN) return 'unavailable';
+    const origin = new URL(expectedOrigin);
+    if (origin.protocol !== 'https:' || origin.origin !== expectedOrigin) return 'unavailable';
     expectedHostname = origin.hostname.toLowerCase();
   } catch {
     return 'unavailable';

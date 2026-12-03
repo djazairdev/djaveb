@@ -13,6 +13,7 @@ import { ShizukuReadinessRows } from './ShizukuReadinessRows';
 import { ShizukuIdentityProbeRow } from './ShizukuIdentityProbeRow';
 import { SimReadinessRow } from './SimReadinessRow';
 import { TelephonyReadinessRow } from './TelephonyReadinessRow';
+import { ManagedGatewayPanel } from './ManagedGatewayPanel';
 import { useDeviceReadiness } from '../hooks';
 import type { SetupColors } from '../types';
 
@@ -97,6 +98,7 @@ export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed, onCo
             unavailableStatus={setup.text(nativeStatusKey)}
             unavailableTone={nativeTone}
           />
+          <ManagedGatewayPanel locale={setup.locale} direction={setup.direction} colors={colors} />
           <AudioEvidenceRows setup={setup} colors={colors} />
           <ApiReachabilityRow setup={setup} colors={colors} />
         </View>

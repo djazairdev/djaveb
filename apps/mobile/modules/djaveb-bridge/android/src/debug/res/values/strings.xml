@@ -1,0 +1,40 @@
+<resources>
+  <string name="debug_sms_diagnostic_title">OPPO SMS diagnostic</string>
+  <string name="debug_sms_diagnostic_recipient">Test recipient number</string>
+  <string name="debug_sms_diagnostic_send">Send one test SMS</string>
+  <string name="debug_sms_diagnostic_status_checking">Checking Shizuku and Djezzy SIM slot 1…</string>
+  <string name="debug_sms_diagnostic_status_ready">Ready. Telecom: %1$s; telephony: %2$s. The send button triggers one generic test SMS.</string>
+  <string name="debug_sms_diagnostic_status_not_ready">Not ready: %1$s. Telecom: %2$s; telephony: %3$s.</string>
+  <string name="debug_sms_diagnostic_status_invalid">Enter a valid Algerian mobile number.</string>
+  <string name="debug_sms_diagnostic_status_sending">Sending once. Do not retry if the result is unclear.</string>
+  <string name="debug_sms_diagnostic_status_sent">Android reported SMS sent. Confirm receipt on the recipient phone.</string>
+  <string name="debug_sms_diagnostic_status_failed">Android reported the SMS failed. This one-shot test will not retry.</string>
+  <string name="debug_sms_diagnostic_status_ambiguous">Result is ambiguous. Do not retry this one-shot test.</string>
+  <string name="debug_sms_diagnostic_status_used">The one-shot SMS test has already been attempted: %1$s</string>
+  <string name="debug_sms_diagnostic_details">Diagnostics: feature=%1$s; default SMS lookup=%2$s; active list=%3$s; visible records=%4$s; selection=%5$s; selected subId=%6$s; Telecom=%7$s; telephony=%8$s</string>
+  <string name="debug_sms_diagnostic_unknown">unknown</string>
+  <string name="debug_sms_comparison_title">Read-only platform comparison</string>
+  <string name="debug_sms_comparison_app">This app process</string>
+  <string name="debug_sms_comparison_shizuku">Shizuku shell process</string>
+  <string name="debug_sms_comparison_checking">Collecting read-only diagnostics…</string>
+  <string name="debug_sms_comparison_unavailable">Probe unavailable</string>
+  <string name="debug_sms_comparison_identity">UID %1$s | READ_PHONE_STATE %2$s | SEND_SMS %3$s | features subscription %4$s, messaging %5$s</string>
+  <string name="debug_sms_comparison_app_readiness">App handoff %1$s | explicit subId %2$s</string>
+  <string name="debug_sms_diagnostic_status_failed_result_code">Android reported SMS failure (result code %1$d). This one-shot test will not retry.</string>
+  <string name="debug_sms_diagnostic_status_preparing">Rechecking app and Shizuku readiness…</string>
+  <string name="debug_sms_comparison_active_list">Active list %1$s | count %2$s | slot 0 Djezzy %3$s</string>
+  <string name="debug_sms_comparison_default_sms">Default SMS %1$s | subId %2$s</string>
+  <string name="debug_sms_comparison_calls">Telecom %1$s (%2$s) | telephony %3$s (%4$s)</string>
+  <string name="debug_sms_comparison_slot_zero">Slot 0 IDs %1$s | count %2$s | Djezzy verification %3$s | verified subId %4$s</string>
+  <string name="debug_sms_comparison_record">Record: subId=%1$s, slot=%2$s, port=%3$s, Djezzy=%4$s</string>
+  <string name="debug_sms_comparison_service_read">SMS service read %1$s</string>
+  <string name="debug_app_sms_title">Android SMS test</string>
+  <string name="debug_app_sms_grant_permissions">Grant Phone and SMS permissions</string>
+  <string name="debug_app_sms_permissions_required">Phone and SMS permissions are required.</string>
+  <string name="debug_app_sms_sim_unverified">Could not verify an idle phone and Djezzy in SIM slot 1.</string>
+  <string name="debug_app_sms_manager_unavailable">Android SMS is unavailable for the verified SIM.</string>
+  <string name="debug_app_sms_ready">Ready to send one test SMS with Djezzy in SIM slot 1.</string>
+  <string name="debug_app_sms_preparing">Rechecking Djezzy and Android SMS permission…</string>
+  <string name="debug_app_sms_preflight_changed">Device readiness changed before sending. Reopen the diagnostic to check again.</string>
+  <string name="debug_app_sms_test_message">Djaveb Android SMS test. Please confirm you received this message.</string>
+</resources>

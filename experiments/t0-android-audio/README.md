@@ -6,7 +6,7 @@
 
 **Scope:** D-05 tasks 1–5 documentation deliverables. This records current public Android API documentation, D-02 evidence, and a proposed physical control; it is not a device result.
 
-**Current experiment status:** D-05 tasks 1–5 documentation is recorded below. The physical stock-app negative control is **`NOT_RUN`**: current G0 approval covers only bounded offline synthetic D-04 work, and the device route and activity-specific physical-test scope have not been approved. D-06 positive route tests are **`BLOCKED`**; no supported media-access route has been selected or authorized.
+**Current experiment status:** D-05 tasks 1–5 documentation is recorded below. The physical stock-app negative control is **`NOT_RUN`**: current G0 approval covers only bounded offline synthetic D-04 work, and the device route and activity-specific physical-test scope have not been approved. D-06 positive route tests are **`BLOCKED`**; Shizuku is the selected product direction, but no call/media route has been technically verified or activity-approved.
 
 ### Capability matrix
 
@@ -97,17 +97,17 @@ For each future run, report each row as `OBSERVED`, `NOT_OBSERVED`, `INCONCLUSIV
 | Public API boundary | **DOCUMENTED** | Official Android API references and AOSP source listed above, linked to D-02 E-001–E-007. This does not substitute for device behavior. |
 | Reference-project code and declared permissions | **DOCUMENTED** | Pinned v0.4.2 source review above, D-02 E-008–E-011. No APK build/install/runtime test was run. License/distribution issues remain unresolved. |
 | Reference-project device observations | **UPSTREAM-REPORTED** | D-02 E-012–E-013 and their primary upstream report links above. Not independently reproduced and not compatibility evidence for this product. |
-| Stock-app physical negative control | **NOT_RUN** | No G0 approval, device, test line, participant consent, or activity-specific authorization is recorded. No call or device test was attempted. |
+| Stock-app physical negative control | **NOT_RUN** | G0 approval is limited to synthetic D-04 work. A handset and no-call preflight are available, but no D-05 physical negative-control scope, test line, participant consent, or activity-specific authorization is recorded. No call or media test was attempted. |
 
 **Prerequisites to change physical status from `NOT_RUN`:** (a) Product owner records G0 sign-off and approves exact objective, method, attendee/test-call, call-count/duration and spend caps; (b) D-03 authorization matrix records a named device/SKU/build, carrier/SIM/VoLTE and test endpoint/line, responsible participants and their consent, route owner, written carrier/operator permission where applicable, and Legal/Privacy review of the proposed interception/recording/data handling; (c) confirm approved app/API/permission boundary and distribution method, excluding hidden/privileged APIs from the stock negative control; (d) approve restricted evidence location, retention/deletion, redaction, and exact logs/audio allowed; (e) D-04 supplies synthetic signals, expected outcomes, measurement/log format, and cleanup criteria. If any prerequisite is missing, keep the run `NOT_RUN`; do not infer a failure or permission denial from documentation alone.
 
 ## D-05 task 5 — D-06 handoff and blocker
 
-**No authorized route is currently selected. D-06 positive RX/TX/full-duplex/device-lifecycle tests are BLOCKED pending D-03 scope decisions and written approvals.** D-02 public API findings and the reference project's upstream reports do not establish a lawful or supportable route for this product.
+**Shizuku is the only selected product route, but no call/media route is technically verified or activity-approved. D-06 positive RX/TX/full-duplex/device-lifecycle tests remain BLOCKED pending D-03 scope decisions and written approvals.** D-02 public API findings and the reference project's upstream reports do not establish a lawful or supportable route for this product.
 
 The founder's recorded D-03 choice is pre-incorporation, offline, non-interactive synthetic validation demos. The later G0 record approves only bounded offline synthetic D-04 work; it does not authorize physical devices, cellular calls, or D-06 media-access testing. See the [D-03 authorization packet](../../docs/compliance/d03-test-authorization.md), which records no D-06 physical-test approval.
 
-**Open decision for D-03/Product:** Is any specific cellular or alternate media route intended for T0? If yes, D-03 must identify the exact route and its written authority before D-06 planning can become executable. The approval/evidence packet must identify:
+**D-03 route record still required:** The founder selected Shizuku-only with no fallback as product direction; this is not evidence of feasibility or authorization. D-03 must identify the exact Shizuku route, its written authority, and activity scope before D-06 planning can become executable. The approval/evidence packet must identify:
 
 - The route owner and source of authority (device/OEM/system-integrator, carrier/operator, test-line owner, or other named party), plus written permission for the described media access and call scenario.
 - Exact device model/SKU, chipset, OS/build/security patch, SIM/carrier/VoLTE status, app distribution method, API/permission surface, and any external equipment; distinguish a normal public-SDK app from any separately approved privileged/system integration.
@@ -115,4 +115,92 @@ The founder's recorded D-03 choice is pre-incorporation, offline, non-interactiv
 - Legal/operator/privacy assessment for interception, transmission, recording, caller identity, participant notice, retention, storage, access, and deletion; do not treat consent alone as carrier or distribution authorization.
 - D-04 known-signal corpus, acoustic-isolation criterion, per-direction success metrics, failure/cleanup behavior, evidence format/location, and exact approval reference, approver, date, conditions, and expiry.
 
-Only after those decisions and D-04 controls are approved may D-06 test positive digital RX and TX independently, then simultaneous full duplex and lifecycle/recovery on the approved device/route. A pass on one configuration cannot be generalized to other devices or routes. If no formal route is approved, D-06 remains blocked and the team should evaluate only an independently authorized fallback through its own D-03/D-07 scope.
+Only after those decisions and D-04 controls are approved may D-06 test positive digital RX and TX independently, then simultaneous full duplex and lifecycle/recovery on the approved device/route. A pass on one configuration cannot be generalized to other devices or routes. If the selected Shizuku route is not approved or proves infeasible, D-06 remains blocked/no-go; the founder's Shizuku-only decision permits no D-07 or other fallback route.
+
+# D-06 Task 2 signal protocol
+
+**Status: DESIGN ONLY — BLOCKED FOR EXECUTION**
+
+## Separate conversational acceptance target
+
+The founder-approved private/staging POC scope and seven experiments are specified in the [D-06 implementation plan](../../docs/benchmark/d06-implementation-plan.md); that plan is the source of truth. Approval covers planning only, not public-demo architecture or D-03 activity authorization. The first conversation, when separately authorized and implemented, is a visitor-initiated staging flow: the visitor enters their own number and template, then explicitly clicks **Call me**; before enqueue or dispatch, the destination must exactly match an active entry in the current founder-editable allowlist and controlled, consent-approved test-participant roster. The visitor's number entry and **Call me** action do not prove ownership or consent; reject unmatched or unapproved numbers without enqueueing or calling. The one OPPO gateway calls that visitor on one selected SIM; the visitor speaks with the staging AI and hears its replies. The initial test assumes turn-taking; barge-in is deferred. Acceptance requires observed call end and confirmed gateway media/service cleanup; unknown stop/cleanup is `BLOCKED` or `FAILED`, the gateway is quarantined, and no retry occurs. Apply the one-attempt/manual-reset, one-active-call, local 120-second total-call limit from dialing start, 07:00–18:00 Africa/Algiers, and 1,000 DZD policies; their enforceability remains unverified. Queue expiry (120 seconds from enqueue) and ringing timeout (30 seconds from dialing) are distinct clocks. The private staging request path requires its existing access control, server-side validation, and rate limiting; the exact auth route remains TBD. No anonymous/public API exposure is approved. Staging run creation is currently denied; provider/model/region, call/media transport, and executors are unselected or absent. No call, provider request, or audio test is authorized or being performed by this protocol. Do not retain audio/transcripts without separate approval.
+
+POC 01 is a call-control-only test and may precede POC 02/03; it must not start an AI session or invoke media APIs. Before POC 04/05 conversational calls, POC 02 digital RX and POC 03 digital TX must independently pass on the same device/build/SIM. Keep the visitor request and live-status path behind existing staging access controls; no anonymous/public API exposure is approved and the exact access-controlled route is still TBD. The Device Coordinator lease is currently capped at 60 seconds, so its fencing lease must be renewed during a longer call; a lost lease blocks a new dial and requires local termination/quarantine handling in-call.
+
+The visitor's ordinary phone is enough as the human endpoint for this UX acceptance. The digital endpoint/source/sink defined below is needed only for the independent raw PCM RX/TX POC checks and acoustic-leakage exclusion. A successful conversation does not itself prove digital PCM capture/injection or satisfy the broader G1/release gates. Two-SIM coverage, 100 calls, a seven-day soak, broad lifecycle testing, and simultaneous full-duplex proof remain later `NOT_RUN` gates; simultaneous full-duplex proof is mandatory for G1 regardless of the turn-taking/barge-in choice. The 30-call POC target is separate and remains subject to D-03, quota/reset, and 1,000 DZD spend reconciliation.
+
+This document specifies how a future, separately approved D-06 run could distinguish digital cellular RX, TX, and simultaneous duplex using the existing D-04 synthetic PCM fixtures. It is not a call authorization, a route selection beyond the already selected Shizuku-only direction, or evidence that the route works. No call-control or audio capture/injection APIs were invoked while preparing this protocol.
+
+The one-time, separately authorized no-call handset preflight is recorded in [W06 readiness](../../docs/compliance/w06-real-call-readiness.md). It confirms service identity, cleanup, and reported platform capabilities only; it is distinct from the unapproved D-05 physical negative control and does not approve the procedures below or prove call control, RX, TX, or duplex.
+
+## Directions and test endpoints
+
+- **RX / downlink:** a separately approved remote test endpoint injects a known digital signal into the call bearer; the handset's selected Shizuku route captures call PCM directly from the digital RX path.
+- **TX / uplink:** the handset injects a known digital PCM signal into the call bearer; the remote test endpoint captures PCM directly from its digital receive path.
+- **Duplex:** both directions run at once with distinct signals. The handset RX capture must match the remote signal and the remote TX capture must match the handset signal in the correct direction.
+
+The visitor's ordinary phone can serve as the human endpoint for the conversational UX test, but it is not a digital measurement instrument. The OPPO CPH2203 and its two SIMs do not provide a separate digital source/sink. No visitor destination, carrier path, or test account has been selected or approved. Raw PCM measurement requires a separately approved endpoint that provides digital stimulus and capture on the call path without speaker/microphone/acoustic relay. If only speaker or microphone paths are available, raw-media measurement remains blocked; acoustic playback or pickup cannot establish digital cellular media access.
+
+## Locked D-04 fixtures
+
+Use only these files from the existing provisional corpus; verify their manifest and SHA-256 values before a future approved run. Do not alter, regenerate, or add fixtures for this protocol.
+
+| Fixture ID | Locked hash | Protocol use |
+|---|---|---|
+| `pcm-signal-440hz-1s` | `dbf9f2cab6ae21a6c3dfee86066d74c59a788a3ddf62ee791836ac558c8b1824` | Continuous 440 Hz positive signal for isolated RX/TX and the downlink leg of duplex. |
+| `pcm-timing-markers-2s` | `2a07c5a8058298b9c3dfb2673d25d97213ebc3973af229d8350cbcb62802ab61` | Three 200 ms, 1 kHz bursts at 0.15–0.35 s, 0.75–0.95 s, and 1.35–1.55 s; TX timing/direction signature and duplex uplink leg. |
+| `pcm-silence-1s` | `643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc` | Digital-path negative control; no template detection expected. |
+| `pcm-seeded-noise-1s` | `e7ed436d093343660cf7a956db45fa6937c17796ef71b998e8ae6960e2ce4670` | Deterministic negative control and detector false-positive check. |
+
+All four assets are WAV, 16 kHz, mono, signed 16-bit little-endian PCM generated locally. Keep the corpus at `0.3.0-provisional`; its spoken clips remain blocked and are not needed for this signal protocol. Holdout fixtures are out of scope.
+
+## Prerequisites and fail-closed gates
+
+Do not start a call or capture media until all applicable D-03 fields have written, activity-specific approval for the exact handset, SIM/line/carrier profile, route, remote endpoint and destination, consenting participants, signal procedure, call limits, data handling, and expiry. The present authorization record does not contain those approvals.
+
+The actual remote endpoint and digital source/sink, Shizuku call/media path, capture/injection implementation, detector build, acceptance thresholds, and restricted evidence location/retention are not frozen. Tariff and maximum per-attempt cost evidence is missing, and the 120-second and 1,000 DZD hard stops have not been proven enforceable. The founder-selected one-attempt-per-organization/manual-reset, one-active-call, zero-retry, 120-second, and 1,000 DZD policies do not themselves authorize a test. Until each gate is resolved and approved, the expected status is `BLOCKED`; do not place a call or capture audio.
+
+## Proposed single-call sequence
+
+This sequence is a design proposal for one approved call attempt. It must be approved and locked with the test endpoint and thresholds before execution. If the authorized scope allows only one call attempt, keep all three media segments in that call; do not redial or automatically retry after a failure. If SIM profiles require separate calls, each attempt needs its own scoped permission under the manual-reset policy. Never switch SIMs during a call.
+
+1. **Freeze inputs and route.** Verify fixture hashes, record app/OS/Shizuku versions and the redacted SIM-profile label, confirm the selected digital RX/TX route at each endpoint, and start monotonic clocks at each endpoint. Confirm the operator stop path and the hard duration/cost controls before dialing. If a gate is missing, stop here with `BLOCKED`.
+2. **Capture negative controls.** Send the D-04 silence and seeded-noise assets through the same digital path and collect the corresponding digital sinks. They must not produce a positive 440 Hz or timing-marker detection under the pre-approved detector configuration. These controls are not acoustic playback tests.
+3. **RX-only segment.** The remote endpoint digitally sends the 440 Hz fixture followed by the timing-marker fixture. The handset captures from the direct call RX path. No handset speaker is used. Record the handset capture and ensure the remote TX stimulus is not misclassified as local TX evidence.
+4. **TX-only segment.** The handset injects the same 440 Hz fixture followed by timing markers through the direct Shizuku call TX path. The remote endpoint captures from its digital call RX sink. No handset microphone or speaker is used as a source or sink.
+5. **Simultaneous duplex segment.** At the same time, the remote endpoint sends the 440 Hz fixture toward the handset and the handset injects the timing-marker fixture toward the remote endpoint. Verify each signature only at its intended receiving digital sink, record wrong-direction detections/crosstalk, and report echo, dropouts, gain changes, resampling, and marker timing.
+6. **Stop and reconcile.** Use the approved operator stop control; record the call-end event, media-route shutdown, Shizuku service cleanup, and final active-call state. Never infer successful cleanup from a UI timeout. If stop or cleanup cannot be confirmed, keep the outcome blocked/failed and do not start another attempt.
+
+The entire call remains subject to the approved call window and maximum duration. Use monotonic elapsed time for handset-local intervals. Do not subtract wall-clock timestamps from different endpoints unless a synchronization method and its measured error have been approved and recorded.
+
+## Detection and acceptance method
+
+Before execution, freeze the detector implementation/version and a calibration-derived threshold set using only the locked D-04 signals and approved digital loopback/calibration path. No numeric pass threshold is proposed here: codec effects, endpoint, capture path, clock drift, and noise floor are unknown. D-04/Product owners and the activity approvers must approve the final numeric thresholds before a physical run.
+
+For each digital capture, validate the recorded sample format and document any codec decode, resampling, alignment, or gain normalization. Match the 440 Hz fixture with normalized cross-correlation over an explicitly bounded lag window and confirm energy at its nominal frequency. Match the three timing bursts against the fixture template, preserving their order and timing intervals; report per-burst correlation, offset, and missing markers. Record noise floor, peak/RMS level, SNR where defined, clipping, dropped samples, and wrong-direction/cross-channel correlation. Apply identical processing to positive and negative controls. A tone or correlation score by itself is not proof of a cellular digital path: the source/sink route identity and acoustic exclusion are mandatory evidence too.
+
+Pass/fail thresholds, allowable delay/drift, acceptable marker loss, SNR, cross-direction leakage, and minimum repeat count are **not frozen**. Do not label any measurement `PASS` until the approved thresholds are present in the run record and all route, consent, cost, and stop gates pass. Missing data is `NOT_RUN` or `BLOCKED`, not zero or a pass.
+
+## Acoustic-leakage exclusion
+
+The signal source and sink must be connected to the call-media digital paths. Do not play stimuli through loudspeakers, inject them through a handset microphone, use a headset/acoustic coupler, use room recordings, or accept local speaker playback/microphone pickup as a positive result. Record the exact digital source, sink, route identifiers, and call-media API at both ends. Confirm the handset speaker and microphone are not selected as the media source/sink during each segment. If the platform cannot establish those route identities or any signal could reach the opposite endpoint acoustically, mark the result `BLOCKED`; no amount of waveform correlation repairs that evidence gap.
+
+The approved endpoint must likewise avoid speaker/microphone relays. Any acoustic monitor or raw recording used to validate isolation would itself collect audio and needs explicit D-03 approval and an approved retention location. Do not add such monitoring under this design-only task.
+
+## Evidence fields and privacy
+
+The future redacted report should include:
+
+- Approval reference, exact scope/version, approver roles, date/expiry, and stop contact.
+- Opaque run/call ID; handset configuration and app/OS/Shizuku versions; redacted SIM profile; remote endpoint ID and route IDs.
+- D-04 corpus version, fixture IDs/hashes, segment order, direction, detector version/configuration, and frozen thresholds.
+- Digital source/sink and codec/sample format at both ends; route identity and acoustic-exclusion evidence.
+- Monotonic segment start/end and call/connect/stop/cleanup event timings; clock synchronization method/error if cross-device timings are compared.
+- Per-direction correlation/frequency/marker results, delay/drift, signal level/noise/SNR, clipping/dropouts, cross-direction detections, negative-control results, and explicit missing reasons.
+- Outcome (`PASS`, `FAIL`, `BLOCKED`, or `NOT_RUN`), cost evidence, stop/cleanup result, and an opaque restricted-evidence reference.
+
+Do not put destination numbers, subscriber identifiers, SIM serials, raw PCM, transcripts, participant names/consent documents, credentials, or unrestricted device logs in Git or ordinary progress logs. The approved restricted evidence URI, access custodian, retention/deletion period, and permission to capture raw PCM are still **TBD**; without those approvals, do not collect or retain raw capture data.
+
+## Current D-06 result
+
+No signal test has run. The one-time CPH2203 preflight did not use call-control or audio capture/injection APIs, and did not measure RX, TX, duplex, or call start/stop behavior. It did not establish media lifecycle behavior. No separate digital endpoint for raw PCM measurement is selected; the visitor destination for the proposed UX E2E is also unapproved. D-03 approvals and evidence handling are incomplete, and thresholds/stop enforcement are not frozen. D-06 Tasks 2–4 and the positive RX/TX/duplex proof therefore remain `BLOCKED`.

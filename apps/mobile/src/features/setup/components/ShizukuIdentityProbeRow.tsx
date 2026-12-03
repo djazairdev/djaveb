@@ -1,8 +1,10 @@
 import { ReadinessRow, type ReadinessTone } from './ReadinessRow';
 import { SetupActionButton } from './SetupActionButton';
 import { SetupDetail } from './SetupDetail';
+import { ShizukuCapabilityReport } from './ShizukuCapabilityReport';
 import type { DeviceReadinessController } from '../hooks';
 import type { SetupColors } from '../types';
+import { getIdentityProbeCleanupKey, getIdentityProbeStatusKey } from '../identity-probe-status';
 
 type ShizukuIdentityProbeRowProps = Readonly<{
   setup: DeviceReadinessController;
@@ -16,31 +18,13 @@ export const ShizukuIdentityProbeRow = ({ setup, colors }: ShizukuIdentityProbeR
     ? 'checking'
     : result?.status === 'verified' && result.cleanup === 'confirmed'
       ? 'success'
-      : result?.status === 'identity_rejected' || result?.status === 'service_error' || result?.status === 'cleanup_failed' || result?.cleanup === 'failed'
+      : result?.status === 'identity_rejected' || result?.status === 'service_error' || result?.status === 'service_start_failed' || result?.status === 'cleanup_failed' || result?.cleanup === 'failed'
         ? 'error'
         : result
           ? 'action'
           : 'muted';
-  const statusKey = setup.identityProbePending
-    ? 's02IdentityCleanupPending'
-    : result?.status === 'verified' && result.cleanup === 'confirmed'
-      ? 's02IdentityVerified'
-      : result?.status === 'identity_rejected'
-        ? 's02IdentityRejected'
-        : result?.status === 'access_revoked' || result?.status === 'service_died'
-          ? 's02IdentityAccessLost'
-          : result?.status === 'cleanup_failed' || result?.cleanup === 'failed'
-            ? 's02IdentityCleanupFailed'
-            : result?.status === 'service_not_running' || result?.status === 'access_required'
-              ? result.status === 'service_not_running' ? 's02NotRunning' : 's02NeedsAuthorization'
-              : result?.status === 'service_error' || result?.status === 'timeout'
-                ? 's02IdentityServiceError'
-                : 's02IdentityNotChecked';
-  const cleanupKey = result?.cleanup === 'confirmed'
-    ? 's02IdentityCleanupConfirmed'
-    : result?.cleanup === 'failed'
-      ? 's02IdentityCleanupFailed'
-      : 's02IdentityCleanupNotStarted';
+  const statusKey = getIdentityProbeStatusKey(result, setup.identityProbePending);
+  const cleanupKey = getIdentityProbeCleanupKey(result?.cleanup ?? null);
 
   return (
     <ReadinessRow
@@ -53,6 +37,7 @@ export const ShizukuIdentityProbeRow = ({ setup, colors }: ShizukuIdentityProbeR
       {result?.observedUid !== undefined ? (
         <SetupDetail direction={setup.direction} text={setup.text('s02ObservedUid', { uid: String(result.observedUid) })} color={colors.secondary} />
       ) : null}
+      {result ? <ShizukuCapabilityReport result={result} setup={setup} colors={colors} /> : null}
       {result ? <SetupDetail direction={setup.direction} text={setup.text(cleanupKey)} color={colors.secondary} /> : null}
       <SetupActionButton
         label={setup.text('s02ActionCheckIdentity')}

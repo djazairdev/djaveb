@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.view.WindowInsets
+import org.json.JSONObject
 import expo.modules.interfaces.permissions.PermissionsStatus
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
@@ -90,6 +90,59 @@ class DjavebBridgeModule : Module() {
     AsyncFunction("getSetupReadiness") {
       val context = requireNotNull(appContext.reactContext)
       readinessSnapshot(context).toBridgeMap()
+    }
+
+    AsyncFunction("getManagedGatewayStatus") {
+      ManagedGatewayBridge.status(requireNotNull(appContext.reactContext))
+    }
+
+    AsyncFunction("getManagedGatewayDeviceInfo") {
+      ManagedGatewayBridge.deviceInfo(requireNotNull(appContext.reactContext))
+    }
+
+    AsyncFunction("configureManagedGateway") { serializedConfiguration: String ->
+      val values = JSONObject(serializedConfiguration)
+      val context = requireNotNull(appContext.reactContext)
+      val saved = ManagedGatewayBridge.configure(
+        context,
+        values.getString("deviceId"),
+        values.getString("deviceToken"),
+        values.getString("apiBaseUrl"),
+        values.getString("displayName"),
+        values.getString("notificationTitle"),
+        values.getString("notificationText"),
+        values.getString("connectedNotificationText"),
+        values.getString("reconnectingNotificationText"),
+        values.getString("stopActionLabel"),
+      )
+      if (!saved) throw IllegalArgumentException("The gateway configuration could not be stored securely.")
+      true
+    }
+
+    AsyncFunction("requestManagedGatewayPermissions") { promise: Promise ->
+      ManagedGatewayBridge.requestPermissions(
+        requireNotNull(appContext.reactContext),
+        appContext.permissions,
+        promise,
+      ) { sendEvent("onSetupEvidenceInvalidated") }
+    }
+
+    AsyncFunction("startManagedGateway") {
+      val context = requireNotNull(appContext.reactContext)
+      if (!ManagedGatewayBridge.start(context)) {
+        throw IllegalStateException("Gateway credentials, SIM, permissions, or notification readiness are incomplete.")
+      }
+      ManagedGatewayBridge.status(context)
+    }
+
+    AsyncFunction("stopManagedGateway") {
+      ManagedGatewayBridge.stop(requireNotNull(appContext.reactContext))
+    }
+
+    AsyncFunction("forgetManagedGateway") { promise: Promise ->
+      ManagedGatewayBridge.forget(requireNotNull(appContext.reactContext)) { cleared ->
+        if (cleared) promise.resolve(true) else promise.reject("GATEWAY_CREDENTIAL_CLEAR_FAILED", "The gateway credential could not be cleared.", null)
+      }
     }
 
     AsyncFunction("requestShizukuPermission") { promise: Promise ->
@@ -179,32 +232,7 @@ class DjavebBridgeModule : Module() {
     }
 
     AsyncFunction("getSystemBottomInsetDp") { promise: Promise ->
-      val activity = appContext.currentActivity
-      if (activity == null) {
-        promise.resolve(null)
-      } else {
-        activity.runOnUiThread {
-          val windowInsets = activity.window?.decorView?.rootWindowInsets
-          if (windowInsets == null) {
-            promise.resolve(null)
-            return@runOnUiThread
-          }
-          val navigationBarInsetPixels = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            windowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
-          } else {
-            0
-          }
-          @Suppress("DEPRECATION")
-          val legacyInsetPixels = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) windowInsets.systemWindowInsetBottom else 0
-          val density = activity.resources.displayMetrics.density
-          val bottomInsetPixels = SystemBottomInset.bottomInsetPixels(
-            Build.VERSION.SDK_INT,
-            navigationBarInsetPixels,
-            legacyInsetPixels,
-          )
-          promise.resolve(SystemBottomInset.toDp(bottomInsetPixels, density))
-        }
-      }
+      SystemBottomInsetBridge.read(appContext.currentActivity, promise)
     }
 
     AsyncFunction("openAppPermissionSettings") {

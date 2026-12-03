@@ -12,7 +12,17 @@ import { validateOtpTurnstile } from '../services/turnstile.ts';
 
 const requestOriginAllowed = (context: ApiContext): boolean => {
   const origin = context.req.header('origin');
+  const isDemoVerificationMutation = context.req.method === 'POST'
+    && (context.req.path === '/api/v1/demo-verifications'
+      || context.req.path.startsWith('/api/v1/demo-verifications/'));
+  if (isDemoVerificationMutation) {
+    return origin !== undefined && context.env.DEMO_VERIFICATION_ORIGIN !== undefined
+      && origin === context.env.DEMO_VERIFICATION_ORIGIN;
+  }
   if (origin === undefined) return true;
+  const isDemoVerification = context.req.path.startsWith('/api/v1/demo-verifications');
+  const demoOrigin = isDemoVerification ? context.env.DEMO_VERIFICATION_ORIGIN : undefined;
+  if (demoOrigin && origin === demoOrigin) return true;
   try {
     return origin === validatedAppOrigin(context.env.APP_ORIGIN);
   } catch {

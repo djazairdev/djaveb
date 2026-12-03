@@ -11,7 +11,7 @@ import {
 
 const rootDirectory = fileURLToPath(new URL('../..', import.meta.url));
 
-test('all six planned application roots have the intended Nx maturity', () => {
+test('all seven planned application roots have the intended Nx maturity', () => {
   assert.doesNotThrow(() => assertAppProjectMetadata(rootDirectory));
 });
 
@@ -34,13 +34,14 @@ function readProjectFile(path) {
   return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 }
 
-test('Nx project output must include all six app roots', () => {
+test('Nx project output must include all seven app roots', () => {
   const names = projectNamesFromNxOutput([
     'api',
     'call-jobs',
     'dashboard',
     'device-gateway',
     'mobile',
+    'public',
     'voice-agent',
     'benchmark-harness',
   ]);

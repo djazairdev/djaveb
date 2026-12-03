@@ -1,5 +1,5 @@
 const unauthenticatedPaths = ['/', '/api/health'];
-const serviceTokenPaths = ['/', '/login', '/api/health', '/api/v1/session'];
+const serviceTokenPaths = ['/', '/login', '/api/v1/session'];
 
 function isAccessChallenge(response, base) {
   if (response.status === 401 || response.status === 403) return true;

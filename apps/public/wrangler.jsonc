@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "djaveb-public-staging",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "secrets": { "required": [] }
+}

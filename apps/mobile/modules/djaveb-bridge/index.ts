@@ -33,16 +33,54 @@ export type ShizukuIdentityProbeResult = Readonly<{
     | 'access_revoked'
     | 'service_died'
     | 'service_error'
+    | 'service_start_failed'
     | 'identity_rejected'
     | 'cleanup_failed'
     | 'timeout';
   observedUid?: number;
+  managerVersion?: string;
+  capabilities?: Readonly<{
+    callPhonePermission: 'granted' | 'denied' | 'not_checkable';
+    answerPhoneCallsPermission: 'granted' | 'denied' | 'not_checkable';
+    callAudioInterceptionPermission: 'granted' | 'denied' | 'not_checkable';
+    captureAudioOutputPermission: 'granted' | 'denied' | 'not_checkable';
+    recordAudioPermission: 'granted' | 'denied' | 'not_checkable';
+    readPhoneStatePermission: 'granted' | 'denied' | 'not_checkable';
+    modifyPhoneStatePermission: 'granted' | 'denied' | 'not_checkable';
+    modifyAudioRoutingPermission: 'granted' | 'denied' | 'not_checkable';
+    telephonyCallingFeature: 'available' | 'unavailable' | 'not_checkable';
+    telecomCallState: 'idle' | 'in_call' | 'not_checkable';
+  }>;
   cleanup: 'not_started' | 'confirmed' | 'failed';
 }>;
 
 export type NativeLocaleSettings = Readonly<{
   preferredLocale: string;
   systemLocale: string;
+}>;
+
+export type ManagedGatewayStatus = Readonly<{
+  sendSmsPermission: 'granted' | 'denied';
+  phoneStatePermission: 'granted' | 'denied';
+  notificationPermission: 'granted' | 'denied';
+  selectedSimSlot: number;
+  slotIndex: number;
+  carrierLabel: string;
+  selectedSubscriptionActive: boolean;
+  isDjezzyCarrier: boolean;
+  model: string;
+  osBuild: string;
+  canStart: boolean;
+  canRunForegroundService: boolean;
+  hasCredential: boolean;
+  isRunning: boolean;
+  isConnected: boolean;
+  canEncrypt: boolean;
+}>;
+
+export type ManagedGatewayDeviceInfo = Readonly<{
+  model: string;
+  osBuild: string;
 }>;
 
 export interface DjavebBridgeModule {
@@ -53,6 +91,13 @@ export interface DjavebBridgeModule {
   appendAnalyticsEvent(serializedRequest: string): Promise<string>;
   getNativeTelephonyCapabilities(): Promise<NativeTelephonyCapabilities>;
   getSetupReadiness(): Promise<NativeSetupReadiness>;
+  getManagedGatewayStatus(): Promise<ManagedGatewayStatus>;
+  getManagedGatewayDeviceInfo(): Promise<ManagedGatewayDeviceInfo>;
+  configureManagedGateway(serializedConfiguration: string): Promise<boolean>;
+  requestManagedGatewayPermissions(): Promise<boolean>;
+  startManagedGateway(): Promise<ManagedGatewayStatus>;
+  stopManagedGateway(): Promise<void>;
+  forgetManagedGateway(): Promise<boolean>;
   requestShizukuPermission(): Promise<boolean>;
   verifyShizukuUserServiceIdentity(): Promise<ShizukuIdentityProbeResult>;
   cancelShizukuUserServiceIdentityProbe(): void;

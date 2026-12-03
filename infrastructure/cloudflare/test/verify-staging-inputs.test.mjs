@@ -18,6 +18,9 @@ const populated = () => Object.fromEntries([
   'STAGING_ACCESS_ALLOWED_EMAIL',
   'STAGING_ACCESS_CLIENT_ID',
   'STAGING_ACCESS_CLIENT_SECRET',
+  'DEMO_SMS_GATEWAY_ORGANIZATION_ID',
+  'DEMO_SMS_GATEWAY_DEVICE_ID',
+  'DEMO_SMS_ENCRYPTION_KEY',
 ].map((name) => [name, `test-${name}`]));
 
 test('protected staging input check accepts all required nonempty names', () => {

@@ -24,6 +24,7 @@
     "decisionDocument": "docs/compliance/task2-staging-authorization.md",
     "authorizedAt": "2026-11-27T00:00:00.000Z",
     "hostname": "staging.ksarjs.com",
+    "publicHostname": "djaveb.ksarjs.com",
     "zoneName": "ksarjs.com",
     "zoneId": "dda73c13b61d11a16bd2104c8e986a62",
     "accountIdSource": "apps/dashboard/.dev.vars:CLOUDFLARE_ACCOUNT_ID",
@@ -43,15 +44,27 @@
     "maxDeployments": 3,
     "maxApiRequests": 25,
     "maxApiRequestsPerAttempt": 8,
-    "maxConcurrency": 1
+    "maxConcurrency": 1,
+    "apiRequestPlan": {
+      "stagingAccessSmokeRequests": 2,
+      "publicConfigSmokeRequests": 1,
+      "verificationFlowRequests": 5,
+      "totalApiRequestsPerAttempt": 8
+    }
   },
   "deployment": {
     "enabled": true,
     "trigger": "workflow_dispatch",
     "githubEnvironment": "staging",
     "workersDev": false,
-    "routes": ["staging.ksarjs.com", "staging.ksarjs.com/api/*"],
-    "requiredResources": ["DB", "EMAIL"],
+    "routes": [
+      "staging.ksarjs.com",
+      "staging.ksarjs.com/api/*",
+      "djaveb.ksarjs.com",
+      "djaveb.ksarjs.com/api/v1/demo-verification-config*",
+      "djaveb.ksarjs.com/api/v1/demo-verifications*"
+    ],
+    "requiredResources": ["DB", "EMAIL", "DEVICE_COORDINATOR", "DEMO_SMS_QUEUE", "DEMO_SMS_DLQ"],
     "accessControl": {
       "status": "approved",
       "provider": "cloudflare-access",
@@ -78,6 +91,16 @@
       "configPath": "apps/api/wrangler.jsonc",
       "routeTemplate": "${STAGING_HOSTNAME}/api/*",
       "route": "staging.ksarjs.com/api/*",
+      "status": "ready"
+    },
+    {
+      "serviceName": "djaveb-public-staging",
+      "role": "Public TanStack Start demo app",
+      "entrypoint": "@tanstack/react-start/server-entry",
+      "entrypointPath": "apps/public/src/router.tsx",
+      "configPath": "apps/public/wrangler.jsonc",
+      "routeTemplate": "${PUBLIC_HOSTNAME}",
+      "route": "djaveb.ksarjs.com",
       "status": "ready"
     }
   ],
@@ -117,7 +140,8 @@
       "className": null,
       "workerService": "djaveb-api-staging",
       "resourceId": null,
-      "status": "planned"
+      "status": "enabled",
+      "className": "DeviceCoordinator"
     },
     {
       "binding": "CALL_JOBS",
@@ -134,6 +158,22 @@
       "workerService": "djaveb-api-staging",
       "resourceId": null,
       "status": "planned"
+    },
+    {
+      "binding": "DEMO_SMS_QUEUE",
+      "kind": "queue_producer",
+      "name": "djaveb-demo-sms-staging",
+      "workerService": "djaveb-api-staging",
+      "resourceId": null,
+      "status": "enabled"
+    },
+    {
+      "binding": "DEMO_SMS_DLQ",
+      "kind": "queue_dead_letter",
+      "name": "djaveb-demo-sms-staging-dlq",
+      "workerService": "djaveb-api-staging",
+      "resourceId": null,
+      "status": "enabled"
     }
   ],
   "inference": {

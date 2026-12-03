@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --djaveb-ink: #19231f;
+  --djaveb-paper: #f5f7f5;
+  --djaveb-accent: #176b49;
+  --djaveb-phone-panel: #081c3a;
+}
+
+body {
+  color: var(--djaveb-ink);
+  background: var(--djaveb-paper);
+}
+
+.djaveb-modal-backdrop {
+  animation: djaveb-fade-in 180ms ease-out;
+}
+
+.djaveb-modal-panel {
+  animation: djaveb-rise-in 220ms ease-out;
+}
+
+.djaveb-modal-progress-fill {
+  transition: width 240ms ease-out;
+}
+
+.djaveb-otp-input {
+  --otp-gap: 1rem;
+  --otp-side: 0.3rem;
+  --otp-cell: calc(1ch + 2 * var(--otp-side));
+  --otp-pitch: calc(1ch + var(--otp-gap));
+  box-sizing: content-box;
+  width: calc(var(--otp-side) + 6 * var(--otp-pitch));
+  max-width: 100%;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  padding-left: var(--otp-side);
+  overflow: hidden;
+  direction: ltr;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: var(--otp-gap);
+  color: var(--djaveb-ink);
+  caret-color: var(--djaveb-accent);
+  background-image:
+    repeating-linear-gradient(90deg, rgb(23 107 73 / 0.08) 0 var(--otp-cell), transparent var(--otp-cell) var(--otp-pitch)),
+    repeating-linear-gradient(90deg, rgb(23 107 73 / 0.4) 0 var(--otp-cell), transparent var(--otp-cell) var(--otp-pitch));
+  background-size:
+    calc(6 * var(--otp-pitch)) 100%,
+    calc(6 * var(--otp-pitch)) 2px;
+  background-position:
+    0 0,
+    0 100%;
+  background-repeat: no-repeat;
+}
+
+.djaveb-otp-input:focus-visible {
+  outline: 2px solid var(--djaveb-accent);
+  outline-offset: 2px;
+}
+
+.djaveb-otp-input:disabled {
+  opacity: 0.6;
+}
+
+@keyframes djaveb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes djaveb-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .djaveb-modal-backdrop,
+  .djaveb-modal-panel {
+    animation: none;
+  }
+  .djaveb-modal-progress-fill {
+    transition: none;
+  }
+}

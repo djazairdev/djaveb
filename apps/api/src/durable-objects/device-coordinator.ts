@@ -1,25 +1,24 @@
 import { DurableObject } from 'cloudflare:workers';
-import { createTrialDeviceRepository } from '@djaveb/db/repositories';
 import { z } from 'zod';
 import { getDevicePresenceResponse } from './device-coordinator-presence.ts';
+import { recordDemoSmsReceipt } from '../services/demo-sms-delivery-service.ts';
+import { claimNextSmsCommand, dispatchSmsToDevice, hasFreshSmsReadiness, readSmsDeviceAvailability } from './device-coordinator-sms.ts';
+import { invalidateDeviceSession, revokeDeviceSession } from './device-coordinator-revocation.ts';
+import {
+  deviceClaims,
+  DeviceClaimsSchema,
+  DeviceCredentialHashSchema,
+  HeartbeatSchema,
+  jsonResponse,
+  isCurrentDeviceCredential,
+  LeaseRequestSchema,
+  SmsReadinessSchema,
+  SmsReceiptSchema,
+} from './device-coordinator-contract.ts';
 
-const DeviceClaimsSchema = z.object({
-  organizationId: z.string().min(1).max(128),
-  deviceId: z.string().min(1).max(128),
-}).strict();
-const DeviceCredentialHashSchema = z.string().regex(/^[a-f0-9]{64}$/);
+interface DeviceCoordinatorEnvironment { DB: D1Database; BETTER_AUTH_SECRET?: string }
 
-const HeartbeatSchema = z.object({ type: z.literal('heartbeat'), sequence: z.number().int().nonnegative().safe() }).strict();
-const LeaseRequestSchema = z.object({
-  leaseId: z.string().min(1).max(128),
-  runId: z.string().min(1).max(128),
-  expiresAt: z.number().int().positive().safe(),
-  generation: z.number().int().positive().safe().optional(),
-}).strict();
-
-interface DeviceCoordinatorEnvironment { DB: D1Database }
-
-interface DevicePresence {
+export interface DevicePresence {
   lastHeartbeatAt: number | null;
   lastSequence: number;
   revoked: boolean;
@@ -39,20 +38,7 @@ const socketGenerationKey = 'socket-generation';
 const heartbeatTimeoutMs = 90_000;
 const maximumLeaseDurationMs = 60_000;
 
-export const deviceCoordinatorName = (organizationId: string, deviceId: string): string =>
-  `device:${organizationId}:${deviceId}`;
-
-const jsonResponse = (body: unknown, status = 200): Response => Response.json(body, { status });
-
-const deviceClaims = (request: Request, durableObjectName: string) => {
-  const parsed = DeviceClaimsSchema.safeParse({
-    organizationId: request.headers.get('x-verified-organization'),
-    deviceId: request.headers.get('x-verified-device'),
-  });
-  return parsed.success && deviceCoordinatorName(parsed.data.organizationId, parsed.data.deviceId) === durableObjectName
-    ? parsed.data
-    : null;
-};
+export { deviceCoordinatorName } from './device-coordinator-contract.ts';
 
 export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironment> {
   fetch = async (request: Request): Promise<Response> => {
@@ -61,17 +47,35 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
     const url = new URL(request.url);
     if (url.pathname === '/connect' && request.headers.get('upgrade')?.toLowerCase() === 'websocket') {
       const credentialHash = DeviceCredentialHashSchema.safeParse(request.headers.get('x-verified-device-credential-hash'));
-      if (!credentialHash.success || !(await this.isCurrentCredential(claims.organizationId, claims.deviceId, credentialHash.data))) {
+      if (!credentialHash.success || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash.data))) {
         return jsonResponse({ error: 'DEVICE_REVOKED_OR_MISSING' }, 403);
       }
       return this.connectDevice(request, claims, credentialHash.data);
     }
     if (request.method === 'GET' && url.pathname === '/presence') return this.readPresence();
+    if (request.method === 'GET' && url.pathname === '/sms/availability') {
+      return readSmsDeviceAvailability(this.ctx.storage, this.ctx.getWebSockets(), this.ctx.id.name, claims,
+        (organizationId, deviceId, credentialHash) => isCurrentDeviceCredential(this.env.DB, organizationId, deviceId, credentialHash));
+    }
+    if (request.method === 'POST' && url.pathname === '/sms/dispatch') {
+      return dispatchSmsToDevice(request, {
+        storage: this.ctx.storage,
+        sockets: this.ctx.getWebSockets(),
+        coordinatorName: this.ctx.id.name,
+        claims,
+        environment: this.env,
+        isCurrentCredential: (organizationId, deviceId, credentialHash) => isCurrentDeviceCredential(this.env.DB, organizationId, deviceId, credentialHash),
+      });
+    }
     if (request.method === 'POST' && url.pathname === '/lease/acquire') return this.acquireLease(request, claims);
     if (request.method === 'POST' && url.pathname === '/lease/renew') return this.renewLease(request, claims);
     if (request.method === 'POST' && url.pathname === '/lease/release') return this.releaseLease(request, claims);
-    if (request.method === 'POST' && url.pathname === '/credential-rotated') return this.invalidateDeviceSession();
-    if (request.method === 'POST' && url.pathname === '/revoke') return this.revokeDevice();
+    if (request.method === 'POST' && url.pathname === '/credential-rotated') {
+      return invalidateDeviceSession(this.ctx.storage, this.ctx.getWebSockets());
+    }
+    if (request.method === 'POST' && url.pathname === '/revoke') {
+      return revokeDeviceSession(this.ctx.storage, this.ctx.getWebSockets());
+    }
     return jsonResponse({ error: 'NOT_FOUND' }, 404);
   };
 
@@ -102,13 +106,15 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       socket.close(1008, 'Message is invalid.');
       return;
     }
-    const parsed = HeartbeatSchema.safeParse(input);
-    if (!parsed.success) {
+    const heartbeat = HeartbeatSchema.safeParse(input);
+    const receipt = SmsReceiptSchema.safeParse(input);
+    const readiness = SmsReadinessSchema.safeParse(input);
+    if (!heartbeat.success && !receipt.success && !readiness.success) {
       socket.close(1008, 'Message is invalid.');
       return;
     }
-    const deviceIsActive = await this.isCurrentCredential(
-      attachedClaims.data.organizationId, attachedClaims.data.deviceId, credentialHash.data,
+    const deviceIsActive = await isCurrentDeviceCredential(
+      this.env.DB, attachedClaims.data.organizationId, attachedClaims.data.deviceId, credentialHash.data,
     );
     if (!deviceIsActive) {
       socket.close(1008, 'Device is revoked or unavailable.');
@@ -120,8 +126,26 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       const presence = await transaction.get<DevicePresence>(presenceKey) ?? {
         lastHeartbeatAt: null, lastSequence: -1, revoked: false,
       };
-      if (presence.revoked || parsed.data.sequence <= presence.lastSequence) return null;
-      const updated = { ...presence, lastHeartbeatAt: Date.now(), lastSequence: parsed.data.sequence };
+      if (presence.revoked || (heartbeat.success && heartbeat.data.sequence <= presence.lastSequence)) return null;
+      if (readiness.success) {
+        const previousReadiness = await transaction.get<{ sequence: number; sessionGeneration: number }>('sms-readiness');
+        if (previousReadiness?.sessionGeneration === socketSessionGeneration
+          && readiness.data.sequence <= previousReadiness.sequence) return null;
+        await transaction.put('sms-readiness', {
+          ready: readiness.data.simSlotIndex === 0
+            && readiness.data.carrierLabel.trim().toLowerCase() === 'djezzy'
+            && readiness.data.sendSmsPermission === 'granted'
+            && readiness.data.selectedSubscriptionActive,
+          sessionGeneration: socketSessionGeneration,
+          sequence: readiness.data.sequence,
+          updatedAt: Date.now(),
+        });
+      }
+      const updated = {
+        ...presence,
+        lastHeartbeatAt: Date.now(),
+        lastSequence: heartbeat.success ? heartbeat.data.sequence : presence.lastSequence,
+      };
       await transaction.put(presenceKey, updated);
       return updated.lastHeartbeatAt;
     });
@@ -129,7 +153,25 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       socket.close(1008, 'Device is revoked or heartbeat is stale.');
       return;
     }
-    socket.send(JSON.stringify({ type: 'heartbeat_ack', sequence: parsed.data.sequence, lastHeartbeatAt: result, state: 'checking' }));
+    if (receipt.success) {
+      const accepted = await recordDemoSmsReceipt(this.env, receipt.data.jobId, attachedClaims.data.organizationId,
+        attachedClaims.data.deviceId, receipt.data.result);
+      socket.send(JSON.stringify({ type: 'sms_receipt_ack', jobId: receipt.data.jobId, accepted }));
+      return;
+    }
+    if (readiness.success) {
+      const current = await hasFreshSmsReadiness(this.ctx.storage, socketSessionGeneration);
+      socket.send(JSON.stringify({ type: 'sms_readiness_ack', sequence: readiness.data.sequence, ready: current }));
+      return;
+    }
+    if (!heartbeat.success) {
+      socket.close(1008, 'Message is invalid.');
+      return;
+    }
+    socket.send(JSON.stringify({ type: 'heartbeat_ack', sequence: heartbeat.data.sequence, lastHeartbeatAt: result, state: 'checking' }));
+    if (!await hasFreshSmsReadiness(this.ctx.storage, socketSessionGeneration)) return;
+    const command = await claimNextSmsCommand(this.env, attachedClaims.data.organizationId, attachedClaims.data.deviceId);
+    if (command !== null) socket.send(JSON.stringify(command));
   };
 
   webSocketClose = async (socket: WebSocket): Promise<void> => {
@@ -147,6 +189,7 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       const nextGeneration = (await transaction.get<number>(socketGenerationKey) ?? 0) + 1;
       const presenceState: DevicePresence = { lastHeartbeatAt: null, lastSequence: -1, revoked: false };
       await transaction.put({ [socketGenerationKey]: nextGeneration, [presenceKey]: presenceState });
+      await transaction.delete('sms-readiness');
       return nextGeneration;
     });
     if (sessionGeneration === null) return jsonResponse({ error: 'DEVICE_REVOKED' }, 403);
@@ -175,7 +218,7 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       return jsonResponse({ error: 'INVALID_LEASE_EXPIRY' }, 400);
     }
     const credentialHash = this.requestCredentialHash(request);
-    if (credentialHash === null || !(await this.isCurrentCredential(claims.organizationId, claims.deviceId, credentialHash))) {
+    if (credentialHash === null || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash))) {
       return jsonResponse({ error: 'DEVICE_CREDENTIAL_INVALID' }, 403);
     }
     const result = await this.ctx.storage.transaction(async (transaction) => {
@@ -205,7 +248,7 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
     const now = Date.now();
     if (parsed.expiresAt <= now || parsed.expiresAt - now > maximumLeaseDurationMs) return jsonResponse({ error: 'INVALID_LEASE_EXPIRY' }, 400);
     const credentialHash = this.requestCredentialHash(request);
-    if (credentialHash === null || !(await this.isCurrentCredential(claims.organizationId, claims.deviceId, credentialHash))) {
+    if (credentialHash === null || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash))) {
       return jsonResponse({ error: 'LEASE_FENCE_REJECTED' }, 409);
     }
     const result = await this.ctx.storage.transaction(async (transaction) => {
@@ -225,7 +268,7 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
     const parsed = await this.parseLeaseRequest(request);
     if (parsed === null || parsed.generation === undefined) return jsonResponse({ error: 'INVALID_LEASE' }, 400);
     const credentialHash = this.requestCredentialHash(request);
-    if (credentialHash === null || !(await this.isCurrentCredential(claims.organizationId, claims.deviceId, credentialHash))) {
+    if (credentialHash === null || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash))) {
       return jsonResponse({ error: 'LEASE_FENCE_REJECTED' }, 409);
     }
     const released = await this.ctx.storage.transaction(async (transaction) => {
@@ -235,39 +278,6 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       return true;
     });
     return released ? jsonResponse({ status: 'released', generation: parsed.generation }) : jsonResponse({ error: 'LEASE_FENCE_REJECTED' }, 409);
-  };
-
-  private revokeDevice = async (): Promise<Response> => {
-    await this.ctx.storage.transaction(async (transaction) => {
-      const presence = await transaction.get<DevicePresence>(presenceKey) ?? {
-        lastHeartbeatAt: null, lastSequence: -1, revoked: false,
-      };
-      const generation = (await transaction.get<number>(generationKey) ?? 0) + 1;
-      const socketGeneration = (await transaction.get<number>(socketGenerationKey) ?? 0) + 1;
-      await transaction.put({
-        [presenceKey]: { ...presence, revoked: true },
-        [generationKey]: generation,
-        [socketGenerationKey]: socketGeneration,
-      });
-      await transaction.delete(leaseKey);
-    });
-    for (const socket of this.ctx.getWebSockets()) socket.close(1008, 'Device is revoked.');
-    return jsonResponse({ status: 'revoked' });
-  };
-
-  private invalidateDeviceSession = async (): Promise<Response> => {
-    await this.ctx.storage.transaction(async (transaction) => {
-      const generation = (await transaction.get<number>(generationKey) ?? 0) + 1;
-      const socketGeneration = (await transaction.get<number>(socketGenerationKey) ?? 0) + 1;
-      await transaction.put({
-        [presenceKey]: { lastHeartbeatAt: null, lastSequence: -1, revoked: false } satisfies DevicePresence,
-        [generationKey]: generation,
-        [socketGenerationKey]: socketGeneration,
-      });
-      await transaction.delete(leaseKey);
-    });
-    for (const socket of this.ctx.getWebSockets()) socket.close(1012, 'Device credentials rotated.');
-    return jsonResponse({ status: 'invalidated' });
   };
 
   private parseLeaseRequest = async (request: Request) => {
@@ -283,16 +293,4 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
     return parsed.success ? parsed.data : null;
   };
 
-  private isCurrentCredential = async (
-    organizationId: string,
-    deviceId: string,
-    credentialHash: string,
-  ): Promise<boolean> => {
-    try {
-      return await createTrialDeviceRepository(this.env.DB)
-        .isCurrentDeviceCredential(organizationId, deviceId, credentialHash);
-    } catch {
-      return false;
-    }
-  };
 }

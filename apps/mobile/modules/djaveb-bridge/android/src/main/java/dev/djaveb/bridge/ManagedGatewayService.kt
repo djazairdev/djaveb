@@ -1,0 +1,269 @@
+package dev.djaveb.bridge
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import org.json.JSONObject
+import kotlin.math.min
+
+internal class ManagedGatewayService : Service() {
+  private val handler = Handler(Looper.getMainLooper())
+  private lateinit var credentialStore: GatewayCredentialStore
+  private lateinit var ledger: GatewayJobLedger
+  private var configuration: GatewayConfiguration? = null
+  private var gatewaySocket: GatewayControlSocket? = null
+  private var connectionGeneration = 0
+  private var heartbeatSequence = 0L
+  private var reconnectAttempts = 0
+  private var reconnectScheduled = false
+  private var active = false
+
+  override fun onCreate() {
+    super.onCreate()
+    isRunning = true
+    currentInstance = this
+    credentialStore = GatewayCredentialStore(this)
+    ledger = GatewayJobLedger(this)
+    configuration = credentialStore.read()
+    GatewayForegroundNotification.promote(this, NOTIFICATION_ID, configuration)
+    active = true
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    when (intent?.action) {
+      ACTION_STOP -> stopGateway()
+      ACTION_SYNC_RECEIPTS -> flushReceipts()
+      else -> startGateway()
+    }
+    return if (active) START_STICKY else START_NOT_STICKY
+  }
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onDestroy() {
+    active = false
+    isRunning = false
+    isConnected = false
+    currentInstance = null
+    connectionGeneration += 1
+    handler.removeCallbacksAndMessages(null)
+    gatewaySocket?.close()
+    gatewaySocket = null
+    ledger.close()
+    super.onDestroy()
+  }
+
+  private fun startGateway() {
+    if (stopRequested) {
+      stopGateway()
+      return
+    }
+    if (!GatewayReadiness.inspect(this).canRunForegroundService) {
+      stopGateway()
+      return
+    }
+    configuration = credentialStore.read()
+    if (configuration == null) {
+      stopGateway()
+      return
+    }
+    ledger.recoverUnfinished(System.currentTimeMillis())
+    scheduleRecovery()
+    connect()
+  }
+
+  private fun stopGateway() {
+    active = false
+    isRunning = false
+    isConnected = false
+    connectionGeneration += 1
+    handler.removeCallbacksAndMessages(null)
+    gatewaySocket?.close()
+    gatewaySocket = null
+    stopForeground(STOP_FOREGROUND_REMOVE)
+    stopSelf()
+  }
+
+  private fun connect() {
+    if (!active || stopRequested || !GatewayReadiness.inspect(this).canRunForegroundService) {
+      stopGateway()
+      return
+    }
+    val stored = configuration ?: credentialStore.read() ?: run {
+      stopGateway()
+      return
+    }
+    configuration = stored
+    reconnectScheduled = false
+    val generation = ++connectionGeneration
+    val socket = GatewayControlSocket(
+      configuration = stored,
+      onOpen = { handler.post { onSocketOpened(generation) } },
+      onClosed = { handler.post { onSocketClosed(generation) } },
+      onMessage = { message -> handler.post { onSocketMessage(generation, message) } },
+    )
+    gatewaySocket = socket
+    try {
+      socket.connect()
+    } catch (_: RuntimeException) {
+      onSocketClosed(generation)
+    }
+  }
+
+  private fun onSocketOpened(generation: Int) {
+    if (!active || stopRequested || generation != connectionGeneration) return
+    reconnectAttempts = 0
+    heartbeatSequence = 0
+    isConnected = true
+    updateNotification(true)
+    sendHeartbeat()
+  }
+
+  private fun onSocketClosed(generation: Int) {
+    if (!active || stopRequested || generation != connectionGeneration || reconnectScheduled) return
+    isConnected = false
+    updateNotification(false)
+    handler.removeCallbacks(heartbeatTask)
+    gatewaySocket?.close()
+    gatewaySocket = null
+    reconnectScheduled = true
+    val delay = min(MAX_RECONNECT_DELAY_MS, INITIAL_RECONNECT_DELAY_MS shl min(reconnectAttempts, 5))
+    reconnectAttempts += 1
+    handler.postDelayed({
+      reconnectScheduled = false
+      connect()
+    }, delay)
+  }
+
+  private fun onSocketMessage(generation: Int, message: String) {
+    if (!active || stopRequested || generation != connectionGeneration) return
+    val envelope = runCatching { JSONObject(message) }.getOrNull() ?: return
+    when (envelope.optString("type")) {
+      "sms_send" -> GatewaySmsDispatcher(this, ledger) { flushReceipts() }.receive(message)
+      "heartbeat_ack" -> flushReceipts()
+      "sms_receipt_ack" -> {
+        val jobId = envelope.optString("jobId").takeIf(GatewaySmsPolicy::isValidJobId)
+        if (jobId != null && envelope.opt("accepted") is Boolean) {
+          ledger.acknowledge(jobId)
+          flushReceipts()
+        }
+      }
+    }
+  }
+
+  private fun sendHeartbeat() {
+    if (configuration == null) return
+    val readiness = GatewayReadiness.inspect(this)
+    val sequence = heartbeatSequence++
+    val socket = gatewaySocket ?: return
+    val report = JSONObject()
+      .put("type", "sms_readiness")
+      .put("sequence", sequence)
+      .put("simSlotIndex", readiness.slotIndex)
+      .put("carrierLabel", readiness.carrierLabel)
+      .put("sendSmsPermission", readiness.sendSmsPermission)
+      .put("selectedSubscriptionActive", readiness.selectedSubscriptionActive)
+      .toString()
+    val heartbeat = JSONObject().put("type", "heartbeat").put("sequence", sequence).toString()
+    if (!socket.send(report) || !socket.send(heartbeat)) {
+      onSocketClosed(connectionGeneration)
+      return
+    }
+    if (!readiness.canRunForegroundService) {
+      stopGateway()
+      return
+    }
+    flushReceipts()
+    handler.removeCallbacks(heartbeatTask)
+    handler.postDelayed(heartbeatTask, HEARTBEAT_INTERVAL_MS)
+  }
+
+  private val heartbeatTask = Runnable { sendHeartbeat() }
+
+  private fun flushReceipts() {
+    val socket = gatewaySocket ?: return
+    for (receipt in ledger.pendingReceipts()) {
+      val message = JSONObject()
+        .put("type", "sms_receipt")
+        .put("jobId", receipt.jobId)
+        .put("result", receipt.result)
+        .toString()
+      if (!socket.send(message)) {
+        onSocketClosed(connectionGeneration)
+        return
+      }
+    }
+  }
+
+  private fun scheduleRecovery() {
+    handler.postDelayed({
+      if (!active) return@postDelayed
+      ledger.recoverUnfinished(System.currentTimeMillis())
+      flushReceipts()
+      scheduleRecovery()
+    }, RECOVERY_INTERVAL_MS)
+  }
+
+  private fun updateNotification(connected: Boolean) {
+    GatewayForegroundNotification.update(this, NOTIFICATION_ID, configuration, connected)
+  }
+
+  companion object {
+    const val ACTION_STOP = "dev.djaveb.bridge.gateway.STOP"
+    const val ACTION_SYNC_RECEIPTS = "dev.djaveb.bridge.gateway.SYNC_RECEIPTS"
+    private const val NOTIFICATION_ID = 5201
+    private const val INITIAL_RECONNECT_DELAY_MS = 2_000L
+    private const val MAX_RECONNECT_DELAY_MS = 60_000L
+    private const val HEARTBEAT_INTERVAL_MS = 20_000L
+    private const val RECOVERY_INTERVAL_MS = 15_000L
+    @Volatile var isRunning = false
+      private set
+    @Volatile var isConnected = false
+      private set
+    @Volatile private var stopRequested = false
+    @Volatile private var currentInstance: ManagedGatewayService? = null
+
+    fun start(context: Context) {
+      stopRequested = false
+      val intent = Intent(context, ManagedGatewayService::class.java)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
+    }
+
+    fun stop(context: Context) {
+      stopRequested = true
+      isRunning = false
+      isConnected = false
+      val instance = currentInstance
+      if (instance == null) {
+        context.startService(Intent(context, ManagedGatewayService::class.java).setAction(ACTION_STOP))
+      } else {
+        instance.handler.post { instance.stopGateway() }
+      }
+    }
+
+    fun stopAndForget(context: Context, onStopped: () -> Unit) {
+      stopRequested = true
+      isRunning = false
+      isConnected = false
+      val instance = currentInstance
+      if (instance == null) {
+        onStopped()
+      } else {
+        instance.handler.post {
+          instance.stopGateway()
+          onStopped()
+        }
+      }
+    }
+
+    fun requestReceiptSync() {
+      if (isRunning) currentInstance?.let { instance ->
+        instance.handler.post { instance.flushReceipts() }
+      }
+    }
+  }
+}
