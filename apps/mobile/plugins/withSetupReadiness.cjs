@@ -25,6 +25,17 @@ const withSetupReadiness = (config) => withDisableAutomaticSuiInitialization(wit
   if (!permissions.some((entry) => entry.$?.['android:name'] === 'android.permission.READ_PHONE_STATE')) {
     permissions.push({ $: { 'android:name': 'android.permission.READ_PHONE_STATE' } });
   }
+  const gatewayPermissions = [
+    'android.permission.SEND_SMS',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
+  ];
+  for (const permission of gatewayPermissions) {
+    if (!permissions.some((entry) => entry.$?.['android:name'] === permission)) {
+      permissions.push({ $: { 'android:name': permission } });
+    }
+  }
   manifest['uses-permission'] = permissions;
 
   const application = manifest.application?.[0];
@@ -42,6 +53,30 @@ const withSetupReadiness = (config) => withDisableAutomaticSuiInitialization(wit
   if (provider) Object.assign(provider.$, attributes);
   else providers.push({ $: attributes });
   application.provider = providers;
+
+  const services = application.service ?? [];
+  const gatewayService = services.find((entry) => entry.$?.['android:name'] === 'dev.djaveb.bridge.ManagedGatewayService');
+  const serviceAttributes = {
+    'android:name': 'dev.djaveb.bridge.ManagedGatewayService',
+    'android:enabled': 'true',
+    'android:exported': 'false',
+    'android:stopWithTask': 'false',
+    'android:foregroundServiceType': 'remoteMessaging',
+  };
+  if (gatewayService) Object.assign(gatewayService.$, serviceAttributes);
+  else services.push({ $: serviceAttributes });
+  application.service = services;
+
+  const receivers = application.receiver ?? [];
+  const smsReceiver = receivers.find((entry) => entry.$?.['android:name'] === 'dev.djaveb.bridge.GatewaySmsSentReceiver');
+  const receiverAttributes = {
+    'android:name': 'dev.djaveb.bridge.GatewaySmsSentReceiver',
+    'android:enabled': 'true',
+    'android:exported': 'false',
+  };
+  if (smsReceiver) Object.assign(smsReceiver.$, receiverAttributes);
+  else receivers.push({ $: receiverAttributes });
+  application.receiver = receivers;
 
   return modConfig;
 }));

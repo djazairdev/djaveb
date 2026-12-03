@@ -3,7 +3,13 @@
   "permissions": [
     "uses-permission: name='android.permission.INTERNET'",
     "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'",
+    "uses-permission: name='android.permission.CHANGE_WIFI_MULTICAST_STATE'",
     "uses-permission: name='android.permission.READ_PHONE_STATE'",
+    "uses-permission: name='android.permission.SEND_SMS'",
+    "uses-permission: name='android.permission.POST_NOTIFICATIONS'",
+    "uses-permission: name='android.permission.FOREGROUND_SERVICE'",
+    "uses-permission: name='android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING'",
+    "uses-permission: name='android.permission.ACCESS_LOCAL_NETWORK'",
     "uses-permission: name='moe.shizuku.manager.permission.API_V23'",
     "uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'",
     "permission: dev.djaveb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",

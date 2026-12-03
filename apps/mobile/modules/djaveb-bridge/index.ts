@@ -59,6 +59,30 @@ export type NativeLocaleSettings = Readonly<{
   systemLocale: string;
 }>;
 
+export type ManagedGatewayStatus = Readonly<{
+  sendSmsPermission: 'granted' | 'denied';
+  phoneStatePermission: 'granted' | 'denied';
+  notificationPermission: 'granted' | 'denied';
+  selectedSimSlot: number;
+  slotIndex: number;
+  carrierLabel: string;
+  selectedSubscriptionActive: boolean;
+  isDjezzyCarrier: boolean;
+  model: string;
+  osBuild: string;
+  canStart: boolean;
+  canRunForegroundService: boolean;
+  hasCredential: boolean;
+  isRunning: boolean;
+  isConnected: boolean;
+  canEncrypt: boolean;
+}>;
+
+export type ManagedGatewayDeviceInfo = Readonly<{
+  model: string;
+  osBuild: string;
+}>;
+
 export interface DjavebBridgeModule {
   ping(): string;
   getAnalyticsInstallationId(): Promise<string>;
@@ -67,6 +91,13 @@ export interface DjavebBridgeModule {
   appendAnalyticsEvent(serializedRequest: string): Promise<string>;
   getNativeTelephonyCapabilities(): Promise<NativeTelephonyCapabilities>;
   getSetupReadiness(): Promise<NativeSetupReadiness>;
+  getManagedGatewayStatus(): Promise<ManagedGatewayStatus>;
+  getManagedGatewayDeviceInfo(): Promise<ManagedGatewayDeviceInfo>;
+  configureManagedGateway(serializedConfiguration: string): Promise<boolean>;
+  requestManagedGatewayPermissions(): Promise<boolean>;
+  startManagedGateway(): Promise<ManagedGatewayStatus>;
+  stopManagedGateway(): Promise<void>;
+  forgetManagedGateway(): Promise<boolean>;
   requestShizukuPermission(): Promise<boolean>;
   verifyShizukuUserServiceIdentity(): Promise<ShizukuIdentityProbeResult>;
   cancelShizukuUserServiceIdentityProbe(): void;

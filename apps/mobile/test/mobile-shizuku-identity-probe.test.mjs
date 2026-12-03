@@ -102,5 +102,11 @@ test('setup screen exposes a deliberate identity check and remains localized', (
   for (const key of ['s02PreflightDisclaimer', 's02IdentityServiceStartFailed', 's02PermissionCallPhone', 's02PermissionCallAudioInterception', 's02TelecomCallState']) {
     assert.equal((catalog.match(new RegExp(`${key}:`, 'g')) ?? []).length, 3);
   }
-  assert.deepEqual(appConfig.android.permissions, []);
+  assert.deepEqual(appConfig.android.permissions, [
+    'android.permission.READ_PHONE_STATE',
+    'android.permission.SEND_SMS',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
+  ]);
 });

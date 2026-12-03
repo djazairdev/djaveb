@@ -31,6 +31,12 @@ test('native capability boundary contains no call, audio-capture, or Shizuku ope
   const appConfig = JSON.parse(read('app.json')).expo;
 
   assert.doesNotMatch(productionNativeSource, /TelephonyManager|ACTION_CALL|CALL_PHONE|READ_PHONE_STATE|AudioRecord|AudioTrack|Shizuku/);
-  assert.deepEqual(appConfig.android.permissions, []);
+  assert.deepEqual(appConfig.android.permissions, [
+    'android.permission.READ_PHONE_STATE',
+    'android.permission.SEND_SMS',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
+  ]);
   assert.doesNotMatch(productionNativeSource, /startCall|routeCall|dial/);
 });
