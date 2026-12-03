@@ -36,9 +36,14 @@ test('demo call form shows unavailable inline notice and a single phone field', 
   await expect(page.locator('#demo-call-type option')).toHaveCount(1);
 });
 
-test('demo call valid phone variants show the unavailable banner without a network request', async ({ page }) => {
-  const variants = ['0550123456', '+213 550 12 34 56', '00213650123456', '٠٦٥٠١٢٣٤٥٦'];
-  for (const phone of variants) {
+test('demo call valid phone variants open the confirmation modal without a network request', async ({ page }) => {
+  const variants: Array<[string, string, string]> = [
+    ['0550123456', '550123456', '+213550123456'],
+    ['+213 550 12 34 56', '550123456', '+213550123456'],
+    ['00213650123456', '650123456', '+213650123456'],
+    ['٠٦٥٠١٢٣٤٥٦', '650123456', '+213650123456'],
+  ];
+  for (const [phone, national, normalized] of variants) {
     await page.goto('/');
     await waitForDemoForm(page);
     const requests: string[] = [];
@@ -47,42 +52,47 @@ test('demo call valid phone variants show the unavailable banner without a netwo
     };
     page.on('request', listener);
     await page.locator('#demo-call-phone').fill(phone);
-    await page.locator('#demo-call-consent').check();
     await page.locator('form button[type="submit"]').click();
-    await expect(page.locator('[role="status"]')).toBeVisible();
-    await expect(page.locator('[role="status"]')).toContainText(/غير متاحة|not available yet|pas encore disponibles/);
+    const dialog = page.getByTestId('verification-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('#verify-number')).toHaveValue(national);
+    await expect(dialog.locator('#verify-number-summary')).toContainText(normalized);
     await expect(page.locator('body')).not.toContainText(/call placed successfully|تم إجراء المكالمة بنجاح|appel passé avec succès/);
     await page.waitForTimeout(400);
     const posts = requests.filter((entry) => entry.startsWith('POST'));
     page.off('request', listener);
     expect(posts).toEqual([]);
+    await page.getByTestId('verification-close').click();
+    await expect(dialog).toHaveCount(0);
     await expect(page.locator('#demo-call-phone')).toHaveValue(phone);
   }
 });
 
-test('demo call invalid phones show field errors and focus the phone field', async ({ page }) => {
+test('demo call invalid phones show field errors and never open the modal', async ({ page }) => {
   const invalidPhones = ['0412345678', '055012345', '+33612345678'];
   for (const phone of invalidPhones) {
     await page.goto('/');
     await waitForDemoForm(page);
     await page.locator('#demo-call-phone').fill(phone);
-    await page.locator('#demo-call-consent').check();
     await page.locator('form button[type="submit"]').click();
     await expect(page.locator('#demo-call-phone-error')).toBeVisible();
     await expect(page.locator('[role="status"]')).toHaveCount(0);
+    await expect(page.getByTestId('verification-dialog')).toHaveCount(0);
     await expect(page.locator('#demo-call-phone')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#demo-call-phone')).toBeFocused();
   }
 });
 
-test('demo call submission without consent is blocked with a consent error', async ({ page }) => {
+test('demo call form opens the modal directly with consent collected inside', async ({ page }) => {
   await page.goto('/');
   await waitForDemoForm(page);
+  await expect(page.locator('#demo-call-consent')).toHaveCount(0);
   await page.locator('#demo-call-phone').fill('0550123456');
   await page.locator('form button[type="submit"]').click();
-  await expect(page.locator('#demo-call-consent-error')).toBeVisible();
-  await expect(page.locator('[role="status"]')).toHaveCount(0);
-  await expect(page.locator('#demo-call-consent')).toHaveAttribute('aria-invalid', 'true');
+  const dialog = page.getByTestId('verification-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#verify-consent')).toBeVisible();
+  await expect(dialog.locator('#verify-send')).toBeEnabled();
 });
 
 test('demo call language radiogroup supports arrow-key selection', async ({ page }) => {

@@ -11,3 +11,45 @@ body {
   color: var(--djaveb-ink);
   background: var(--djaveb-paper);
 }
+
+.djaveb-modal-backdrop {
+  animation: djaveb-fade-in 180ms ease-out;
+}
+
+.djaveb-modal-panel {
+  animation: djaveb-rise-in 220ms ease-out;
+}
+
+.djaveb-modal-progress-fill {
+  transition: width 240ms ease-out;
+}
+
+@keyframes djaveb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes djaveb-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .djaveb-modal-backdrop,
+  .djaveb-modal-panel {
+    animation: none;
+  }
+  .djaveb-modal-progress-fill {
+    transition: none;
+  }
+}
