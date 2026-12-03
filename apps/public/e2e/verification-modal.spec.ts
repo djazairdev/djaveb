@@ -179,7 +179,7 @@ test('modal localizes across ar, fr, and en with matching direction', async ({ p
   ];
   for (const { locale, dir, title } of cases) {
     await page.context().clearCookies();
-    await page.context().addCookies([{ name: 'djaveb.locale', value: locale, domain: '127.0.0.1', path: '/' }]);
+    await page.context().addCookies([{ name: 'djaveb.locale', value: locale, domain: 'localhost', path: '/' }]);
     await openModal(page);
     await expect(page.locator('html')).toHaveAttribute('dir', dir);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);

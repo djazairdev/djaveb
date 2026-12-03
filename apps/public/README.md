@@ -10,4 +10,4 @@ Run the app checks from the repository root after installing the frozen workspac
 - `nx run public:typecheck` typechecks the app after building the generated route tree.
 - `nx run public:test` runs the Node contract tests for the public i18n surface.
 - `nx run public:lint` runs ESLint with the workspace boundary and comment rules.
-- `nx run public:e2e` runs the Playwright landing checks against a local dev server.
+- `nx run public:e2e` runs the Playwright landing checks against local Workers (API plus public app) via `e2e/local-workers.mjs`; see `e2e/README.md` for the topology and blocked coverage.

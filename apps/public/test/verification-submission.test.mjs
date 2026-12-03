@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { createApiClient } from '@djaveb/api-client';
 import {
   buildVerificationSubmission,
+  demoVerificationServiceStatus,
   initialTurnstileStatus,
   reduceTurnstileStatus,
   toNationalDisplay,
@@ -127,3 +129,23 @@ test('turnstile machine ignores stale events and never leaves unavailable', () =
   assert.equal(reduceTurnstileStatus('error', 'expired'), 'error');
 });
 
+test('typed client exposes only the landed admission methods while submission stays unavailable', () => {
+  assert.equal(demoVerificationServiceStatus(), 'unavailable');
+  const client = createApiClient({ baseUrl: 'http://localhost' });
+  const names = Object.keys(client);
+  const landed = [
+    'getDemoVerificationTurnstileConfig',
+    'createDemoVerification',
+    'getDemoVerification',
+    'resendDemoVerification',
+    'invalidateDemoVerification',
+  ];
+  for (const name of landed) {
+    assert.ok(names.includes(name));
+  }
+  for (const name of names) {
+    if (/demo/i.test(name) || /verification/i.test(name)) {
+      assert.ok(landed.includes(name));
+    }
+  }
+});
