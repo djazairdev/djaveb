@@ -7,6 +7,7 @@ import type { ActiveVerification, PendingVerificationInvalidation, VerificationD
 import { CallHandoffStep } from './CallHandoffStep';
 import { CallStatusStep } from './CallStatusStep';
 import { ConfirmCallStep } from './ConfirmCallStep';
+import { FeedbackStep } from './FeedbackStep';
 import { OtpCodeStep } from './OtpCodeStep';
 
 const steps: ReadonlyArray<{
@@ -51,8 +52,11 @@ export const VerificationModal = ({
   const queuedCallId = callHandoff !== null && callHandoff.status === 'call_queued' ? callHandoff.callId : null;
   const unavailableHandoff = callHandoff !== null && callHandoff.status === 'call_unavailable' ? callHandoff : null;
   const callRead = useCallStatusPoll(null, verification);
-  const activeStep: VerificationStepId = stepForVerification(verification === null ? null : verification.snapshot);
-  const [, setCompletedCallId] = useState<string | null>(null);
+  const [completedCallId, setCompletedCallId] = useState<string | null>(null);
+  const showFeedback = queuedCallId !== null && completedCallId === queuedCallId;
+  const activeStep: VerificationStepId = showFeedback
+    ? 'feedback'
+    : stepForVerification(verification === null ? null : verification.snapshot);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -224,6 +228,16 @@ export const VerificationModal = ({
             {activeStep === 'call' ? liveCallStep : null}
             {activeStep === 'call' && unavailableHandoff !== null ? (
               <CallHandoffStep locale={locale} handoff={unavailableHandoff} onDone={onClose} />
+            ) : null}
+            {activeStep === 'feedback' && showFeedback && verification !== null && queuedCallId !== null ? (
+              <FeedbackStep
+                locale={locale}
+                callId={queuedCallId}
+                terminalCallState={callRead.report?.state ?? null}
+                grant={verification.grant}
+                writer={null}
+                onClose={onClose}
+              />
             ) : null}
           </div>
         </div>

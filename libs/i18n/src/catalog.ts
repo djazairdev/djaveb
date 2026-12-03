@@ -1,4 +1,5 @@
 import { callStatusCatalog } from './call-status-catalog.ts';
+import { feedbackCatalog } from './feedback-catalog.ts';
 import { landingCatalog } from './landing-catalog.ts';
 import { setupCatalog } from './setup-catalog.ts';
 import { verifyCatalog } from './verify-catalog.ts';
@@ -64,6 +65,7 @@ export const localeCatalog = {
     ...callStatusCatalog.ar,
     ...landingCatalog.ar,
     ...verifyCatalog.ar,
+    ...feedbackCatalog.ar,
     ...welcomeCatalog.ar,
     ...workflowCatalog.ar,
   },
@@ -125,6 +127,7 @@ export const localeCatalog = {
     ...callStatusCatalog.fr,
     ...landingCatalog.fr,
     ...verifyCatalog.fr,
+    ...feedbackCatalog.fr,
     ...welcomeCatalog.fr,
     ...workflowCatalog.fr,
   },
@@ -186,6 +189,7 @@ export const localeCatalog = {
     ...callStatusCatalog.en,
     ...landingCatalog.en,
     ...verifyCatalog.en,
+    ...feedbackCatalog.en,
     ...welcomeCatalog.en,
     ...workflowCatalog.en,
   },

@@ -124,6 +124,81 @@ export interface CallStatusReport {
   cancelOffered: boolean;
 }
 
+export type FeedbackRatingKey = 'overall' | 'darija' | 'voice' | 'speed';
+
+export type FeedbackRating = 1 | 2 | 3 | 4 | 5;
+
+export type FeedbackVisitorKind = 'business' | 'testing';
+
+export type FeedbackBusinessType = 'online-store' | 'local-shop' | 'restaurant-cafe' | 'services' | 'other';
+
+export type FeedbackCallVolume = 'volume-0-10' | 'volume-11-50' | 'volume-51-200' | 'volume-200-plus';
+
+export type FeedbackCallingProcess = 'manual-calls' | 'customer-messages' | 'no-followup' | 'other-process';
+
+export interface FeedbackRatings {
+  overall: FeedbackRating | null;
+  darija: FeedbackRating | null;
+  voice: FeedbackRating | null;
+  speed: FeedbackRating | null;
+}
+
+export interface FeedbackBusinessAnswers {
+  businessType: FeedbackBusinessType | null;
+  dailyCallVolume: FeedbackCallVolume | null;
+  currentProcess: FeedbackCallingProcess | null;
+}
+
+export interface FeedbackDraft {
+  ratings: FeedbackRatings;
+  visitorKind: FeedbackVisitorKind | null;
+  business: FeedbackBusinessAnswers;
+}
+
+export interface FeedbackBusinessBody {
+  businessType: FeedbackBusinessType;
+  dailyCallVolume: FeedbackCallVolume;
+  currentProcess: FeedbackCallingProcess;
+}
+
+export interface FeedbackSubmissionBody {
+  callId: string;
+  ratings: FeedbackRatings;
+  visitorKind: FeedbackVisitorKind;
+  business: FeedbackBusinessBody | null;
+}
+
+export interface FeedbackSubmissionReady {
+  status: 'ready';
+  body: FeedbackSubmissionBody;
+}
+
+export interface FeedbackSubmissionBlocked {
+  status: 'blocked';
+  callIssue: boolean;
+  visitorIssue: boolean;
+  businessIssue: boolean;
+}
+
+export type FeedbackSubmission = FeedbackSubmissionReady | FeedbackSubmissionBlocked;
+
+export interface FeedbackReceipt {
+  receivedAtMs: number;
+}
+
+export interface FeedbackWriter {
+  send: (input: {
+    body: FeedbackSubmissionBody;
+    grant: string;
+    idempotencyKey: string;
+    signal: AbortSignal;
+  }) => Promise<FeedbackReceipt>;
+}
+
+export type FeedbackOutcome =
+  | { outcome: 'received'; receipt: FeedbackReceipt }
+  | { outcome: 'failed'; message: string }
+  | { outcome: 'unavailable' };
 
 export type CallStatusPhase = 'loading' | 'live' | 'stale' | 'unavailable';
 
