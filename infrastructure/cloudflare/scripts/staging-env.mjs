@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const LOCAL_KEYS = new Set(['CLOUDFLARE_ACCOUNT_ID', 'BETTER_AUTH_SECRET', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY']);
+const LOCAL_KEYS = new Set([
+  'CLOUDFLARE_ACCOUNT_ID', 'BETTER_AUTH_SECRET', 'DEMO_SMS_ENCRYPTION_KEY', 'TURNSTILE_SITE_KEY',
+  'TURNSTILE_SECRET_KEY', 'DEMO_SMS_GATEWAY_ORGANIZATION_ID', 'DEMO_SMS_GATEWAY_DEVICE_ID',
+]);
 
 /**
  * Load only approved staging inputs from the ignored dashboard .dev.vars file.

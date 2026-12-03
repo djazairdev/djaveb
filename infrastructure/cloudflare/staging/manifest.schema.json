@@ -64,12 +64,13 @@
     "task2Staging": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "decisionDocument", "authorizedAt", "hostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxDeployments", "maxEmailMessagesPerDay", "maxProviderRequests"],
+      "required": ["status", "decisionDocument", "authorizedAt", "hostname", "publicHostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxDeployments", "maxEmailMessagesPerDay", "maxProviderRequests"],
       "properties": {
         "status": { "const": "authorized" },
         "decisionDocument": { "const": "docs/compliance/task2-staging-authorization.md" },
         "authorizedAt": { "type": "string", "format": "date-time" },
         "hostname": { "const": "staging.ksarjs.com" },
+        "publicHostname": { "const": "djaveb.ksarjs.com" },
         "zoneName": { "const": "ksarjs.com" },
         "zoneId": { "const": "dda73c13b61d11a16bd2104c8e986a62" },
         "accountIdSource": { "const": "apps/dashboard/.dev.vars:CLOUDFLARE_ACCOUNT_ID" },
@@ -85,7 +86,7 @@
     "w06RunApiStaging": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "decisionDocument", "authorizedAt", "githubEnvironment", "maxDeployments", "maxApiRequests", "maxApiRequestsPerAttempt", "maxConcurrency"],
+      "required": ["status", "decisionDocument", "authorizedAt", "githubEnvironment", "maxDeployments", "maxApiRequests", "maxApiRequestsPerAttempt", "maxConcurrency", "apiRequestPlan"],
       "properties": {
         "status": { "const": "authorized" },
         "decisionDocument": { "const": "docs/compliance/d03-test-authorization.md" },
@@ -94,7 +95,18 @@
         "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 3 },
         "maxApiRequests": { "type": "integer", "minimum": 1, "maximum": 25 },
         "maxApiRequestsPerAttempt": { "type": "integer", "minimum": 1, "maximum": 8 },
-        "maxConcurrency": { "const": 1 }
+        "maxConcurrency": { "const": 1 },
+        "apiRequestPlan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stagingAccessSmokeRequests", "publicConfigSmokeRequests", "verificationFlowRequests", "totalApiRequestsPerAttempt"],
+          "properties": {
+            "stagingAccessSmokeRequests": { "const": 2 },
+            "publicConfigSmokeRequests": { "const": 1 },
+            "verificationFlowRequests": { "const": 5 },
+            "totalApiRequestsPerAttempt": { "const": 8 }
+          }
+        }
       }
     },
     "deployment": {
@@ -134,7 +146,7 @@
           "entrypoint": { "type": "string", "minLength": 1 },
           "entrypointPath": { "type": "string", "minLength": 1 },
           "configPath": { "type": "string", "minLength": 1 },
-          "routeTemplate": { "enum": ["${STAGING_HOSTNAME}", "${STAGING_HOSTNAME}/api/*"] },
+          "routeTemplate": { "enum": ["${STAGING_HOSTNAME}", "${STAGING_HOSTNAME}/api/*", "${PUBLIC_HOSTNAME}"] },
           "route": { "type": ["string", "null"] },
           "status": { "enum": ["planned", "ready"] }
         }
@@ -159,7 +171,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["binding", "kind", "name", "workerService", "resourceId", "status"],
+      "required": ["binding", "kind", "name", "workerService", "resourceId", "status"],
         "properties": {
           "binding": { "type": "string", "minLength": 1 },
         "kind": { "enum": ["d1", "email_send_binding", "durable_object_namespace", "queue_producer", "queue_dead_letter"] },

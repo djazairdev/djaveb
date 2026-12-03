@@ -24,6 +24,14 @@ export function validateStagingManifest(
     > manifest.w06RunApiStaging?.maxApiRequests) {
     errors.push('W06 maximum application requests per deployment attempt exceed the authorized total');
   }
+  const requestPlan = manifest.w06RunApiStaging?.apiRequestPlan;
+  const plannedRequests = (requestPlan?.stagingAccessSmokeRequests ?? 0)
+    + (requestPlan?.publicConfigSmokeRequests ?? 0)
+    + (requestPlan?.verificationFlowRequests ?? 0);
+  if (plannedRequests !== requestPlan?.totalApiRequestsPerAttempt
+      || plannedRequests > manifest.w06RunApiStaging?.maxApiRequestsPerAttempt) {
+    errors.push('The staging smoke and one verification journey exceed the founder-authorized per-attempt API request cap');
+  }
 
   const configs = checkLocalSafety(manifest, rootDirectory, errors, mode);
   if (mode === 'preflight' || mode === 'deploy-ready' || mode === 'deploy') {
@@ -47,6 +55,12 @@ export function validateStagingManifest(
     if (!nonEmpty(env.BETTER_AUTH_SECRET) || env.BETTER_AUTH_SECRET.length < 32) {
       errors.push('The Better Auth runtime secret must be at least 32 characters');
     }
+    if (!nonEmpty(env.DEMO_SMS_ENCRYPTION_KEY) || env.DEMO_SMS_ENCRYPTION_KEY.length < 32) {
+      errors.push('The demo SMS encryption secret must be at least 32 characters');
+    }
+    for (const key of ['DEMO_SMS_GATEWAY_ORGANIZATION_ID', 'DEMO_SMS_GATEWAY_DEVICE_ID']) {
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(env[key] ?? '')) errors.push(`A valid protected ${key} is required`);
+    }
     const apiConfig = [...configs.values()].find((config) => config.name === 'djaveb-api-staging');
     const emailBinding = apiConfig?.send_email?.find((binding) => binding.name === 'EMAIL');
     if (emailBinding?.allowed_sender_addresses?.length !== 1 ||
@@ -59,6 +73,15 @@ export function validateStagingManifest(
     }
     if (String(apiConfig?.vars?.AUTH_EMAIL_DAILY_LIMIT ?? '') !== String(manifest.task2Staging?.maxEmailMessagesPerDay)) {
       errors.push('Generated email daily limit does not match the Task 2 cap');
+    }
+    if (apiConfig?.vars?.DEMO_VERIFICATION_ORIGIN !== `https://${manifest.task2Staging?.publicHostname}`) {
+      errors.push('Demo verification Origin must match the exact approved public hostname');
+    }
+    if ((apiConfig?.secrets?.required ?? []).includes('DEMO_SMS_ENCRYPTION_KEY') !== true) {
+      errors.push('The API must require the dedicated demo SMS encryption secret');
+    }
+    if ((apiConfig?.queues?.producers ?? []).some((binding) => binding.binding === 'CALL_JOBS')) {
+      errors.push('Call-job Queue bindings must remain disabled behind D-19');
     }
   }
 

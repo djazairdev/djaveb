@@ -12,14 +12,15 @@ const REQUIRED_SCHEMA_FIELDS = Object.freeze({
     'maxRuntimeMinutes', 'maxConcurrency', 'maxSpendUsd',
   ],
   task2Staging: [
-    'status', 'decisionDocument', 'authorizedAt', 'hostname', 'zoneName', 'zoneId', 'accountIdSource',
+    'status', 'decisionDocument', 'authorizedAt', 'hostname', 'publicHostname', 'zoneName', 'zoneId', 'accountIdSource',
     'd1DatabaseName', 'd1DatabaseId', 'emailSender', 'recipientPolicy', 'maxDeployments',
     'maxEmailMessagesPerDay', 'maxProviderRequests',
   ],
   w06RunApiStaging: [
     'status', 'decisionDocument', 'authorizedAt', 'githubEnvironment', 'maxDeployments',
-    'maxApiRequests', 'maxApiRequestsPerAttempt', 'maxConcurrency',
+    'maxApiRequests', 'maxApiRequestsPerAttempt', 'maxConcurrency', 'apiRequestPlan',
   ],
+  apiRequestPlan: ['stagingAccessSmokeRequests', 'publicConfigSmokeRequests', 'verificationFlowRequests', 'totalApiRequestsPerAttempt'],
   deployment: ['enabled', 'trigger', 'githubEnvironment', 'workersDev', 'routes', 'requiredResources', 'accessControl'],
   accessControl: ['status', 'provider', 'applicationId', 'hostname'],
   worker: ['serviceName', 'role', 'entrypoint', 'entrypointPath', 'configPath', 'routeTemplate', 'route', 'status'],
@@ -49,6 +50,7 @@ function validateSchemaContract(schema, errors) {
     ['authorization', schema?.properties?.authorization],
     ['task2Staging', schema?.properties?.task2Staging],
     ['w06RunApiStaging', schema?.properties?.w06RunApiStaging],
+    ['apiRequestPlan', schema?.properties?.w06RunApiStaging?.properties?.apiRequestPlan],
     ['deployment', schema?.properties?.deployment],
     ['accessControl', schema?.properties?.deployment?.properties?.accessControl],
     ['worker', schema?.properties?.workers?.items],
@@ -138,7 +140,7 @@ export function validateManifestSchema(manifest, rootDirectory, errors) {
   validateSchemaContract(schema, errors);
   validateValueAgainstSchema(manifest, schema, 'manifest', errors);
 }
-export const WORKER_SERVICE_NAMES = ['djaveb-dashboard-staging', 'djaveb-api-staging'];
+export const WORKER_SERVICE_NAMES = ['djaveb-dashboard-staging', 'djaveb-api-staging', 'djaveb-public-staging'];
 export const REQUIRED_APP_ROOTS = [
   'api',
   'call-jobs',

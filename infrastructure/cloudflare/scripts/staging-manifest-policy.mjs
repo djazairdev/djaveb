@@ -42,14 +42,21 @@ export function checkDeployApproval(manifest, rootDirectory, configs, errors, no
     errors.push('A configured Cloudflare Access application covering the staging hostname is required');
   }
   const routes = manifest.deployment?.routes ?? [];
-  const expectedRoutes = [approval.hostname, `${approval.hostname}/api/*`];
-  if (expectedRoutes.length !== 2 || JSON.stringify([...routes].sort()) !== JSON.stringify([...expectedRoutes].sort())) {
-    errors.push('Task 2 ingress must route the hostname root to the dashboard and /api/* to the API');
+  const expectedRoutes = [
+    approval.hostname,
+    `${approval.hostname}/api/*`,
+    approval.publicHostname,
+    `${approval.publicHostname}/api/v1/demo-verification-config*`,
+    `${approval.publicHostname}/api/v1/demo-verifications*`,
+  ];
+  if (expectedRoutes.some((route) => !nonEmpty(route))
+      || JSON.stringify([...routes].sort()) !== JSON.stringify([...expectedRoutes].sort())) {
+    errors.push('Staging must preserve Access-protected ingress and expose only the approved public demo OTP API paths');
   }
   for (const worker of manifest.workers ?? []) {
     const expected = worker.serviceName === 'djaveb-dashboard-staging'
       ? access.hostname
-      : `${access.hostname}/api/*`;
+      : worker.serviceName === 'djaveb-api-staging' ? `${access.hostname}/api/*` : approval.publicHostname;
     if (worker.route !== expected) errors.push(`${worker.serviceName} must use its Task 2 same-origin route`);
   }
 

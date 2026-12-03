@@ -94,8 +94,11 @@ jobs:
           STAGING_HOSTNAME: ${{ vars.STAGING_HOSTNAME }}
           STAGING_ACCESS_SERVICE_TOKEN_ID: ${{ vars.STAGING_ACCESS_SERVICE_TOKEN_ID }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          DEMO_SMS_GATEWAY_ORGANIZATION_ID: ${{ vars.DEMO_SMS_GATEWAY_ORGANIZATION_ID }}
+          DEMO_SMS_GATEWAY_DEVICE_ID: ${{ vars.DEMO_SMS_GATEWAY_DEVICE_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          DEMO_SMS_ENCRYPTION_KEY: ${{ secrets.DEMO_SMS_ENCRYPTION_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           STAGING_ACCESS_ALLOWED_EMAIL: ${{ secrets.STAGING_ACCESS_ALLOWED_EMAIL }}
           STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
@@ -111,6 +114,9 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          DEMO_SMS_GATEWAY_ORGANIZATION_ID: ${{ vars.DEMO_SMS_GATEWAY_ORGANIZATION_ID }}
+          DEMO_SMS_GATEWAY_DEVICE_ID: ${{ vars.DEMO_SMS_GATEWAY_DEVICE_ID }}
+          DEMO_SMS_ENCRYPTION_KEY: ${{ secrets.DEMO_SMS_ENCRYPTION_KEY }}
 
       - name: Verify Cloudflare Access application and policies
         run: node infrastructure/cloudflare/scripts/verify-staging-access.mjs
@@ -121,12 +127,25 @@ jobs:
           STAGING_ACCESS_ALLOWED_EMAIL: ${{ secrets.STAGING_ACCESS_ALLOWED_EMAIL }}
           STAGING_ACCESS_SERVICE_TOKEN_ID: ${{ vars.STAGING_ACCESS_SERVICE_TOKEN_ID }}
 
+      - name: Build public demo Worker with approved staging config
+        run: CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH=wrangler.staging.generated.jsonc pnpm run build
+        working-directory: apps/public
+
+      - name: Verify emitted public demo Worker config and assets
+        run: node infrastructure/cloudflare/scripts/verify-public-demo-build.mjs
+
       - name: Build dashboard with approved staging Wrangler config
         run: CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH=wrangler.staging.generated.jsonc pnpm run build
         working-directory: apps/dashboard
 
       - name: Verify emitted dashboard Worker config and assets
         run: node infrastructure/cloudflare/scripts/verify-dashboard-build.mjs
+
+      - name: Provision only manifest-approved demo SMS Queues
+        run: node infrastructure/cloudflare/scripts/ensure-staging-demo-sms-queues.mjs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Apply Task 2 D1 migrations
         run: pnpm exec wrangler d1 migrations apply djaveb-staging --remote --config wrangler.staging.generated.jsonc
@@ -141,7 +160,7 @@ jobs:
           secret_file="$(mktemp)"
           trap 'rm -f "$secret_file"' EXIT
           chmod 600 "$secret_file"
-          node -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET, TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY }), { mode: 0o600 })' "$secret_file"
+          node -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET, TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY, DEMO_SMS_ENCRYPTION_KEY: process.env.DEMO_SMS_ENCRYPTION_KEY }), { mode: 0o600 })' "$secret_file"
           pnpm exec wrangler deploy --config wrangler.staging.bootstrap.generated.jsonc --secrets-file "$secret_file"
         working-directory: apps/api
         env:
@@ -149,10 +168,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          DEMO_SMS_ENCRYPTION_KEY: ${{ secrets.DEMO_SMS_ENCRYPTION_KEY }}
 
       - name: Deploy dashboard Worker and provision Custom Domain
         run: pnpm exec wrangler deploy --config dist/server/wrangler.json
         working-directory: apps/dashboard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy public demo Worker before exposing OTP API paths
+        run: pnpm exec wrangler deploy --config dist/server/wrangler.json
+        working-directory: apps/public
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -163,7 +190,7 @@ jobs:
           secret_file="$(mktemp)"
           trap 'rm -f "$secret_file"' EXIT
           chmod 600 "$secret_file"
-          node -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET, TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY }), { mode: 0o600 })' "$secret_file"
+          node -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET, TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY, DEMO_SMS_ENCRYPTION_KEY: process.env.DEMO_SMS_ENCRYPTION_KEY }), { mode: 0o600 })' "$secret_file"
           pnpm exec wrangler deploy --config wrangler.staging.generated.jsonc --secrets-file "$secret_file"
         working-directory: apps/api
         env:
@@ -171,6 +198,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          DEMO_SMS_ENCRYPTION_KEY: ${{ secrets.DEMO_SMS_ENCRYPTION_KEY }}
 
       - name: Verify protected staging ingress
         run: node infrastructure/cloudflare/scripts/smoke-staging.mjs
@@ -178,3 +206,8 @@ jobs:
           STAGING_APP_ORIGIN: https://${{ vars.STAGING_HOSTNAME }}
           ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
           ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
+
+      - name: Verify public demo and deny internal API paths
+        run: node infrastructure/cloudflare/scripts/smoke-public-demo.mjs
+        env:
+          PUBLIC_DEMO_ORIGIN: https://djaveb.ksarjs.com

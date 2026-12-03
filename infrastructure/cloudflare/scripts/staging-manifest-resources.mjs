@@ -60,7 +60,7 @@ export function checkResourceConfiguration(manifest, configs, errors, mode) {
     if (planned && resource.resourceId !== null) {
       errors.push(`${resource.binding} is planned but already has a resource ID`);
     }
-    if (resource.status === 'enabled' && resource.kind !== 'email_send_binding' && !explicitId(resource.resourceId)) {
+    if (resource.status === 'enabled' && resource.kind === 'd1' && !explicitId(resource.resourceId)) {
       errors.push(`${resource.binding} is enabled without an explicit resource ID`);
     }
     if (!worker || !bindings) {
@@ -117,7 +117,7 @@ export function checkResourceConfiguration(manifest, configs, errors, mode) {
 export function checkWorkerConfigs(manifest, rootDirectory, configs, errors, mode) {
   const serviceNames = (manifest.workers ?? []).map((worker) => worker.serviceName);
   if (JSON.stringify(serviceNames) !== JSON.stringify(WORKER_SERVICE_NAMES)) {
-    errors.push(`Only the dashboard and API Workers may be scaffolded in Task 0`);
+    errors.push('Only the approved dashboard, API, and public Workers may be scaffolded for staging');
   }
 
   for (const worker of manifest.workers ?? []) {
@@ -150,9 +150,13 @@ export function checkWorkerConfigs(manifest, rootDirectory, configs, errors, mod
     const configuredRoutePatterns = configuredRoutes(config, worker.serviceName, errors);
     const expectedRoute = worker.route ?? null;
     const hasGeneratedRoutes = configPath === generatedConfigPath;
-    if ((hasGeneratedRoutes || configuredRoutePatterns.length > 0) &&
-        (configuredRoutePatterns.length > 1 || (configuredRoutePatterns[0] ?? null) !== expectedRoute)) {
-      errors.push(`${worker.serviceName} route(s) must exactly match its approved manifest route`);
+    const approvedRoutes = worker.serviceName === 'djaveb-api-staging'
+      ? (manifest.deployment?.routes ?? []).filter((route) => route.startsWith(`${manifest.task2Staging?.hostname}/api/`)
+        || route.startsWith(`${manifest.task2Staging?.publicHostname}/api/`))
+      : [expectedRoute].filter(Boolean);
+    if ((hasGeneratedRoutes || configuredRoutePatterns.length > 0)
+        && JSON.stringify([...configuredRoutePatterns].sort()) !== JSON.stringify([...approvedRoutes].sort())) {
+      errors.push(`${worker.serviceName} route(s) must exactly match its approved manifest route set`);
     }
     for (const configuredRoute of configuredRoutePatterns) {
       if (!(manifest.deployment?.routes ?? []).includes(configuredRoute)) {
@@ -166,10 +170,17 @@ export function checkWorkerConfigs(manifest, rootDirectory, configs, errors, mod
         errors.push('Dashboard staging hostname must be configured as a Cloudflare Custom Domain');
       }
     }
+    if (hasGeneratedRoutes && worker.serviceName === 'djaveb-public-staging') {
+      const customDomain = config.routes?.find((route) => route?.pattern === expectedRoute);
+      if (customDomain?.custom_domain !== true || 'zone_id' in (customDomain ?? {})) {
+        errors.push('Public demo hostname must be configured as a Cloudflare Custom Domain');
+      }
+    }
     if (hasGeneratedRoutes && worker.serviceName === 'djaveb-api-staging') {
-      const apiRoute = config.routes?.find((route) => route?.pattern === expectedRoute);
-      if (apiRoute?.custom_domain === true || apiRoute?.zone_id !== manifest.task2Staging?.zoneId) {
-        errors.push('API staging ingress must use the approved zone-scoped /api route');
+      const apiRoutes = config.routes?.filter((route) => approvedRoutes.includes(route?.pattern));
+      if (apiRoutes?.length !== approvedRoutes.length || apiRoutes.some((route) =>
+        route?.custom_domain === true || route?.zone_id !== manifest.task2Staging?.zoneId)) {
+        errors.push('API staging and public demo ingress must use only the approved zone-scoped API paths');
       }
     }
 
@@ -178,6 +189,9 @@ export function checkWorkerConfigs(manifest, rootDirectory, configs, errors, mod
     }
     if (worker.routeTemplate === '${STAGING_HOSTNAME}/api/*' && worker.serviceName !== 'djaveb-api-staging') {
       errors.push(`${worker.serviceName} has a mismatched route template`);
+    }
+    if (worker.routeTemplate === '${PUBLIC_HOSTNAME}' && worker.serviceName !== 'djaveb-public-staging') {
+      errors.push(`${worker.serviceName} has a mismatched public route template`);
     }
   }
 
@@ -198,7 +212,10 @@ export function checkWorkerConfigs(manifest, rootDirectory, configs, errors, mod
         }
         if (JSON.stringify(bootstrap.d1_databases ?? []) !== JSON.stringify(apiConfig?.d1_databases ?? []) ||
             JSON.stringify(bootstrap.send_email ?? []) !== JSON.stringify(apiConfig?.send_email ?? []) ||
-            JSON.stringify(bootstrap.secrets ?? {}) !== JSON.stringify(apiConfig?.secrets ?? {})) {
+            JSON.stringify(bootstrap.secrets ?? {}) !== JSON.stringify(apiConfig?.secrets ?? {}) ||
+            JSON.stringify(bootstrap.durable_objects ?? {}) !== JSON.stringify(apiConfig?.durable_objects ?? {}) ||
+            JSON.stringify(bootstrap.queues ?? {}) !== JSON.stringify(apiConfig?.queues ?? {}) ||
+            JSON.stringify(bootstrap.vars ?? {}) !== JSON.stringify(apiConfig?.vars ?? {})) {
           errors.push('API bootstrap and routed config must share the same approved runtime bindings and secrets');
         }
       }

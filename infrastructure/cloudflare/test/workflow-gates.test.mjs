@@ -37,7 +37,7 @@ test('staging deploy is manual, gated, staging-only, and uses a protected GitHub
   assert.match(workflow, /CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /CLOUDFLARE_ACCOUNT_ID/);
   assert.match(workflow, /wrangler d1 migrations apply/);
-  assert.equal((workflow.match(/pnpm exec wrangler deploy/g) ?? []).length, 3);
+  assert.equal((workflow.match(/pnpm exec wrangler deploy/g) ?? []).length, 4);
   assert.equal((workflow.match(/--secrets-file "\$secret_file"/g) ?? []).length, 2);
   assert.match(workflow, /secret_file="\$\(mktemp\)"[\s\S]*?chmod 600 "\$secret_file"[\s\S]*?trap 'rm -f "\$secret_file"' EXIT/);
   assert.doesNotMatch(workflow, /wrangler secret put/);

@@ -53,10 +53,10 @@ test('founder Task 2 authorization remains effective while D-03 status is pendin
 
 test('pending resources cannot carry IDs that might be deployed accidentally', () => {
   const manifest = readManifest();
-  manifest.resources.find((resource) => resource.binding === 'DEVICE_COORDINATOR').resourceId = '0123456789abcdef0123456789abcdef';
+  manifest.resources.find((resource) => resource.binding === 'CALL_JOBS').resourceId = '0123456789abcdef0123456789abcdef';
 
   const errors = validateStagingManifest(manifest, { rootDirectory });
-  assert.ok(errors.some((error) => error.includes('DEVICE_COORDINATOR is planned but already has a resource ID')));
+  assert.ok(errors.some((error) => error.includes('CALL_JOBS is planned but already has a resource ID')));
 });
 
 test('D-19 resources remain deferred from initial Task 1 deployment preflight', () => {
