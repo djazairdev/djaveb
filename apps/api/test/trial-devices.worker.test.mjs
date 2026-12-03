@@ -9,6 +9,7 @@ const organizationB = 'identity-org-b';
 const ownerA = 'identity-owner-a';
 const ownerB = 'identity-owner-b';
 const viewerA = 'identity-viewer-a';
+const managerA = 'identity-manager-a';
 const timestamp = 1_730_000_000_000;
 
 const makeSession = (userId, email, organizationId) => ({
@@ -32,6 +33,7 @@ const createFixture = () => {
     ['owner-a', makeSession(ownerA, 'owner-a@example.test', organizationA)],
     ['owner-b', makeSession(ownerB, 'owner-b@example.test', organizationB)],
     ['viewer-a', makeSession(viewerA, 'viewer-a@example.test', organizationA)],
+    ['manager-a', makeSession(managerA, 'manager-a@example.test', organizationA)],
   ]);
   const app = createApiApp(async (_environment, headers) => {
     const token = headers.get('cookie')?.match(/(?:^|;\s*)test_session=([^;]+)/)?.[1];
@@ -51,7 +53,9 @@ const createFixture = () => {
 const clearIdentityData = async () => {
   await env.DB.prepare('DELETE FROM auth_rate_limit').run();
   await env.DB.prepare('DELETE FROM organization WHERE id IN (?, ?)').bind(organizationA, organizationB).run();
-  await env.DB.prepare('DELETE FROM user WHERE id IN (?, ?, ?)').bind(ownerA, ownerB, viewerA).run();
+  await env.DB.prepare('DELETE FROM user WHERE id IN (?, ?, ?, ?)').bind(ownerA, ownerB, viewerA, managerA).run();
+  await env.DB.prepare(`UPDATE call_global_budget SET reserved_minor = 0, spent_minor = 0, updated_at = ? WHERE id = 'global'`)
+    .bind(Date.now()).run();
 };
 
 const tokenDigest = async (token) => {
@@ -72,6 +76,7 @@ beforeEach(async () => {
   await insertIdentity({ userId: ownerA, email: 'owner-a@example.test', organizationId: organizationA, role: 'owner' });
   await insertIdentity({ userId: ownerB, email: 'owner-b@example.test', organizationId: organizationB, role: 'owner' });
   await insertIdentity({ userId: viewerA, email: 'viewer-a@example.test', organizationId: organizationA, role: 'viewer' });
+  await insertIdentity({ userId: managerA, email: 'manager-a@example.test', organizationId: organizationA, role: 'operations_manager' });
 });
 
 afterEach(async () => {
@@ -199,25 +204,21 @@ describe('A02 and A04 trial/device identity on Miniflare D1', () => {
       .bind(organizationA).first()).resolves.toEqual({ count: 4 });
   });
 
-  it('keeps pairing tokens tenant-scoped and does not consume them on unauthorized or cross-tenant attempts', async () => {
+  it('keeps pairing tokens tenant-scoped and consumes them once through the device credential flow', async () => {
     const { request } = createFixture();
     const issued = await request('/api/v1/devices/pairing-tokens', 'owner-a', { method: 'POST', body: '{}' });
     const pairingToken = (await issued.json()).pairingToken;
-
-    const unauthorized = await request('/api/v1/devices/enroll', null, {
-      method: 'POST', body: JSON.stringify(enrollInput(pairingToken)),
-    });
-    expect(unauthorized.status).toBe(401);
-    const stillUnused = await env.DB.prepare('SELECT consumed_at FROM device_pairing_token WHERE token_hash = ?')
-      .bind(await tokenDigest(pairingToken)).first();
-    expect(stillUnused.consumed_at).toBeNull();
 
     const crossTenant = await request('/api/v1/devices/enroll', 'owner-b', {
       method: 'POST', body: JSON.stringify(enrollInput(pairingToken)),
     });
     expect(crossTenant.status).toBe(409);
     expect((await crossTenant.json()).error.code).toBe('PAIRING_TOKEN_INVALID');
-    const competingEnrollments = await Promise.all(Array.from({ length: 2 }, () => request('/api/v1/devices/enroll', 'owner-a', {
+    const stillUnused = await env.DB.prepare('SELECT consumed_at FROM device_pairing_token WHERE token_hash = ?')
+      .bind(await tokenDigest(pairingToken)).first();
+    expect(stillUnused.consumed_at).toBeNull();
+
+    const competingEnrollments = await Promise.all(Array.from({ length: 2 }, () => request('/api/v1/devices/enroll', null, {
       method: 'POST', body: JSON.stringify(enrollInput(pairingToken)),
     })));
     expect(competingEnrollments.map((response) => response.status).sort()).toEqual([201, 409]);

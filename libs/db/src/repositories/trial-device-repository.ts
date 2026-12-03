@@ -157,6 +157,44 @@ export const createTrialDeviceRepository = (database: D1Database) => ({
     return selectDevice(database, input.organizationId, input.deviceId);
   },
 
+  enrollDeviceFromPairingToken: async (input: Omit<DeviceEnrollmentInput, 'organizationId' | 'actorUserId'>): Promise<{
+    device: StoredDeviceSummary;
+    organizationId: string;
+    actorUserId: string;
+  } | null> => {
+    const auditId = createId('audit');
+    const results = await database.batch([
+      database.prepare(`UPDATE device_pairing_token SET consumed_at = ?
+        WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ?`)
+        .bind(input.now, input.pairingTokenHash, input.now),
+      database.prepare(`INSERT INTO device
+        (organization_id, id, credential_hash, display_name, model, os_build, app_version,
+          state, capability_status, paired_at, last_seen_at, revoked_at, updated_at)
+        SELECT organization_id, ?, ?, ?, ?, ?, ?, 'paired', 'unknown', ?, NULL, NULL, ?
+        FROM device_pairing_token WHERE token_hash = ? AND consumed_at = ? AND changes() = 1`)
+        .bind(input.deviceId, input.credentialHash, input.displayName, input.model, input.osBuild,
+          input.appVersion, input.now, input.now, input.pairingTokenHash, input.now),
+      database.prepare(`INSERT INTO audit_event
+        (id, organization_id, actor_user_id, action, target_id, metadata_json, created_at)
+        SELECT ?, device.organization_id, pairing.issued_by, 'device.enrolled', device.id,
+          '{"capabilityStatus":"unknown"}', ?
+        FROM device JOIN device_pairing_token AS pairing ON pairing.organization_id = device.organization_id
+        WHERE device.id = ? AND pairing.token_hash = ? AND pairing.consumed_at = ? AND changes() = 1`)
+        .bind(auditId, input.now, input.deviceId, input.pairingTokenHash, input.now),
+    ]);
+    if (results[0]?.meta.changes !== 1) return null;
+    if (results[1]?.meta.changes !== 1 || results[2]?.meta.changes !== 1) {
+      throw new Error('Device enrollment transaction did not persist all records.');
+    }
+    const pairing = await database.prepare(`SELECT organization_id, issued_by FROM device_pairing_token
+      WHERE token_hash = ? AND consumed_at = ?`).bind(input.pairingTokenHash, input.now)
+      .first<{ organization_id: string; issued_by: string }>();
+    if (pairing === null) throw new Error('Consumed pairing token was not persisted.');
+    const device = await selectDevice(database, pairing.organization_id, input.deviceId);
+    if (device === null) throw new Error('Device enrollment was not persisted.');
+    return { device, organizationId: pairing.organization_id, actorUserId: pairing.issued_by };
+  },
+
   listDevices: async (organizationId: string): Promise<StoredDeviceSummary[]> => {
     const rows = await database.prepare(`SELECT id, display_name, model, os_build, app_version, state,
         paired_at, last_seen_at, revoked_at

@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { type ApiBindings, type ApiContext, type ApiVariables, jsonError, type SessionProvider } from '../api-types.ts';
 import {
   authenticateDeviceCredential,
+  enrollDeviceFromPairingToken,
   enrollDeviceWithPairingToken,
   enrollOrganizationTrial,
   getOrganizationDevice,
@@ -14,7 +15,7 @@ import {
   revokeOrganizationDevice,
   rotateOrganizationDeviceCredential,
 } from '../services/trial-device-service.ts';
-import { requireTenantAccess } from '../services/tenant-access.ts';
+import { requireTenantAccess, resolveSession } from '../services/tenant-access.ts';
 import { deviceCoordinatorName } from '../durable-objects/device-coordinator.ts';
 
 const readJsonBody = async (context: ApiContext): Promise<unknown | null> => {
@@ -91,6 +92,7 @@ export const createTrialDeviceRoutes = (sessionProvider?: SessionProvider) => {
   routes.post('/devices/pairing-tokens', async (context) => {
     const access = await requirePermission(context, sessionProvider, 'devices:manage');
     if ('error' in access) return access.error;
+    if (access.role !== 'owner') return jsonError(context, 403, 'FORBIDDEN', 'Only the workspace owner can issue a device pairing token.');
     const parsed = CreateDevicePairingTokenRequestSchema.safeParse(await readJsonBody(context));
     if (!parsed.success) return jsonError(context, 400, 'INVALID_INPUT', 'The pairing request is invalid.');
     const result = await issueDevicePairingToken(context.env.DB, access.organizationId, access.session.user.id);
@@ -98,16 +100,17 @@ export const createTrialDeviceRoutes = (sessionProvider?: SessionProvider) => {
   });
 
   routes.post('/devices/enroll', async (context) => {
-    const access = await requirePermission(context, sessionProvider, 'devices:manage');
-    if ('error' in access) return access.error;
     const parsed = EnrollDeviceRequestSchema.safeParse(await readJsonBody(context));
     if (!parsed.success) return jsonError(context, 400, 'INVALID_INPUT', 'The device enrollment request is invalid.');
-    const result = await enrollDeviceWithPairingToken(
-      context.env.DB,
-      access.organizationId,
-      access.session.user.id,
-      parsed.data,
-    );
+    const session = await resolveSession(context.env, context.req.raw.headers, sessionProvider);
+    let result: Awaited<ReturnType<typeof enrollDeviceWithPairingToken>>;
+    if (session.session !== null) {
+      const access = await requirePermission(context, sessionProvider, 'devices:manage');
+      if ('error' in access) return access.error;
+      result = await enrollDeviceWithPairingToken(context.env.DB, access.organizationId, access.session.user.id, parsed.data);
+    } else {
+      result = await enrollDeviceFromPairingToken(context.env.DB, parsed.data);
+    }
     if (result.kind === 'pairing_token_invalid') {
       return jsonError(context, 409, 'PAIRING_TOKEN_INVALID', 'The pairing token is expired or has already been used.');
     }

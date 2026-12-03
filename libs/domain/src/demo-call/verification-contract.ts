@@ -16,6 +16,11 @@ export const DemoVerificationTurnstileTokenSchema = z.string().trim().min(1).max
 
 export const DemoVerificationOtpSchema = z.string().regex(/^[0-9]{6}$/);
 
+export const DemoVerificationTurnstileConfigSchema = z.object({
+  siteKey: z.string().min(1),
+  action: z.literal('demo_phone_verification'),
+}).strict();
+
 export const DemoVerificationCreateRequestSchema = DemoCallRequestSchema;
 
 export const DemoVerificationCreateHeadersSchema = z.object({
@@ -48,7 +53,7 @@ const DemoVerificationSnapshotBaseSchema = z.object({
   grantExpiresAtMs: epochMillisecondsSchema,
 }).strict();
 
-const DemoVerificationCallHandoffSchema = z.discriminatedUnion('status', [
+export const DemoVerificationCallHandoffSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('call_unavailable'),
     reasonCode: z.enum([

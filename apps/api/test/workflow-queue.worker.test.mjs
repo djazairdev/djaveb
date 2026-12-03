@@ -46,8 +46,8 @@ describe('A06 outbox and queue consumer on Miniflare D1 and Queues', () => {
   it('runs duplicate deliveries through the real Worker queue handler and acknowledges only after one durable denial record', async () => {
     await createRunAndOutbox('a06-run-worker-batch', 'a06-outbox-worker-batch');
     const batch = createMessageBatch(env.CALL_JOBS_QUEUE_NAME, [
-      { id: 'batch-message-1', timestamp, attempts: 1, body: { outboxId: 'a06-outbox-worker-batch' } },
-      { id: 'batch-message-2', timestamp, attempts: 2, body: { outboxId: 'a06-outbox-worker-batch' } },
+      { id: 'batch-message-1', timestamp, attempts: 1, body: { type: 'workflow', outboxId: 'a06-outbox-worker-batch' } },
+      { id: 'batch-message-2', timestamp, attempts: 2, body: { type: 'workflow', outboxId: 'a06-outbox-worker-batch' } },
     ]);
     const executionContext = createExecutionContext();
     await handleQueueBatch(batch, env);

@@ -7,13 +7,19 @@
   "vars": {
     "APP_ORIGIN": "https://localhost:3001",
     "BETTER_AUTH_SECRET": "local-e2e-only-not-a-secret-000000000000000000",
+    "DEMO_SMS_ENCRYPTION_KEY": "local-e2e-only-sms-encryption-key-000000000000000000",
     "AUTH_EMAIL_FROM": "no-reply@example.test",
     "AUTH_EMAIL_ALLOWED_RECIPIENTS": "*",
     "AUTH_EMAIL_DAILY_LIMIT": "10",
     "TURNSTILE_SITE_KEY": "test-only-site-key",
     "TURNSTILE_SECRET_KEY": "test-only-secret-key",
+    "DEMO_VERIFICATION_ORIGIN": "https://localhost:3011",
+    "DEMO_SMS_GATEWAY_ORGANIZATION_ID": "a16a-test-org",
+    "DEMO_SMS_GATEWAY_DEVICE_ID": "a16a-test-device",
     "CALL_JOBS_QUEUE_NAME": "djaveb-api-e2e-call-jobs",
-    "CALL_JOBS_DLQ_NAME": "djaveb-api-e2e-call-jobs-dlq"
+    "CALL_JOBS_DLQ_NAME": "djaveb-api-e2e-call-jobs-dlq",
+    "DEMO_SMS_QUEUE_NAME": "djaveb-api-e2e-demo-sms",
+    "DEMO_SMS_DLQ_NAME": "djaveb-api-e2e-demo-sms-dlq"
   },
   "send_email": [{ "name": "EMAIL", "remote": false }],
   "durable_objects": {
@@ -21,10 +27,15 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DeviceCoordinator"] }],
   "queues": {
-    "producers": [{ "binding": "CALL_JOBS", "queue": "djaveb-api-e2e-call-jobs" }],
+    "producers": [
+      { "binding": "CALL_JOBS", "queue": "djaveb-api-e2e-call-jobs" },
+      { "binding": "DEMO_SMS_QUEUE", "queue": "djaveb-api-e2e-demo-sms" }
+    ],
     "consumers": [
       { "queue": "djaveb-api-e2e-call-jobs", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3, "dead_letter_queue": "djaveb-api-e2e-call-jobs-dlq" },
-      { "queue": "djaveb-api-e2e-call-jobs-dlq", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3 }
+      { "queue": "djaveb-api-e2e-call-jobs-dlq", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3 },
+      { "queue": "djaveb-api-e2e-demo-sms", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3, "dead_letter_queue": "djaveb-api-e2e-demo-sms-dlq" },
+      { "queue": "djaveb-api-e2e-demo-sms-dlq", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 3 }
     ]
   },
   "triggers": { "crons": ["* * * * *"] },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DemoVerificationOperations } from '../src/index.ts';
+import { createApiClient, DemoVerificationOperations } from '../src/index.ts';
 
 const grant = 'A'.repeat(43);
 const mutationHeaders = {
@@ -77,4 +77,27 @@ test('status reads can recover a verified handoff without accepting premature ca
   const exhausted = { ...baseSnapshot, status: 'exhausted', challenge: { ...challenge, attemptsRemaining: 0, canResend: false, resendAvailableAtMs: null } };
   assert.equal(status.response.safeParse({ snapshot: exhausted }).success, true);
   assert.equal(status.response.safeParse({ snapshot: { ...exhausted, challenge: { ...exhausted.challenge, canResend: true } } }).success, false);
+});
+
+test('typed confirmation client sends the grant, challenge version, code, Turnstile and idempotency key', async () => {
+  const calls = [];
+  const client = createApiClient({
+    baseUrl: 'https://api.example.test',
+    fetcher: async (input, init) => {
+      calls.push({ url: new URL(input), init });
+      return Response.json({ snapshot: { ...baseSnapshot, status: 'verified', callHandoff: {
+        status: 'call_unavailable', reasonCode: 'CALL_DISPATCH_DISABLED',
+      } } });
+    },
+  });
+  const idempotencyKey = '05310df2-688e-4dc9-bcc4-90cb5030d817';
+  await client.confirmDemoVerification('verification_1', grant,
+    { expectedChallengeVersion: 1, code: '012345' }, 'fresh-turnstile-token', idempotencyKey);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.pathname, '/api/v1/demo-verifications/verification_1/confirm');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.headers.authorization, `Bearer ${grant}`);
+  assert.equal(calls[0].init.headers['cf-turnstile-response'], 'fresh-turnstile-token');
+  assert.equal(calls[0].init.headers['idempotency-key'], idempotencyKey);
+  assert.deepEqual(JSON.parse(calls[0].init.body), { expectedChallengeVersion: 1, code: '012345' });
 });

@@ -4,5 +4,5 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-26",
   "workers_dev": false,
-  "secrets": { "required": ["BETTER_AUTH_SECRET", "TURNSTILE_SECRET_KEY"] }
+  "secrets": { "required": ["BETTER_AUTH_SECRET", "TURNSTILE_SECRET_KEY", "DEMO_SMS_ENCRYPTION_KEY"] }
 }

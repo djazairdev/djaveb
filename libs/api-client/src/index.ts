@@ -13,6 +13,7 @@ import {
 } from '@djaveb/domain/devices';
 import { IdentifierSchema, parseMoneyInput } from '@djaveb/core';
 import { DemoCallRequestSchema } from '@djaveb/domain/demo-call';
+import { createDemoVerificationApi } from './demo-verification.ts';
 import {
   OrderConfirmationInputSchema,
   WorkflowApiRunDetailResponseSchema,
@@ -212,6 +213,7 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
     resetCallQuota: () => request('/api/v1/call-quota/reset', CallQuotaResetResponseSchema, {
       method: 'POST', body: JSON.stringify(CallQuotaResetRequestSchema.parse({})),
     }),
+    ...createDemoVerificationApi(request),
     enrollTrial: () => request('/api/v1/trial/enroll', TrialEnrollmentResponseSchema, {
       method: 'POST',
       body: JSON.stringify({}),
