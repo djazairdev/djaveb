@@ -38,6 +38,16 @@ const withSetupReadiness = (config) => withDisableAutomaticSuiInitialization(wit
   }
   manifest['uses-permission'] = permissions;
 
+  const features = manifest['uses-feature'] ?? [];
+  const telephonyFeature = features.find((entry) => entry.$?.['android:name'] === 'android.hardware.telephony');
+  const telephonyAttributes = {
+    'android:name': 'android.hardware.telephony',
+    'android:required': 'false',
+  };
+  if (telephonyFeature) Object.assign(telephonyFeature.$, telephonyAttributes);
+  else features.push({ $: telephonyAttributes });
+  manifest['uses-feature'] = features;
+
   const application = manifest.application?.[0];
   if (!application) throw new Error('Android application manifest element is missing.');
   const providers = application.provider ?? [];
