@@ -65,6 +65,7 @@ export type WorkflowRunCreateResult =
   | { kind: 'denied'; response: z.infer<typeof WorkflowRunAuthorizationDeniedResponseSchema> };
 export { OrderConfirmationInputSchema };
 export { DemoCallRequestSchema };
+export * from '@djaveb/domain/demo-verification';
 export { parseMoneyInput };
 export type OrderConfirmationInput = z.infer<typeof OrderConfirmationInputSchema>;
 export type DemoCallRequest = z.infer<typeof DemoCallRequestSchema>;
