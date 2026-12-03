@@ -1,5 +1,18 @@
 import type { Page } from '@playwright/test';
 
+const turnstileChallengeHostname = 'challenges.cloudflare.com';
+
+export const isCloudflareTurnstileChallengeUrl = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
+    return hostname === turnstileChallengeHostname || hostname.endsWith(`.${turnstileChallengeHostname}`);
+  } catch {
+    return false;
+  }
+};
+
 export const installLocalTurnstile = async (page: Page) => page.addInitScript(() => {
   const widgets = new Map<string, { callback: (token: string) => void }>();
   window.turnstile = {

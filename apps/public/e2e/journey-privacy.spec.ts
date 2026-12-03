@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installLocalTurnstile } from './turnstile-fixture.ts';
+import { installLocalTurnstile, isCloudflareTurnstileChallengeUrl } from './turnstile-fixture.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
   await installLocalTurnstile(page);
@@ -48,7 +48,7 @@ test('no phone digits leave the browser during the landing journey', async ({ pa
   expect(remote).toEqual([]);
   const analytics = seen.filter((entry) => /collect|analytics|telemetry|track|beacon/i.test(entry.url));
   expect(analytics).toEqual([]);
-  const challenges = seen.filter((entry) => entry.url.includes('challenges.cloudflare.com'));
+  const challenges = seen.filter((entry) => isCloudflareTurnstileChallengeUrl(entry.url));
   expect(challenges).toEqual([]);
 });
 

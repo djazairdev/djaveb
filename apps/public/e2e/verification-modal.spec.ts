@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installLocalTurnstile } from './turnstile-fixture.ts';
+import { installLocalTurnstile, isCloudflareTurnstileChallengeUrl } from './turnstile-fixture.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
   await installLocalTurnstile(page);
@@ -153,7 +153,7 @@ test('security check uses the API-provided site key without contacting the real 
   await expect(widget).toHaveAttribute('data-status', 'verified');
   await expect(dialog.locator('#verify-turnstile-title')).not.toHaveText('');
   await expect(widget).toBeVisible();
-  expect(requests.filter((url) => url.includes('challenges.cloudflare.com'))).toEqual([]);
+  expect(requests.filter(isCloudflareTurnstileChallengeUrl)).toEqual([]);
   expect(requests.filter((url) => url.includes('demo-verifications'))).toEqual([]);
 });
 

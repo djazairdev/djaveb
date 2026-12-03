@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installLocalTurnstile } from './turnstile-fixture.ts';
+import { installLocalTurnstile, isCloudflareTurnstileChallengeUrl } from './turnstile-fixture.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
   await installLocalTurnstile(page);
@@ -14,6 +14,15 @@ const openModal = async (page: Page, phone = '0550123456') => {
   await page.locator('form button[type="submit"]').click();
   await expect(page.getByTestId('verification-dialog')).toBeVisible();
 };
+
+test('challenge URL detection checks the parsed hostname', () => {
+  expect(isCloudflareTurnstileChallengeUrl('https://challenges.cloudflare.com/turnstile/v0/api.js')).toBe(true);
+  expect(isCloudflareTurnstileChallengeUrl('https://assets.challenges.cloudflare.com/turnstile/v0/api.js')).toBe(true);
+  expect(isCloudflareTurnstileChallengeUrl('https://evil.test/challenges.cloudflare.com')).toBe(false);
+  expect(isCloudflareTurnstileChallengeUrl('https://challenges.cloudflare.com.evil.test/turnstile/v0/api.js')).toBe(false);
+  expect(isCloudflareTurnstileChallengeUrl('javascript:challenges.cloudflare.com')).toBe(false);
+  expect(isCloudflareTurnstileChallengeUrl('not a URL')).toBe(false);
+});
 
 test('code step stays hidden until the backend reports a verification', async ({ page }) => {
   await openModal(page);
@@ -38,7 +47,7 @@ test('code actions never fire while verification is unavailable', async ({ page 
   const dialog = page.getByTestId('verification-dialog');
   await expect(dialog.getByTestId('otp-code-input')).toHaveCount(0);
   expect(requests.filter((url) => url.includes('demo-verifications'))).toEqual([]);
-  expect(requests.filter((url) => url.includes('challenges.cloudflare.com'))).toEqual([]);
+  expect(requests.filter(isCloudflareTurnstileChallengeUrl)).toEqual([]);
   expect(page.url()).not.toMatch(/[?&](code|otp|token|grant)=/);
   const storage = await page.evaluate(() => ({
     localLength: window.localStorage.length,
