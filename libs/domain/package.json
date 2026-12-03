@@ -8,7 +8,8 @@
     "./orders/rules": "./src/orders/rules.ts",
     "./devices": "./src/devices/schemas.ts",
     "./workflows": "./src/workflows/index.ts",
-    "./demo-call": "./src/demo-call/schemas.ts"
+    "./demo-call": "./src/demo-call/schemas.ts",
+    "./demo-verification": "./src/demo-call/verification-contract.ts"
   },
   "dependencies": {
     "@djaveb/core": "workspace:*",
