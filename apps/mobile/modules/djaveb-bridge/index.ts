@@ -33,10 +33,24 @@ export type ShizukuIdentityProbeResult = Readonly<{
     | 'access_revoked'
     | 'service_died'
     | 'service_error'
+    | 'service_start_failed'
     | 'identity_rejected'
     | 'cleanup_failed'
     | 'timeout';
   observedUid?: number;
+  managerVersion?: string;
+  capabilities?: Readonly<{
+    callPhonePermission: 'granted' | 'denied' | 'not_checkable';
+    answerPhoneCallsPermission: 'granted' | 'denied' | 'not_checkable';
+    callAudioInterceptionPermission: 'granted' | 'denied' | 'not_checkable';
+    captureAudioOutputPermission: 'granted' | 'denied' | 'not_checkable';
+    recordAudioPermission: 'granted' | 'denied' | 'not_checkable';
+    readPhoneStatePermission: 'granted' | 'denied' | 'not_checkable';
+    modifyPhoneStatePermission: 'granted' | 'denied' | 'not_checkable';
+    modifyAudioRoutingPermission: 'granted' | 'denied' | 'not_checkable';
+    telephonyCallingFeature: 'available' | 'unavailable' | 'not_checkable';
+    telecomCallState: 'idle' | 'in_call' | 'not_checkable';
+  }>;
   cleanup: 'not_started' | 'confirmed' | 'failed';
 }>;
 

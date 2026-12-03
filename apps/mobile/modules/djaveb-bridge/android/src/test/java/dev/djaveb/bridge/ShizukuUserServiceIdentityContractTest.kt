@@ -17,5 +17,14 @@ internal object ShizukuUserServiceIdentityContractTest {
     check(ShizukuProbeOutcome.finalStatus("verified", "pending") == "cleanup_failed")
     check(ShizukuProbeOutcome.finalStatus("verified", "failed") == "cleanup_failed")
     check(ShizukuIdentityUserServiceArguments.PROCESS_NAME_SUFFIX == "djaveb_identity_probe")
+    check(ShizukuPreflightState.permissionState(true) == ShizukuPreflightState.GRANTED)
+    check(ShizukuPreflightState.permissionState(false) == ShizukuPreflightState.DENIED)
+    check(ShizukuPreflightState.permissionState(null) == ShizukuPreflightState.NOT_CHECKABLE)
+    check(ShizukuPreflightState.featureState(true) == ShizukuPreflightState.AVAILABLE)
+    check(ShizukuPreflightState.featureState(false) == ShizukuPreflightState.UNAVAILABLE)
+    check(ShizukuPreflightState.featureState(null) == ShizukuPreflightState.NOT_CHECKABLE)
+    check(ShizukuPreflightState.callState(false) == ShizukuPreflightState.IDLE)
+    check(ShizukuPreflightState.callState(true) == ShizukuPreflightState.IN_CALL)
+    check(ShizukuPreflightState.callState(null) == ShizukuPreflightState.NOT_CHECKABLE)
   }
 }

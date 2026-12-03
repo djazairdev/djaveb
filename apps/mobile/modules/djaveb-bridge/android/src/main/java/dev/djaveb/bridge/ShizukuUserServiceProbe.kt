@@ -13,11 +13,15 @@ internal data class ShizukuUserServiceProbeResult(
   val status: String,
   val observedUid: Int?,
   val cleanup: String,
+  val capabilities: ShizukuCapabilitySnapshot?,
+  val managerVersion: String?,
 ) {
   fun toBridgeMap(): Map<String, Any> = buildMap {
     put("status", status)
     observedUid?.let { uid -> put("observedUid", uid) }
     put("cleanup", cleanup)
+    capabilities?.let { snapshot -> put("capabilities", snapshot.toBridgeMap()) }
+    managerVersion?.let { version -> put("managerVersion", version) }
   }
 }
 
@@ -62,24 +66,25 @@ internal class ShizukuUserServiceProbe(
 
   private fun startProbe(onResult: (ShizukuUserServiceProbeResult) -> Unit) {
     if (activeProbe != null) {
-      onResult(ShizukuUserServiceProbeResult("busy", null, "not_started"))
+      onResult(result("busy", "not_started"))
       return
     }
     if (!isShizukuBinderAlive()) {
-      onResult(ShizukuUserServiceProbeResult("service_not_running", null, "not_started"))
+      onResult(result("service_not_running", "not_started"))
       return
     }
     if (!isShizukuPermissionGranted()) {
-      onResult(ShizukuUserServiceProbeResult("access_required", null, "not_started"))
+      onResult(result("access_required", "not_started"))
       return
     }
 
     val arguments = ShizukuIdentityUserServiceArguments.create(
       ComponentName(context, ShizukuIdentityUserService::class.java),
     )
-    val request = ActiveProbe(arguments, onResult)
+    val request = ActiveProbe(arguments, ShizukuManagerVersion.read(context), onResult)
     request.connection = object : ServiceConnection {
       override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+        request.serviceConnected = true
         if (service == null) {
           request.finalStatus = "service_error"
           beginCleanup(request)
@@ -97,14 +102,14 @@ internal class ShizukuUserServiceProbe(
       }
 
       override fun onNullBinding(name: ComponentName?) {
-        request.finalStatus = "service_error"
+        request.finalStatus = "service_start_failed"
         beginCleanup(request)
       }
     }
     activeProbe = request
     request.operationTimeout = Runnable {
       if (activeProbe === request && !request.cleanupStarted) {
-        request.finalStatus = "timeout"
+        request.finalStatus = if (request.serviceConnected) "timeout" else "service_start_failed"
         beginCleanup(request)
       }
     }
@@ -114,7 +119,7 @@ internal class ShizukuUserServiceProbe(
       Shizuku.bindUserService(arguments, request.connection)
     } catch (_: RuntimeException) {
       request.bindRequested = false
-      request.finalStatus = "service_error"
+      request.finalStatus = "service_start_failed"
       complete(request, "not_started")
     }
   }
@@ -127,21 +132,28 @@ internal class ShizukuUserServiceProbe(
     if (request.cleanupStarted) return
     try {
       executor.execute {
-        val identity = runCatching {
+        val inspection = runCatching {
           val remote = IShizukuIdentityUserService.Stub.asInterface(binder)
             ?: throw IllegalStateException("The Shizuku user service returned no interface.")
-          remote.getUserServiceUid()
+          val uid = remote.getUserServiceUid()
+          val capabilities = if (uid == ShizukuUserServiceIdentityPolicy.SHELL_UID) {
+            ShizukuCapabilitySnapshot.fromBundle(remote.getReadOnlyCapabilitySnapshot())
+          } else {
+            null
+          }
+          uid to capabilities
         }
         val binderAlive = isShizukuBinderAlive()
         val permissionGranted = binderAlive && isShizukuPermissionGranted()
         handler.post {
           if (activeProbe !== request || request.cleanupStarted) return@post
-          val uid = identity.getOrNull()
+          val uid = inspection.getOrNull()?.first
           request.observedUid = uid
+          request.capabilities = inspection.getOrNull()?.second
           request.finalStatus = ShizukuProbeOutcome.identityStatus(
             binderAlive,
             permissionGranted,
-            if (identity.isSuccess) uid else null,
+            if (inspection.isSuccess) uid else null,
           )
           beginCleanup(request)
         }
@@ -194,8 +206,18 @@ internal class ShizukuUserServiceProbe(
     request.operationTimeout?.let(handler::removeCallbacks)
     activeProbe = null
     val status = ShizukuProbeOutcome.finalStatus(request.finalStatus, cleanup)
-    request.onResult(ShizukuUserServiceProbeResult(status, request.observedUid, cleanup))
+    request.onResult(
+      ShizukuUserServiceProbeResult(status, request.observedUid, cleanup, request.capabilities, request.managerVersion),
+    )
   }
+
+  private fun result(status: String, cleanup: String) = ShizukuUserServiceProbeResult(
+    status,
+    null,
+    cleanup,
+    null,
+    ShizukuManagerVersion.read(context),
+  )
 
   private fun isShizukuBinderAlive() = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
@@ -205,11 +227,14 @@ internal class ShizukuUserServiceProbe(
 
   private inner class ActiveProbe(
     val arguments: Shizuku.UserServiceArgs,
+    val managerVersion: String?,
     val onResult: (ShizukuUserServiceProbeResult) -> Unit,
   ) {
     lateinit var connection: ServiceConnection
     var finalStatus = "service_error"
     var observedUid: Int? = null
+    var capabilities: ShizukuCapabilitySnapshot? = null
+    var serviceConnected = false
     var bindRequested = false
     var cleanupStarted = false
     var operationTimeout: Runnable? = null
