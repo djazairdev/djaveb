@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { installLocalTurnstile } from './turnstile-fixture.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
+  await installLocalTurnstile(page);
   await page.goto('/');
   await expect(page.locator('#demo-call-phone')).toBeVisible();
   await expect.poll(async () => {
@@ -140,7 +142,7 @@ test('blocked submit announces the consent error and moves focus without any req
   expect(requests.filter((entry) => entry.startsWith('POST'))).toEqual([]);
 });
 
-test('security check shows the honest unavailable state with no challenge request', async ({ page }) => {
+test('security check uses the API-provided site key without contacting the real challenge in the local fixture', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
     requests.push(request.url());
@@ -148,7 +150,7 @@ test('security check shows the honest unavailable state with no challenge reques
   await openModal(page);
   const dialog = page.getByTestId('verification-dialog');
   const widget = dialog.getByTestId('turnstile-widget');
-  await expect(widget).toHaveAttribute('data-status', 'unavailable');
+  await expect(widget).toHaveAttribute('data-status', 'verified');
   await expect(dialog.locator('#verify-turnstile-title')).not.toHaveText('');
   await expect(widget).toBeVisible();
   expect(requests.filter((url) => url.includes('challenges.cloudflare.com'))).toEqual([]);

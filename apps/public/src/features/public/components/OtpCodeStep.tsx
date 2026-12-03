@@ -3,7 +3,6 @@ import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react';
 import {
   buildConfirmSubmission,
   buildResendSubmission,
-  demoVerificationServiceStatus,
   describeVerificationCode,
   detectInvalidAttempt,
   isOtpCodeComplete,
@@ -13,6 +12,7 @@ import {
 } from '../api.ts';
 import { useNowMs } from '../hooks.ts';
 import type { ActiveVerification, VerificationIntent, VerificationIntentKind } from '../types.ts';
+import { TurnstileWidget } from './TurnstileWidget';
 
 const deliveryKeys = {
   pending: 'landingVerifyDeliveryPending',
@@ -26,19 +26,29 @@ export const OtpCodeStep = ({
   locale,
   verification,
   onStoreIntent,
+  turnstileSiteKey,
+  onConfirm,
+  onResend,
+  onRefresh,
   onRestartVerification,
 }: {
   locale: Locale;
   verification: ActiveVerification;
   onStoreIntent: (kind: VerificationIntentKind, intent: VerificationIntent) => void;
+  turnstileSiteKey: string | null;
+  onConfirm: (input: { code: string; challengeVersion: number; token: string; intent: VerificationIntent }) => Promise<void>;
+  onResend: (input: { challengeVersion: number; token: string; intent: VerificationIntent }) => Promise<void>;
+  onRefresh: () => Promise<void>;
   onRestartVerification: () => void;
 }) => {
   const [code, dispatchCode] = useReducer(reduceOtpCode, { digits: '' });
   const nowMs = useNowMs();
   const view = describeVerificationCode(verification, nowMs);
   const [inFlight, setInFlight] = useState(false);
-  const [unavailableAttempt, setUnavailableAttempt] = useState(false);
   const [invalidNotice, setInvalidNotice] = useState(false);
+  const [requestFailed, setRequestFailed] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const submittedRef = useRef<string | null>(null);
   const attemptsRef = useRef<number | null>(null);
@@ -49,12 +59,20 @@ export const OtpCodeStep = ({
   }, []);
 
   useEffect(() => {
+    if (view.status === 'pending_delivery' || view.status === 'awaiting_code') {
+      void onRefresh().catch(() => undefined);
+      const timer = window.setInterval(() => { void onRefresh().catch(() => undefined); }, 5000);
+      return () => window.clearInterval(timer);
+    }
+    return undefined;
+  }, [view.status, onRefresh]);
+
+  useEffect(() => {
     if (versionRef.current !== null && view.challengeVersion !== versionRef.current) {
       versionRef.current = view.challengeVersion;
       attemptsRef.current = view.attemptsRemaining;
       submittedRef.current = null;
       setInvalidNotice(false);
-      setUnavailableAttempt(false);
       dispatchCode({ type: 'clear' });
       return;
     }
@@ -71,15 +89,22 @@ export const OtpCodeStep = ({
 
   const complete = isOtpCodeComplete(code);
 
-  const submitCode = (digits: string) => {
-    if (inFlight || !isOtpCodeComplete({ digits })) return;
+  const submitCode = async (digits: string) => {
+    if (inFlight || !isOtpCodeComplete({ digits }) || turnstileToken.length === 0) return;
     setInFlight(true);
     try {
       const submission = buildConfirmSubmission(verification, digits);
       if (submission === null) return;
       submittedRef.current = digits;
       onStoreIntent('confirm', submission.intent);
-      if (demoVerificationServiceStatus() === 'unavailable') setUnavailableAttempt(true);
+      setRequestFailed(false);
+      await onConfirm({ code: digits, challengeVersion: submission.body.expectedChallengeVersion, token: turnstileToken, intent: submission.intent });
+      setTurnstileToken('');
+      setTurnstileReset((current) => current + 1);
+    } catch {
+      setRequestFailed(true);
+      setTurnstileToken('');
+      setTurnstileReset((current) => current + 1);
     } finally {
       setInFlight(false);
     }
@@ -96,14 +121,21 @@ export const OtpCodeStep = ({
     if (complete) submitCode(code.digits);
   };
 
-  const resendCode = () => {
-    if (inFlight || !view.canResendNow) return;
+  const resendCode = async () => {
+    if (inFlight || !view.canResendNow || turnstileToken.length === 0) return;
     setInFlight(true);
     try {
       const submission = buildResendSubmission(verification);
       if (submission === null) return;
       onStoreIntent('resend', submission.intent);
-      if (demoVerificationServiceStatus() === 'unavailable') setUnavailableAttempt(true);
+      setRequestFailed(false);
+      await onResend({ challengeVersion: submission.body.expectedChallengeVersion, token: turnstileToken, intent: submission.intent });
+      setTurnstileToken('');
+      setTurnstileReset((current) => current + 1);
+    } catch {
+      setRequestFailed(true);
+      setTurnstileToken('');
+      setTurnstileReset((current) => current + 1);
     } finally {
       setInFlight(false);
     }
@@ -164,7 +196,7 @@ export const OtpCodeStep = ({
         {translate(locale, 'landingVerifyCodeIntro', { phone: isolateLtr(verification.phone) })}
       </p>
       {view.delivery === null ? null : (
-        <p role="status" data-testid="otp-delivery" className="mt-2 text-xs font-medium text-emerald-900">
+        <p role="status" data-testid="otp-delivery" data-delivery-state={view.delivery} className="mt-2 text-xs font-medium text-emerald-900">
           {translate(locale, deliveryKeys[view.delivery], { phone: isolateLtr(verification.phone) })}
         </p>
       )}
@@ -209,13 +241,8 @@ export const OtpCodeStep = ({
           </p>
         ) : null}
       </div>
-      <div className="mt-3 rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2.5">
-        <p className="text-xs font-bold text-amber-900">{translate(locale, 'landingVerifyServiceUnavailableTitle')}</p>
-        <p className="mt-1 text-xs leading-relaxed text-amber-900/80">
-          {translate(locale, 'landingVerifyServiceUnavailableBody')}
-        </p>
-      </div>
-      {unavailableAttempt ? (
+      <TurnstileWidget locale={locale} siteKey={turnstileSiteKey} resetSignal={turnstileReset} onTokenChange={setTurnstileToken} />
+      {requestFailed ? (
         <div role="alert" className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2.5">
           <p className="text-xs font-bold text-red-800">{translate(locale, 'landingVerifyServiceUnavailableTitle')}</p>
           <p className="mt-1 text-xs leading-relaxed text-red-800/80">
@@ -227,7 +254,7 @@ export const OtpCodeStep = ({
         <button
           type="button"
           onClick={resendCode}
-          disabled={!view.canResendNow || inFlight}
+          disabled={!view.canResendNow || inFlight || turnstileToken.length === 0}
           data-testid="otp-resend"
           className="rounded-md border border-emerald-950/20 px-4 py-2.5 text-sm font-semibold text-emerald-950 hover:bg-emerald-950/5 disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -235,7 +262,7 @@ export const OtpCodeStep = ({
         </button>
         <button
           type="submit"
-          disabled={!complete || inFlight}
+          disabled={!complete || inFlight || turnstileToken.length === 0}
           data-testid="otp-verify"
           className="rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
         >

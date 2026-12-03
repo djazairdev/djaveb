@@ -86,10 +86,10 @@ export const useTurnstileController = (siteKey: string | null, locale: Locale): 
 
   useEffect(() => {
     if (siteKey === null || siteKey.length === 0) {
-      setStatus((current) => reduceTurnstileStatus(current, 'start'));
+      setStatus('unavailable');
       return;
     }
-    setStatus((current) => reduceTurnstileStatus(current, 'start'));
+    setStatus((current) => current === 'unavailable' ? 'loading' : reduceTurnstileStatus(current, 'start'));
     let active = true;
     void loadTurnstileScript().then((turnstile) => {
       if (!active || containerRef.current === null) return;
@@ -148,6 +148,7 @@ export interface VerificationModalSession {
   draft: VerificationDraft;
   verification: ActiveVerification | null;
   pendingInvalidation: PendingVerificationInvalidation | null;
+  createIntent: VerificationIntent | null;
 }
 
 export interface VerificationModalController {
@@ -158,7 +159,9 @@ export interface VerificationModalController {
   attachVerification: (verification: ActiveVerification) => void;
   updateSnapshot: (snapshot: DemoVerificationSnapshot) => void;
   storeIntent: (kind: VerificationIntentKind, intent: VerificationIntent) => void;
+  storeCreateIntent: (intent: VerificationIntent) => void;
   changeNumber: () => void;
+  clearPendingInvalidation: () => void;
 }
 
 /**
@@ -182,6 +185,7 @@ export const useVerificationModal = (): VerificationModalController => {
         draft: previous.draft,
         verification: previous.verification,
         pendingInvalidation: previous.pendingInvalidation,
+        createIntent: previous.createIntent,
       });
       return;
     }
@@ -195,6 +199,7 @@ export const useVerificationModal = (): VerificationModalController => {
       },
       verification: null,
       pendingInvalidation: previous?.pendingInvalidation ?? null,
+      createIntent: null,
     });
   }, []);
 
@@ -214,6 +219,7 @@ export const useVerificationModal = (): VerificationModalController => {
           draft: { ...current.draft, ...patch },
           verification: current.verification,
           pendingInvalidation: current.pendingInvalidation,
+          createIntent: current.createIntent,
         }
     ));
   }, []);
@@ -227,6 +233,7 @@ export const useVerificationModal = (): VerificationModalController => {
           draft: current.draft,
           verification,
           pendingInvalidation: current.pendingInvalidation,
+          createIntent: null,
         }
     ));
   }, []);
@@ -252,6 +259,10 @@ export const useVerificationModal = (): VerificationModalController => {
     });
   }, []);
 
+  const storeCreateIntent = useCallback((intent: VerificationIntent) => {
+    setSession((current) => current === null ? current : { ...current, createIntent: intent });
+  }, []);
+
   const changeNumber = useCallback(() => {
     setSession((current) => {
       if (current === null) return current;
@@ -261,11 +272,16 @@ export const useVerificationModal = (): VerificationModalController => {
         draft: changeNumberDraft(current.draft),
         verification: null,
         pendingInvalidation: pending ?? current.pendingInvalidation,
+        createIntent: null,
       };
     });
   }, []);
 
-  return { session, open, close, updateDraft, attachVerification, updateSnapshot, storeIntent, changeNumber };
+  const clearPendingInvalidation = useCallback(() => {
+    setSession((current) => current === null ? current : { ...current, pendingInvalidation: null });
+  }, []);
+
+  return { session, open, close, updateDraft, attachVerification, updateSnapshot, storeIntent, storeCreateIntent, changeNumber, clearPendingInvalidation };
 };
 
 /** Returns a client clock that refreshes server-derived countdowns twice a second. */

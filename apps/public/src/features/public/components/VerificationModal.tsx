@@ -32,6 +32,14 @@ export const VerificationModal = ({
   pendingInvalidation,
   onDraftChange,
   onStoreIntent,
+  onCreate,
+  onConfirm,
+  onResend,
+  onRefresh,
+  isSubmitting,
+  requestFailed,
+  createIntent,
+  onStoreCreateIntent,
   onRestartVerification,
   onClose,
 }: {
@@ -42,6 +50,14 @@ export const VerificationModal = ({
   pendingInvalidation: PendingVerificationInvalidation | null;
   onDraftChange: (patch: Partial<VerificationDraft>) => void;
   onStoreIntent: (kind: VerificationIntentKind, intent: VerificationIntent) => void;
+  onCreate: (input: { request: import('@djaveb/api-client').DemoVerificationCreateRequest; token: string; idempotencyKey: string }) => Promise<import('../types.ts').VerificationCreateResult>;
+  onConfirm: (input: { code: string; challengeVersion: number; token: string; intent: VerificationIntent }) => Promise<void>;
+  onResend: (input: { challengeVersion: number; token: string; intent: VerificationIntent }) => Promise<void>;
+  onRefresh: () => Promise<void>;
+  isSubmitting: boolean;
+  requestFailed: boolean;
+  createIntent: VerificationIntent | null;
+  onStoreCreateIntent: (intent: VerificationIntent) => void;
   onRestartVerification: () => void;
   onClose: () => void;
 }) => {
@@ -214,6 +230,11 @@ export const VerificationModal = ({
                 draft={draft}
                 turnstileSiteKey={turnstileSiteKey}
                 onDraftChange={onDraftChange}
+                onCreate={onCreate}
+                isSubmitting={isSubmitting}
+                submitError={requestFailed}
+                createIntent={createIntent}
+                onStoreCreateIntent={onStoreCreateIntent}
                 onCancel={onClose}
               />
             ) : null}
@@ -221,7 +242,11 @@ export const VerificationModal = ({
               <OtpCodeStep
                 locale={locale}
                 verification={verification}
+                turnstileSiteKey={turnstileSiteKey}
                 onStoreIntent={onStoreIntent}
+                onConfirm={onConfirm}
+                onResend={onResend}
+                onRefresh={onRefresh}
                 onRestartVerification={onRestartVerification}
               />
             ) : null}

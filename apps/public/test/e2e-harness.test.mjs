@@ -35,4 +35,9 @@ test('public e2e worker config matches the local harness origins', async () => {
   assert.equal(config.vars.APP_ORIGIN, 'https://localhost:3011');
   assert.equal(config.vars.API_ORIGIN, 'http://127.0.0.1:8788');
   assert.equal(createApiProxyHeaders({}).host, new URL(config.vars.API_ORIGIN).host);
+  const apiRaw = await readFile(new URL('../../api/wrangler.e2e.jsonc', import.meta.url), 'utf8');
+  const apiConfig = JSON.parse(apiRaw);
+  assert.equal(apiConfig.vars.APP_ORIGIN, 'https://localhost:3001');
+  assert.equal(apiConfig.vars.DEMO_VERIFICATION_ORIGIN, 'https://localhost:3011');
+  assert.notEqual(apiConfig.vars.CALL_JOBS_QUEUE_NAME, apiConfig.vars.DEMO_SMS_QUEUE_NAME);
 });

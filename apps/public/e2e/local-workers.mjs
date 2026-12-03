@@ -176,6 +176,12 @@ const proxyRequest = (incoming, outgoing, targetPort) => {
   incoming.pipe(upstream);
 };
 
+const isLocalDemoApiPath = (requestUrl = '') => {
+  const pathname = new URL(requestUrl, 'https://localhost').pathname;
+  return pathname === '/api/v1/demo-verification-config'
+    || /^\/api\/v1\/demo-verifications(?:\/[^/]+(?:\/(?:resend|confirm|invalidate))?)?$/.test(pathname);
+};
+
 const run = async () => {
   const apiEnvironment = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
   await Promise.all([
@@ -206,7 +212,7 @@ const run = async () => {
     '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
   ], root);
   proxy = createHttpsServer({ key: await readFile(keyPath), cert: await readFile(certificatePath) }, (incoming, outgoing) => {
-    const targetPort = incoming.url?.startsWith('/api/') || incoming.url?.startsWith('/__e2e/') ? apiPort : publicPort;
+    const targetPort = incoming.url?.startsWith('/__e2e/') || isLocalDemoApiPath(incoming.url) ? apiPort : publicPort;
     proxyRequest(incoming, outgoing, targetPort);
   });
   proxy.listen(proxyPort, '127.0.0.1');

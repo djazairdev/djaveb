@@ -26,7 +26,7 @@ export const CallHandoffStep = ({
   }, []);
 
   return (
-    <div data-testid="call-handoff">
+    <div data-testid="call-handoff" data-reason-code={handoff.reasonCode}>
       <h3 ref={titleRef} tabIndex={-1} className="text-lg font-bold text-emerald-950 focus:outline-none">
         {translate(locale, 'landingVerifyCallUnavailableTitle')}
       </h3>

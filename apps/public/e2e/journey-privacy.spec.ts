@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { installLocalTurnstile } from './turnstile-fixture.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
+  await installLocalTurnstile(page);
   await page.goto('/');
   await expect(page.locator('#demo-call-phone')).toBeVisible();
   await expect.poll(async () => {

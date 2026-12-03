@@ -1,8 +1,9 @@
 import { DemoCallRequestSchema } from '@djaveb/api-client';
 import { translate, type Locale } from '@djaveb/i18n';
-import { useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { demoVerificationApi } from '../api.ts';
 import { useVerificationModal } from '../hooks.ts';
-import type { VerificationCallLanguage, VerificationCallType } from '../types.ts';
+import type { VerificationCallLanguage, VerificationCallType, VerificationCreateResult } from '../types.ts';
 import djLogo from '../../../assets/dj-logo.png';
 import { VerificationModal } from './VerificationModal';
 
@@ -19,8 +20,97 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
   const [phoneError, setPhoneError] = useState(false);
   const phoneRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const turnstileConfigRequestRef = useRef<Promise<{ siteKey: string; action: 'demo_phone_verification' }> | null>(null);
   const languageRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { session, open, close, updateDraft, storeIntent, changeNumber } = useVerificationModal();
+  const { session, open, close, updateDraft, storeIntent, storeCreateIntent, changeNumber, attachVerification, updateSnapshot, clearPendingInvalidation } = useVerificationModal();
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
+  const [turnstileConfigFailed, setTurnstileConfigFailed] = useState(false);
+  const [requestFailed, setRequestFailed] = useState(false);
+
+  useEffect(() => {
+    if (session === null || turnstileSiteKey !== null) return;
+    let current = true;
+    turnstileConfigRequestRef.current ??= demoVerificationApi.getDemoVerificationTurnstileConfig();
+    void turnstileConfigRequestRef.current.then((configuration) => {
+      if (current) setTurnstileSiteKey(configuration.siteKey);
+    }).catch(() => {
+      turnstileConfigRequestRef.current = null;
+      if (current) setTurnstileConfigFailed(true);
+    });
+    return () => { current = false; };
+  }, [session, turnstileSiteKey]);
+
+  const createVerification = useCallback(async (input: { request: import('@djaveb/api-client').DemoVerificationCreateRequest; token: string; idempotencyKey: string }): Promise<VerificationCreateResult> => {
+    setRequestFailed(false);
+    try {
+      const pending = sessionRef.current?.pendingInvalidation;
+      if (pending !== null && pending !== undefined) {
+        await demoVerificationApi.invalidateDemoVerification(pending.verificationId, pending.grant, input.token, pending.intent.key);
+        clearPendingInvalidation();
+        return 'fresh_challenge_required';
+      }
+      const response = await demoVerificationApi.createDemoVerification(input.request, input.token, input.idempotencyKey);
+      attachVerification({
+        phone: input.request.phone,
+        verificationId: response.snapshot.verificationId,
+        grant: response.grant,
+        snapshot: response.snapshot,
+        receivedAtMs: Date.now(),
+        confirmIntent: null,
+        resendIntent: null,
+        invalidateIntent: null,
+      });
+      return 'created';
+    } catch (error) {
+      setRequestFailed(true);
+      throw error;
+    }
+  }, [clearPendingInvalidation, attachVerification]);
+
+  const confirmVerification = useCallback(async (input: { code: string; challengeVersion: number; token: string; intent: { fingerprint: string; key: string } }) => {
+    if (session?.verification === null || session?.verification === undefined) return;
+    try {
+      const response = await demoVerificationApi.confirmDemoVerification(
+        session.verification.verificationId,
+        session.verification.grant,
+        { code: input.code, expectedChallengeVersion: input.challengeVersion },
+        input.token,
+        input.intent.key,
+      );
+      setRequestFailed(false);
+      updateSnapshot(response.snapshot);
+    } catch (error) {
+      setRequestFailed(true);
+      throw error;
+    }
+  }, [session, updateSnapshot]);
+
+  const resendVerification = useCallback(async (input: { challengeVersion: number; token: string; intent: { fingerprint: string; key: string } }) => {
+    if (session?.verification === null || session?.verification === undefined) return;
+    try {
+      const response = await demoVerificationApi.resendDemoVerification(
+        session.verification.verificationId,
+        session.verification.grant,
+        input.challengeVersion,
+        input.token,
+        input.intent.key,
+      );
+      setRequestFailed(false);
+      updateSnapshot(response.snapshot);
+    } catch (error) {
+      setRequestFailed(true);
+      throw error;
+    }
+  }, [session, updateSnapshot]);
+
+  const refreshVerification = useCallback(async () => {
+    const verification = sessionRef.current?.verification;
+    if (verification === null || verification === undefined) return;
+    const response = await demoVerificationApi.getDemoVerification(verification.verificationId, verification.grant);
+    updateSnapshot(response.snapshot);
+  }, [updateSnapshot]);
 
   const selectedIndex = languageOptions.findIndex((option) => option.value === callLanguage);
 
@@ -156,9 +246,6 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
         <button ref={submitRef} type="submit" className="mt-4 w-full rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 lg:py-2 lg:text-xs">
           {translate(locale, 'landingDemoCallSubmit')}
         </button>
-        <p className="mt-2 rounded-md border border-amber-300/30 bg-amber-400/10 px-2 py-1.5 text-center text-[11px] leading-relaxed text-amber-100 lg:text-[10px]">
-          {translate(locale, 'landingDemoCallUnavailableNotice')}
-        </p>
         <p className="mt-2 text-center text-[11px] text-white/60 lg:text-[10px]">
           {translate(locale, 'landingDemoCallNote')}
         </p>
@@ -167,11 +254,19 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
         <VerificationModal
           locale={locale}
           draft={session.draft}
-          turnstileSiteKey={null}
+          turnstileSiteKey={turnstileSiteKey}
           verification={session.verification}
           pendingInvalidation={session.pendingInvalidation}
           onDraftChange={updateDraft}
           onStoreIntent={storeIntent}
+          createIntent={session.createIntent}
+          onStoreCreateIntent={storeCreateIntent}
+          onCreate={createVerification}
+          onConfirm={confirmVerification}
+          onResend={resendVerification}
+          onRefresh={refreshVerification}
+          isSubmitting={false}
+          requestFailed={requestFailed || turnstileConfigFailed}
           onRestartVerification={changeNumber}
           onClose={closeModal}
         />

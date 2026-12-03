@@ -1,10 +1,12 @@
 import { translate, type Locale } from '@djaveb/i18n';
-import { useRef, useState, type FormEvent } from 'react';
-import { buildVerificationSubmission, demoVerificationServiceStatus, toNationalDisplay } from '../api.ts';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { buildVerificationSubmission, intentKeyFor, toNationalDisplay } from '../api.ts';
 import type {
   VerificationCallLanguage,
   VerificationCallType,
+  VerificationCreateResult,
   VerificationDraft,
+  VerificationIntent,
 } from '../types.ts';
 import { TurnstileWidget } from './TurnstileWidget';
 
@@ -26,28 +28,40 @@ export const ConfirmCallStep = ({
   draft,
   turnstileSiteKey,
   onDraftChange,
+  onCreate,
+  isSubmitting,
+  submitError,
+  createIntent,
+  onStoreCreateIntent,
   onCancel,
 }: {
   locale: Locale;
   draft: VerificationDraft;
   turnstileSiteKey: string | null;
   onDraftChange: (patch: Partial<VerificationDraft>) => void;
+  onCreate: (input: { request: import('@djaveb/api-client').DemoVerificationCreateRequest; token: string; idempotencyKey: string }) => Promise<VerificationCreateResult>;
+  isSubmitting: boolean;
+  submitError: boolean;
+  createIntent: { fingerprint: string; key: string } | null;
+  onStoreCreateIntent: (intent: { fingerprint: string; key: string }) => void;
   onCancel: () => void;
 }) => {
   const [token, setToken] = useState('');
   const [numberTouched, setNumberTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
   const [submitCount, setSubmitCount] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [replacementRetry, setReplacementRetry] = useState<{ request: import('@djaveb/api-client').DemoVerificationCreateRequest; intent: VerificationIntent } | null>(null);
   const numberRef = useRef<HTMLInputElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
+  const replacementAttemptTokenRef = useRef<string | null>(null);
 
   const submission = buildVerificationSubmission(draft, token);
   const showNumberError = numberTouched && submission.status === 'blocked' && submission.phoneIssue;
   const showConsentError = submitAttempted && !draft.consent;
   const normalizedPhone = submission.status === 'ready' ? submission.request.phone : submission.normalizedPhone;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitAttempted(true);
     setNumberTouched(true);
@@ -56,9 +70,44 @@ export const ConfirmCallStep = ({
       else if (submission.consentIssue) consentRef.current?.focus();
       return;
     }
-    setSubmitCount((current) => current + 1);
-    if (demoVerificationServiceStatus() === 'unavailable') setSubmitFailed(true);
+    setSubmitting(true);
+    try {
+      const intent = intentKeyFor(createIntent, JSON.stringify(submission.request));
+      onStoreCreateIntent(intent);
+      const result = await onCreate({ request: submission.request, token, idempotencyKey: intent.key });
+      if (result === 'fresh_challenge_required') {
+        setReplacementRetry({ request: submission.request, intent });
+        setToken('');
+        setSubmitCount((current) => current + 1);
+        return;
+      }
+      setReplacementRetry(null);
+      setToken('');
+      setSubmitCount((current) => current + 1);
+    } catch {
+      setToken('');
+      setSubmitCount((current) => current + 1);
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  useEffect(() => {
+    if (replacementRetry === null || token.length === 0 || replacementAttemptTokenRef.current === token) return;
+    replacementAttemptTokenRef.current = token;
+    setReplacementRetry(null);
+    setSubmitting(true);
+    void onCreate({ request: replacementRetry.request, token, idempotencyKey: replacementRetry.intent.key })
+      .then(() => {
+        setToken('');
+        setSubmitCount((current) => current + 1);
+      })
+      .catch(() => {
+        setToken('');
+        setSubmitCount((current) => current + 1);
+      })
+      .finally(() => setSubmitting(false));
+  }, [onCreate, replacementRetry, token]);
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -146,13 +195,7 @@ export const ConfirmCallStep = ({
         {translate(locale, 'landingVerifyCarrierCharges')}
       </p>
       <TurnstileWidget locale={locale} siteKey={turnstileSiteKey} resetSignal={submitCount} onTokenChange={setToken} />
-      <div className="mt-4 rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2.5">
-        <p className="text-xs font-bold text-amber-900">{translate(locale, 'landingVerifyServiceUnavailableTitle')}</p>
-        <p className="mt-1 text-xs leading-relaxed text-amber-900/80">
-          {translate(locale, 'landingVerifyServiceUnavailableBody')}
-        </p>
-      </div>
-      {submitFailed ? (
+      {submitError ? (
         <div role="alert" className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2.5">
           <p className="text-xs font-bold text-red-800">{translate(locale, 'landingVerifyServiceUnavailableTitle')}</p>
           <p className="mt-1 text-xs leading-relaxed text-red-800/80">
@@ -173,7 +216,8 @@ export const ConfirmCallStep = ({
           type="submit"
           id="verify-send"
           aria-describedby="verify-carrier-charges"
-          className="rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          disabled={submitting || isSubmitting}
+          className="rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {translate(locale, 'landingVerifySendCode')}
         </button>

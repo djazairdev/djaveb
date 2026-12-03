@@ -1,4 +1,5 @@
 import {
+  createApiClient,
   DemoVerificationIdempotencyKeySchema,
   DemoVerificationOperations,
   DemoVerificationOtpSchema,
@@ -83,12 +84,7 @@ export const reduceTurnstileStatus = (status: TurnstileStatus, event: TurnstileE
   }
 };
 
-/**
- * Reports whether live demo-verification submission is available.
- * The A16a admission routes and typed client methods own the live path;
- * until they land the release UI must render the honest unavailable state.
- */
-export const demoVerificationServiceStatus = (): 'unavailable' => 'unavailable';
+export const demoVerificationApi = createApiClient({ requestTimeoutMs: 12_000 });
 
 export const OTP_CODE_LENGTH = 6;
 
@@ -224,6 +220,7 @@ export const planChangeNumber = (
   return {
     verificationId: verification.verificationId,
     phone: verification.phone,
+    grant: verification.grant,
     intent: buildInvalidateSubmission(verification),
   };
 };

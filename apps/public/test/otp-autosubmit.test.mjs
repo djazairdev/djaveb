@@ -138,7 +138,7 @@ test('otp input carries no dom length cap so separator paste survives', async ()
 test('auto-submit fires only from input events, never from render effects', async () => {
   const source = await readOtpStepSource();
   const bodies = effectBodies(source);
-  assert.equal(bodies.length, 2);
+  assert.equal(bodies.length, 3);
   for (const body of bodies) {
     assert.ok(!body.includes('submitCode'));
     assert.ok(!body.includes('shouldAutoSubmitOtpInput'));
@@ -160,9 +160,12 @@ test('snapshot transitions reset the submit guard and clear the code', async () 
   assert.ok(transitions[0].includes('view.attemptsRemaining'));
 });
 
-test('code step keeps honest unavailable states without backend calls', async () => {
+test('code step submits through the typed handlers and requires Turnstile for mutations', async () => {
   const source = await readOtpStepSource();
-  assert.ok(source.includes('demoVerificationServiceStatus'));
+  assert.ok(source.includes('onConfirm'));
+  assert.ok(source.includes('onResend'));
+  assert.ok(source.includes('onRefresh'));
+  assert.ok(source.includes('TurnstileWidget'));
   assert.ok(source.includes('landingVerifyServiceUnavailableTitle'));
   assert.ok(source.includes('landingVerifyServiceUnavailableBody'));
   assert.ok(!source.includes('fetch('));

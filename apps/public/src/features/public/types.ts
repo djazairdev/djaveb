@@ -68,7 +68,14 @@ export interface VerificationIntent {
   key: string;
 }
 
+export type VerificationCreateResult = 'created' | 'fresh_challenge_required';
+
 export type VerificationIntentKind = 'confirm' | 'resend' | 'invalidate';
+
+export interface VerificationMutation {
+  turnstileToken: string;
+  idempotencyKey: string;
+}
 
 export interface ActiveVerification {
   phone: string;
@@ -84,6 +91,7 @@ export interface ActiveVerification {
 export interface PendingVerificationInvalidation {
   verificationId: string;
   phone: string;
+  grant: string;
   intent: VerificationIntent;
 }
 

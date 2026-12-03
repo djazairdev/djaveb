@@ -26,11 +26,11 @@ test('about page renders from the landing hero link', async ({ page }) => {
   await expect(page.locator('main p').first()).not.toHaveText('');
 });
 
-test('demo call form shows unavailable inline notice and a single phone field', async ({ page }) => {
+test('demo call form shows a single phone field without a stale unavailable notice', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#demo-call-phone')).toHaveCount(1);
   await expect(page.locator('form')).toHaveCount(1);
-  await expect(page.locator('form').getByText(/غير متاحة بعد|not yet available|pas encore disponibles/).first()).toBeVisible();
+  await expect(page.locator('form').getByText(/غير متاحة بعد|not yet available|pas encore disponibles/)).toHaveCount(0);
   await expect(page.locator('[role="status"]')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(3);
   await expect(page.locator('#demo-call-type option')).toHaveCount(1);

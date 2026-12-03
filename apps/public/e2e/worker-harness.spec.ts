@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { installLocalTurnstile } from './turnstile-fixture.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
+  await installLocalTurnstile(page);
   await page.goto('/');
   await expect(page.locator('#demo-call-phone')).toBeVisible();
   await expect.poll(async () => {
@@ -13,38 +15,39 @@ const openModal = async (page: Page, phone = '0550123456') => {
   await expect(page.getByTestId('verification-dialog')).toBeVisible();
 };
 
-test('local worker stack serves the landing and a healthy API backed by real D1', async ({ page }) => {
+test('local worker stack serves the landing and public verification config backed by a real API Worker', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#demo-call-phone')).toBeVisible();
-  const health = await page.request.get('/api/health');
+  const config = await page.request.get('/api/v1/demo-verification-config');
+  expect(config.ok()).toBe(true);
+  expect(await config.json()).toEqual({ siteKey: 'test-only-site-key', action: 'demo_phone_verification' });
+  const health = await page.request.get('/__e2e/api-health');
   expect(health.ok()).toBe(true);
   expect(await health.json()).toEqual({ status: 'ok' });
 });
 
-test('unavailable verification journey renders honest notices and fires no request', async ({ page }) => {
+test('verification modal stays read-only until explicit consent and submission', async ({ page }) => {
   const mutating: string[] = [];
   const verificationCalls: string[] = [];
   page.on('request', (request) => {
     if (request.method() !== 'GET' && request.method() !== 'HEAD') {
       mutating.push(`${request.method()} ${request.url()}`);
     }
-    if (request.url().includes('demo-verifications')) {
-      verificationCalls.push(request.url());
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.startsWith('/api/v1/demo-verification')) {
+      verificationCalls.push(pathname);
     }
   });
-  await page.goto('/');
-  await expect(page.locator('form').getByText(/غير متاحة بعد|not yet available|pas encore disponibles/).first()).toBeVisible();
   await openModal(page);
   const dialog = page.getByTestId('verification-dialog');
-  await expect(dialog.getByText(/خدمة التحقق غير متاحة بعد|Verification is not available yet|Le service de vérification n’est pas encore disponible/).first()).toBeVisible();
+  await expect(dialog.getByTestId('turnstile-widget')).toHaveAttribute('data-status', 'verified');
   await expect(dialog.locator('#verify-send')).toBeEnabled();
-  await dialog.locator('#verify-send').click();
-  await expect(dialog.getByTestId('turnstile-widget')).toHaveAttribute('data-status', 'unavailable');
+  await expect(dialog.locator('#verify-consent')).not.toBeChecked();
   expect(mutating).toEqual([]);
-  expect(verificationCalls).toEqual([]);
+  expect(verificationCalls).toEqual(['/api/v1/demo-verification-config']);
 });
 
-test('repeated and replayed submissions never emit a second request', async ({ page }) => {
+test('repeated Enter submissions are gated until explicit consent', async ({ page }) => {
   const posts: string[] = [];
   page.on('request', (request) => {
     if (request.method() === 'POST') {
@@ -53,7 +56,6 @@ test('repeated and replayed submissions never emit a second request', async ({ p
   });
   await openModal(page);
   const dialog = page.getByTestId('verification-dialog');
-  await dialog.locator('#verify-consent').check();
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await dialog.locator('#verify-number').focus();
     await page.keyboard.press('Enter');
