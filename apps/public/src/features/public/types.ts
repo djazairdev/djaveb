@@ -1,5 +1,8 @@
 import type {
+  DemoVerificationConfirmRequest,
   DemoVerificationCreateRequest,
+  DemoVerificationResendRequest,
+  DemoVerificationSnapshot,
 } from '@djaveb/api-client';
 import type { Locale } from '@djaveb/i18n';
 
@@ -52,5 +55,62 @@ export interface VerificationModalPrefill {
   callLanguage: VerificationCallLanguage;
   phone: string;
 }
+
+export interface OtpCodeState {
+  digits: string;
+}
+
+export type OtpCodeEvent = { type: 'change'; value: string } | { type: 'clear' };
+
+export interface VerificationIntent {
+  fingerprint: string;
+  key: string;
+}
+
+export type VerificationIntentKind = 'confirm' | 'resend' | 'invalidate';
+
+export interface ActiveVerification {
+  phone: string;
+  verificationId: string;
+  grant: string;
+  snapshot: DemoVerificationSnapshot;
+  receivedAtMs: number;
+  confirmIntent: VerificationIntent | null;
+  resendIntent: VerificationIntent | null;
+  invalidateIntent: VerificationIntent | null;
+}
+
+export interface PendingVerificationInvalidation {
+  verificationId: string;
+  phone: string;
+  intent: VerificationIntent;
+}
+
+export type VerificationDeliveryState = 'pending' | 'sent' | 'failed' | 'expired' | 'ambiguous';
+
+export interface VerificationCodeView {
+  status: DemoVerificationSnapshot['status'];
+  delivery: VerificationDeliveryState | null;
+  challengeVersion: number | null;
+  attemptsRemaining: number | null;
+  codeExpired: boolean;
+  grantExpired: boolean;
+  resendInSeconds: number | null;
+  canResendNow: boolean;
+}
+
+export interface ConfirmCodeSubmission {
+  body: DemoVerificationConfirmRequest;
+  intent: VerificationIntent;
+}
+
+export interface ResendCodeSubmission {
+  body: DemoVerificationResendRequest;
+  intent: VerificationIntent;
+}
+
+export type VerifiedDemoSnapshot = Extract<DemoVerificationSnapshot, { status: 'verified' }>;
+
+export type UnavailableCallHandoff = Extract<VerifiedDemoSnapshot['callHandoff'], { status: 'call_unavailable' }>;
 
 

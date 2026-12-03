@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { DemoVerificationSnapshot } from '@djaveb/api-client';
 import type { Locale } from '@djaveb/i18n';
 
-import { initialTurnstileStatus, reduceTurnstileStatus } from './api.ts';
+import { changeNumberDraft, initialTurnstileStatus, planChangeNumber, reduceTurnstileStatus, refreshVerificationSnapshot } from './api.ts';
 import type {
+  ActiveVerification,
+  PendingVerificationInvalidation,
   TurnstileStatus,
   VerificationDraft,
+  VerificationIntent,
+  VerificationIntentKind,
   VerificationModalPrefill,
 } from './types.ts';
 
@@ -141,6 +146,8 @@ export const useTurnstileController = (siteKey: string | null, locale: Locale): 
 export interface VerificationModalSession {
   prefill: VerificationModalPrefill;
   draft: VerificationDraft;
+  verification: ActiveVerification | null;
+  pendingInvalidation: PendingVerificationInvalidation | null;
 }
 
 export interface VerificationModalController {
@@ -148,6 +155,10 @@ export interface VerificationModalController {
   open: (prefill: VerificationModalPrefill) => void;
   close: () => void;
   updateDraft: (patch: Partial<VerificationDraft>) => void;
+  attachVerification: (verification: ActiveVerification) => void;
+  updateSnapshot: (snapshot: DemoVerificationSnapshot) => void;
+  storeIntent: (kind: VerificationIntentKind, intent: VerificationIntent) => void;
+  changeNumber: () => void;
 }
 
 /**
@@ -169,6 +180,8 @@ export const useVerificationModal = (): VerificationModalController => {
       setSession({
         prefill,
         draft: previous.draft,
+        verification: previous.verification,
+        pendingInvalidation: previous.pendingInvalidation,
       });
       return;
     }
@@ -180,6 +193,8 @@ export const useVerificationModal = (): VerificationModalController => {
         phone: prefill.phone,
         consent: false,
       },
+      verification: null,
+      pendingInvalidation: previous?.pendingInvalidation ?? null,
     });
   }, []);
 
@@ -197,9 +212,72 @@ export const useVerificationModal = (): VerificationModalController => {
         : {
           prefill: current.prefill,
           draft: { ...current.draft, ...patch },
+          verification: current.verification,
+          pendingInvalidation: current.pendingInvalidation,
         }
     ));
   }, []);
 
-  return { session, open, close, updateDraft };
+  const attachVerification = useCallback((verification: ActiveVerification) => {
+    setSession((current) => (
+      current === null
+        ? current
+        : {
+          prefill: current.prefill,
+          draft: current.draft,
+          verification,
+          pendingInvalidation: current.pendingInvalidation,
+        }
+    ));
+  }, []);
+
+  const updateSnapshot = useCallback((snapshot: DemoVerificationSnapshot) => {
+    setSession((current) => (
+      current === null || current.verification === null
+        ? current
+        : { ...current, verification: refreshVerificationSnapshot(current.verification, snapshot, Date.now()) }
+    ));
+  }, []);
+
+  const storeIntent = useCallback((kind: VerificationIntentKind, intent: VerificationIntent) => {
+    setSession((current) => {
+      if (current === null || current.verification === null) return current;
+      const verification = current.verification;
+      const next = kind === 'confirm'
+        ? { ...verification, confirmIntent: intent }
+        : kind === 'resend'
+          ? { ...verification, resendIntent: intent }
+          : { ...verification, invalidateIntent: intent };
+      return { ...current, verification: next };
+    });
+  }, []);
+
+  const changeNumber = useCallback(() => {
+    setSession((current) => {
+      if (current === null) return current;
+      const pending = planChangeNumber(current.verification);
+      return {
+        prefill: current.prefill,
+        draft: changeNumberDraft(current.draft),
+        verification: null,
+        pendingInvalidation: pending ?? current.pendingInvalidation,
+      };
+    });
+  }, []);
+
+  return { session, open, close, updateDraft, attachVerification, updateSnapshot, storeIntent, changeNumber };
+};
+
+/** Returns a client clock that refreshes server-derived countdowns twice a second. */
+export const useNowMs = (): number => {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 500);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  return nowMs;
 };

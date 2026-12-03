@@ -20,7 +20,7 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
   const phoneRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const languageRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { session, open, close, updateDraft } = useVerificationModal();
+  const { session, open, close, updateDraft, storeIntent, changeNumber } = useVerificationModal();
 
   const selectedIndex = languageOptions.findIndex((option) => option.value === callLanguage);
 
@@ -168,7 +168,11 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
           locale={locale}
           draft={session.draft}
           turnstileSiteKey={null}
+          verification={session.verification}
+          pendingInvalidation={session.pendingInvalidation}
           onDraftChange={updateDraft}
+          onStoreIntent={storeIntent}
+          onRestartVerification={changeNumber}
           onClose={closeModal}
         />
       )}
