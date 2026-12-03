@@ -10,6 +10,7 @@
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "ui:dev": "pnpm --dir apps/dashboard exec vite --host 127.0.0.1 --port 3000 --strictPort",
+    "public:dev": "pnpm --dir apps/public exec vite --host 127.0.0.1 --port 3000 --strictPort",
     "check:nx-apps": "nx show projects --json | node tools/ci/assert-nx-app-roots.mjs",
     "staging:validate": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs",
     "staging:preflight": "node infrastructure/cloudflare/scripts/validate-staging-manifest.mjs --mode preflight",
