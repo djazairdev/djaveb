@@ -12,8 +12,8 @@ const REQUIRED_SCHEMA_FIELDS = Object.freeze({
     'maxRuntimeMinutes', 'maxConcurrency', 'maxSpendUsd',
   ],
   task2Staging: [
-    'status', 'decisionDocument', 'authorizedAt', 'hostname', 'publicHostname', 'zoneName', 'zoneId', 'accountIdSource',
-    'd1DatabaseName', 'd1DatabaseId', 'emailSender', 'recipientPolicy', 'maxDeployments',
+    'status', 'decisionDocument', 'hostname', 'publicHostname', 'zoneName', 'zoneId', 'accountIdSource',
+    'd1DatabaseName', 'd1DatabaseId', 'emailSender', 'recipientPolicy',
     'maxEmailMessagesPerDay', 'maxProviderRequests', 'devicePairingTokenLifetimeSeconds',
     'stagingCustomPairingCodeEnabled',
   ],
