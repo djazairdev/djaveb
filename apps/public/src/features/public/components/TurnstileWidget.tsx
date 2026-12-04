@@ -1,19 +1,20 @@
 import { translate, type Locale } from '@djaveb/i18n';
 import { useEffect } from 'react';
-import { useTurnstileController } from '../hooks.ts';
+import type { DemoVerificationTurnstileConfig } from '../api.ts';
+import { useTurnstileController } from '../use-turnstile-controller.ts';
 
 export const TurnstileWidget = ({
   locale,
-  siteKey,
+  configuration,
   resetSignal,
   onTokenChange,
 }: {
   locale: Locale;
-  siteKey: string | null;
+  configuration: DemoVerificationTurnstileConfig | null;
   resetSignal: number;
   onTokenChange: (token: string) => void;
 }) => {
-  const { status, token, containerRef, retry, reset } = useTurnstileController(siteKey, locale);
+  const { status, token, containerRef, retry, reset } = useTurnstileController(configuration, locale);
 
   useEffect(() => {
     onTokenChange(token);
@@ -23,7 +24,7 @@ export const TurnstileWidget = ({
     if (resetSignal > 0) reset();
   }, [resetSignal, reset]);
 
-  const canRetry = siteKey !== null && siteKey.length > 0 && (status === 'error' || status === 'expired');
+  const canRetry = configuration !== null && (status === 'error' || status === 'expired');
 
   return (
     <section aria-labelledby="verify-turnstile-title" className="mt-4">

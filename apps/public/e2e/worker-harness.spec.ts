@@ -41,6 +41,7 @@ test('verification modal stays read-only until explicit consent and submission',
   await openModal(page);
   const dialog = page.getByTestId('verification-dialog');
   await expect(dialog.getByTestId('turnstile-widget')).toHaveAttribute('data-status', 'verified');
+  await expect(dialog.locator('#verify-turnstile')).toHaveAttribute('data-e2e-action', 'demo_phone_verification');
   await expect(dialog.locator('#verify-send')).toBeEnabled();
   await expect(dialog.locator('#verify-consent')).not.toBeChecked();
   expect(mutating).toEqual([]);

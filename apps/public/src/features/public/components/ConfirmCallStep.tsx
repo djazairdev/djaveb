@@ -1,6 +1,11 @@
 import { translate, type Locale } from '@djaveb/i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { buildVerificationSubmission, intentKeyFor, toNationalDisplay } from '../api.ts';
+import {
+  buildVerificationSubmission,
+  intentKeyFor,
+  toNationalDisplay,
+  type DemoVerificationTurnstileConfig,
+} from '../api.ts';
 import type {
   VerificationCallLanguage,
   VerificationCallType,
@@ -26,7 +31,7 @@ const languageLabels: Record<
 export const ConfirmCallStep = ({
   locale,
   draft,
-  turnstileSiteKey,
+  turnstileConfig,
   onDraftChange,
   onCreate,
   isSubmitting,
@@ -37,7 +42,7 @@ export const ConfirmCallStep = ({
 }: {
   locale: Locale;
   draft: VerificationDraft;
-  turnstileSiteKey: string | null;
+  turnstileConfig: DemoVerificationTurnstileConfig | null;
   onDraftChange: (patch: Partial<VerificationDraft>) => void;
   onCreate: (input: { request: import('@djaveb/api-client').DemoVerificationCreateRequest; token: string; idempotencyKey: string }) => Promise<VerificationCreateResult>;
   isSubmitting: boolean;
@@ -194,7 +199,7 @@ export const ConfirmCallStep = ({
       <p id="verify-carrier-charges" className="mt-2 text-xs leading-relaxed text-emerald-950/70">
         {translate(locale, 'landingVerifyCarrierCharges')}
       </p>
-      <TurnstileWidget locale={locale} siteKey={turnstileSiteKey} resetSignal={submitCount} onTokenChange={setToken} />
+      <TurnstileWidget locale={locale} configuration={turnstileConfig} resetSignal={submitCount} onTokenChange={setToken} />
       {submitError ? (
         <div role="alert" className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2.5">
           <p className="text-xs font-bold text-red-800">{translate(locale, 'landingVerifyServiceUnavailableTitle')}</p>
