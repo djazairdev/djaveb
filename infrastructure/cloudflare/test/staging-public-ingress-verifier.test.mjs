@@ -6,6 +6,7 @@ const fixture = () => ({
   accountId: 'a'.repeat(32),
   apiToken: 'cloudflare-read-token',
   hostname: 'staging.ksarjs.com',
+  workerNames: ['djaveb-dashboard-staging', 'djaveb-api-staging'],
   applications: [
     { id: 'public-app', type: 'self_hosted', domain: 'djaveb.ksarjs.com' },
     { id: 'other-app', type: 'self_hosted', domain: 'admin.example.test' },
@@ -46,6 +47,8 @@ const coveringApplications = [
   ['path overlay', { destinations: [{ type: 'public', uri: 'staging.ksarjs.com/api/*' }] }],
   ['subdomain wildcard', { self_hosted_domains: ['*.ksarjs.com'] }],
   ['wildcard path overlay', { destinations: [{ public: { uri: '*.ksarjs.com/api/*' } }] }],
+  ['staging Worker destination', { destinations: [{ type: 'worker', worker_id: 'djaveb-api-staging' }] }],
+  ['all Workers destination', { destinations: [{ type: 'all_workers' }] }],
 ];
 
 for (const [label, fields] of coveringApplications) {

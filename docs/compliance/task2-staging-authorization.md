@@ -26,7 +26,8 @@ or approval for production or other D-03 activities.
   throttles and by a hard staging daily message limit of 10.
 - At most 3 staging deployment attempts are authorized under this decision.
 - The founder approves permanent public internet ingress on `staging.ksarjs.com`.
-  Cloudflare Access must not gate this hostname. Product authorization remains
+  Cloudflare Access must not gate the hostname or its dashboard/API Workers.
+  Product authorization remains
   enforced by the application: Better Auth sessions and roles, owner-issued
   single-use device enrollment credentials, endpoint validation, and rate
   limits remain required. Public anonymous mutations retain their applicable

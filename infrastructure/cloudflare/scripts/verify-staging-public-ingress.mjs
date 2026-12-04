@@ -1,7 +1,9 @@
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ACCOUNT_ID = /^[a-f0-9]{32}$/i;
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 100;
 const STAGING_HOSTNAME = 'staging.ksarjs.com';
@@ -64,7 +66,6 @@ const destinationHost = (value) => {
 
 const destinationPatterns = (application) => {
   const values = [application.domain];
-  if (Array.isArray(application.self_hosted_domains)) values.push(...application.self_hosted_domains);
   if (Array.isArray(application.destinations)) {
     for (const destination of application.destinations) {
       if (typeof destination === 'string') values.push(destination);
@@ -72,32 +73,51 @@ const destinationPatterns = (application) => {
         values.push(destination.uri, destination.domain, destination.public?.uri, destination.public?.domain);
       }
     }
+  } else if (Array.isArray(application.self_hosted_domains)) {
+    values.push(...application.self_hosted_domains);
   }
   return values.map(destinationHost).filter(Boolean);
+};
+
+const protectsStagingWorker = (application, workerNames) => {
+  if (!Array.isArray(application.destinations)) return false;
+  return application.destinations.some((destination) => {
+    if (!destination || typeof destination !== 'object') return false;
+    return destination.type === 'all_workers'
+      || (destination.type === 'worker' && workerNames.includes(destination.worker_id));
+  });
 };
 
 export const verifyStagingPublicIngress = async ({
   accountId,
   apiToken,
   hostname,
+  workerNames,
   fetchImpl = fetch,
 }) => {
   if (!ACCOUNT_ID.test(accountId ?? '')) fail('the staging account ID is missing or invalid');
   if (typeof apiToken !== 'string' || apiToken.trim().length === 0) fail('the Cloudflare read token is missing');
   if (hostname !== STAGING_HOSTNAME) fail('the staging hostname does not match the approved hostname');
+  if (!Array.isArray(workerNames) || workerNames.length === 0 || workerNames.some((name) => typeof name !== 'string' || name.length === 0)) {
+    fail('the staging Worker names are missing or invalid');
+  }
 
   const applications = await listAllApplications({ fetchImpl, apiToken, accountId });
   const coveringApplications = applications.filter((application) =>
-    destinationPatterns(application).some((pattern) => globMatches(pattern, hostname)));
+    destinationPatterns(application).some((pattern) => globMatches(pattern, hostname))
+      || protectsStagingWorker(application, workerNames));
   if (coveringApplications.length > 0) fail('one or more Access applications cover the staging hostname');
   return { verified: true, applicationCount: applications.length };
 };
 
 const main = async () => {
+  const manifest = JSON.parse(readFileSync(resolve(ROOT, 'infrastructure/cloudflare/staging/manifest.json'), 'utf8'));
   const result = await verifyStagingPublicIngress({
     accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
     apiToken: process.env.CLOUDFLARE_API_TOKEN,
     hostname: process.env.STAGING_HOSTNAME,
+    workerNames: manifest.workers.filter((worker) => ['djaveb-dashboard-staging', 'djaveb-api-staging'].includes(worker.serviceName))
+      .map((worker) => worker.serviceName),
   });
   process.stdout.write(`No Cloudflare Access application covers ${STAGING_HOSTNAME} (${result.applicationCount} applications checked).\n`);
 };
