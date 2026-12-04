@@ -8,6 +8,8 @@ export interface ApiBindings extends AuthEnvironment {
   TURNSTILE_SECRET_KEY?: string;
   DEMO_VERIFICATION_ORIGIN?: string;
   DEMO_SMS_ENCRYPTION_KEY?: string;
+  DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS?: number;
+  STAGING_CUSTOM_PAIRING_CODE_ENABLED?: boolean;
   DEMO_SMS_GATEWAY_ORGANIZATION_ID?: string;
   DEMO_SMS_GATEWAY_DEVICE_ID?: string;
   DEVICE_COORDINATOR?: DurableObjectNamespace<DeviceCoordinator>;

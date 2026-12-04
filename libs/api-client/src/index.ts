@@ -6,6 +6,7 @@ import {
   DeviceListResponseSchema,
   DevicePairingTokenResponseSchema,
   DeviceResponseSchema,
+  CreateDevicePairingTokenRequestSchema,
   EnrollDeviceRequestSchema,
   TrialEnrollmentResponseSchema,
   type DeviceSummary,
@@ -218,10 +219,14 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
       method: 'POST',
       body: JSON.stringify({}),
     }),
-    createDevicePairingToken: () => request('/api/v1/devices/pairing-tokens', DevicePairingTokenResponseSchema, {
-      method: 'POST',
-      body: JSON.stringify({}),
-    }),
+    createDevicePairingToken: (input: z.input<typeof CreateDevicePairingTokenRequestSchema> = {}) => request(
+      '/api/v1/devices/pairing-tokens',
+      DevicePairingTokenResponseSchema,
+      {
+        method: 'POST',
+        body: JSON.stringify(CreateDevicePairingTokenRequestSchema.parse(input)),
+      },
+    ),
     enrollDevice: (input: z.input<typeof EnrollDeviceRequestSchema>) => request(
       '/api/v1/devices/enroll',
       DeviceEnrollmentResponseSchema,

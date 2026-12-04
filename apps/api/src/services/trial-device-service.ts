@@ -3,7 +3,21 @@ import { createTrialDeviceRepository } from '@djaveb/db/repositories';
 import { DeviceSummarySchema, TrialEnrollmentSchema } from '@djaveb/domain/devices';
 import type { DeviceSummary, EnrollDeviceRequest, TrialEnrollment } from '@djaveb/domain/devices';
 
-export const devicePairingTokenLifetimeMs = 10 * 60_000;
+export const defaultDevicePairingTokenLifetimeMs = 10 * 60_000;
+export const minimumDevicePairingTokenLifetimeSeconds = 10 * 60;
+export const maximumDevicePairingTokenLifetimeSeconds = 30 * 24 * 60 * 60;
+
+export const resolveDevicePairingTokenLifetimeMs = (configuredSeconds: number | undefined): number | null => {
+  if (configuredSeconds === undefined) return defaultDevicePairingTokenLifetimeMs;
+  if (!Number.isSafeInteger(configuredSeconds) || configuredSeconds < minimumDevicePairingTokenLifetimeSeconds ||
+      configuredSeconds > maximumDevicePairingTokenLifetimeSeconds) return null;
+  return configuredSeconds * 1000;
+};
+
+export type DevicePairingTokenIssueResult =
+  | { kind: 'generated'; pairingToken: string; expiresAt: number }
+  | { kind: 'operator_code'; expiresAt: number; registration: 'created' | 'existing' }
+  | { kind: 'conflict' };
 
 const createOpaqueToken = (prefix: 'pair' | 'device'): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -45,9 +59,11 @@ export const issueDevicePairingToken = async (
   organizationId: string,
   actorUserId: string,
   now = Date.now(),
-): Promise<{ pairingToken: string; expiresAt: number }> => {
-  const pairingToken = createOpaqueToken('pair');
-  const expiresAt = now + devicePairingTokenLifetimeMs;
+  lifetimeMs = defaultDevicePairingTokenLifetimeMs,
+  operatorPairingCode?: string,
+): Promise<DevicePairingTokenIssueResult> => {
+  const pairingToken = operatorPairingCode ?? createOpaqueToken('pair');
+  const expiresAt = now + lifetimeMs;
   const created = await createTrialDeviceRepository(database).createPairingToken({
     tokenHash: await hashCredential(pairingToken),
     organizationId,
@@ -55,8 +71,13 @@ export const issueDevicePairingToken = async (
     expiresAt,
     now,
   });
-  if (!created) throw new Error('Pairing token was not persisted.');
-  return { pairingToken, expiresAt };
+  if (created.kind === 'conflict') return { kind: 'conflict' };
+  if (operatorPairingCode !== undefined) return {
+    kind: 'operator_code',
+    expiresAt: created.expiresAt,
+    registration: created.kind,
+  };
+  return { kind: 'generated', pairingToken, expiresAt: created.expiresAt };
 };
 
 export type EnrollDeviceResult =

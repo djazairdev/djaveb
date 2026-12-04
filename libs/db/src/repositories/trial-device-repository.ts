@@ -80,6 +80,11 @@ export interface DevicePairingTokenInput {
   now: number;
 }
 
+export type DevicePairingTokenCreateResult =
+  | { kind: 'created'; expiresAt: number }
+  | { kind: 'existing'; expiresAt: number }
+  | { kind: 'conflict' };
+
 export interface DeviceEnrollmentInput {
   pairingTokenHash: string;
   credentialHash: string;
@@ -118,10 +123,10 @@ export const createTrialDeviceRepository = (database: D1Database) => ({
 
   getTrial: (organizationId: string): Promise<StoredTrialEnrollment | null> => selectTrial(database, organizationId),
 
-  createPairingToken: async (input: DevicePairingTokenInput): Promise<boolean> => {
+  createPairingToken: async (input: DevicePairingTokenInput): Promise<DevicePairingTokenCreateResult> => {
     const auditId = createId('audit');
     const results = await database.batch([
-      database.prepare(`INSERT INTO device_pairing_token
+      database.prepare(`INSERT OR IGNORE INTO device_pairing_token
         (token_hash, organization_id, issued_by, expires_at, consumed_at, created_at)
         VALUES (?, ?, ?, ?, NULL, ?)`)
         .bind(input.tokenHash, input.organizationId, input.actorUserId, input.expiresAt, input.now),
@@ -130,7 +135,21 @@ export const createTrialDeviceRepository = (database: D1Database) => ({
         SELECT ?, ?, ?, 'device.pairing_token_issued', 'pairing-token', '{"tokenHash":"redacted"}', ? WHERE changes() = 1`)
         .bind(auditId, input.organizationId, input.actorUserId, input.now),
     ]);
-    return results[0]?.meta.changes === 1 && results[1]?.meta.changes === 1;
+    const inserted = results[0]?.meta.changes === 1;
+    if (inserted && results[1]?.meta.changes !== 1) throw new Error('Pairing-token issuance audit was not persisted.');
+    if (inserted) return { kind: 'created', expiresAt: input.expiresAt };
+    const existing = await database.prepare(`SELECT organization_id, issued_by, expires_at, consumed_at
+      FROM device_pairing_token WHERE token_hash = ?`).bind(input.tokenHash).first<{
+        organization_id: string;
+        issued_by: string;
+        expires_at: number;
+        consumed_at: number | null;
+      }>();
+    if (existing !== null && existing.organization_id === input.organizationId &&
+        existing.issued_by === input.actorUserId && existing.consumed_at === null && existing.expires_at > input.now) {
+      return { kind: 'existing', expiresAt: existing.expires_at };
+    }
+    return { kind: 'conflict' };
   },
 
   enrollDevice: async (input: DeviceEnrollmentInput): Promise<StoredDeviceSummary | null> => {

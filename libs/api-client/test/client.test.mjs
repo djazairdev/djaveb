@@ -98,3 +98,20 @@ test('device enrollment sends the one-time pairing token only in the typed reque
   assert.deepEqual(JSON.parse(request.init.body), { pairingToken: 'p'.repeat(48), displayName: 'OPPO' });
   assert.deepEqual(request.init.headers, { 'content-type': 'application/json' });
 });
+
+test('custom pairing-code issuance sends its operator code without requiring it in the response', async () => {
+  let request;
+  const client = createApiClient({
+    baseUrl: 'https://staging.ksarjs.com',
+    credentials: 'omit',
+    fetcher: async (url, init) => {
+      request = { url: new URL(url).pathname, init };
+      return response({ expiresAt: Date.now() + 30 * 24 * 60 * 60_000, registration: 'created' });
+    },
+  });
+  const inputCode = 'c'.repeat(51);
+  await client.createDevicePairingToken({ operatorPairingCode: inputCode });
+  assert.equal(request.url, '/api/v1/devices/pairing-tokens');
+  assert.deepEqual(JSON.parse(request.init.body), { operatorPairingCode: inputCode });
+  assert.deepEqual(request.init.headers, { 'content-type': 'application/json' });
+});

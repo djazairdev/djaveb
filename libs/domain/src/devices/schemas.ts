@@ -20,12 +20,20 @@ export const TrialEnrollmentResponseSchema = z.object({
   enrollment: TrialEnrollmentSchema.nullable(),
 }).strict();
 
-export const CreateDevicePairingTokenRequestSchema = z.object({}).strict();
-
-export const DevicePairingTokenResponseSchema = z.object({
-  pairingToken: OpaqueCredentialSchema,
-  expiresAt: z.number().int().positive().safe(),
+export const CreateDevicePairingTokenRequestSchema = z.object({
+  operatorPairingCode: OpaqueCredentialSchema.optional(),
 }).strict();
+
+export const DevicePairingTokenResponseSchema = z.union([
+  z.object({
+    pairingToken: OpaqueCredentialSchema,
+    expiresAt: z.number().int().positive().safe(),
+  }).strict(),
+  z.object({
+    expiresAt: z.number().int().positive().safe(),
+    registration: z.enum(['created', 'existing']),
+  }).strict(),
+]);
 
 export const EnrollDeviceRequestSchema = z.object({
   pairingToken: OpaqueCredentialSchema,

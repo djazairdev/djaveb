@@ -22,6 +22,8 @@ export function buildStagingConfigs(manifest, env) {
   const gatewayOrganizationId = env.DEMO_SMS_GATEWAY_ORGANIZATION_ID;
   const gatewayDeviceId = env.DEMO_SMS_GATEWAY_DEVICE_ID;
   const smsEncryptionKey = env.DEMO_SMS_ENCRYPTION_KEY;
+  const pairingLifetimeSeconds = decision?.devicePairingTokenLifetimeSeconds;
+  const customPairingCodeEnabled = decision?.stagingCustomPairingCodeEnabled;
   if (decision?.status !== 'authorized' || manifest.deployment?.enabled !== true) errors.push('Task 2 staging authorization is missing');
   if (env.STAGING_HOSTNAME && env.STAGING_HOSTNAME !== host) errors.push('STAGING_HOSTNAME conflicts with the Task 2 decision');
   if (!ID.test(accountId ?? '')) errors.push('A Cloudflare account ID from local staging vars or protected workflow vars is required');
@@ -30,6 +32,10 @@ export function buildStagingConfigs(manifest, env) {
   if (!EMAIL.test(sender ?? '')) errors.push('A valid authorized Email Sending sender is required');
   if (!Number.isSafeInteger(decision?.maxEmailMessagesPerDay) || decision.maxEmailMessagesPerDay < 1) errors.push('A positive Task 2 daily email cap is required');
   if (decision?.recipientPolicy !== 'all') errors.push('Task 2 recipient policy must be explicitly recorded');
+  if (!Number.isSafeInteger(pairingLifetimeSeconds) || pairingLifetimeSeconds < 600 || pairingLifetimeSeconds > 2_592_000) {
+    errors.push('A staging device pairing token lifetime between 600 and 2592000 seconds is required');
+  }
+  if (customPairingCodeEnabled !== true) errors.push('Staging custom pairing-code support must be explicitly enabled');
   if (!manifest.resources?.some((resource) => resource.binding === 'EMAIL')) errors.push('EMAIL resource is missing from the manifest');
   if (!manifest.resources?.some((resource) => resource.binding === 'DB' && resource.status === 'enabled' && resource.resourceId === databaseId)) errors.push('Existing D1 resource must be enabled with its verified ID');
   for (const binding of manifest.deployment?.requiredResources ?? []) {
@@ -85,6 +91,8 @@ export function buildStagingConfigs(manifest, env) {
     vars: {
       APP_ORIGIN: `https://${host}`,
       DEMO_VERIFICATION_ORIGIN: `https://${publicHost}`,
+      DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS: pairingLifetimeSeconds,
+      STAGING_CUSTOM_PAIRING_CODE_ENABLED: customPairingCodeEnabled,
       ...(hasGatewayOrganizationId ? {
         DEMO_SMS_GATEWAY_ORGANIZATION_ID: gatewayOrganizationId,
         DEMO_SMS_GATEWAY_DEVICE_ID: gatewayDeviceId,
