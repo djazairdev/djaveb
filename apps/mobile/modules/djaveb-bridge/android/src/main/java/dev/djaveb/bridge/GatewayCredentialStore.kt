@@ -60,7 +60,7 @@ internal class GatewayCredentialStore(context: Context) {
         GCMParameterSpec(GCM_TAG_LENGTH_BITS, Base64.decode(iv, Base64.NO_WRAP)),
       )
       val json = JSONObject(String(cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP)), Charsets.UTF_8))
-      GatewayConfiguration(
+      val configuration = GatewayConfiguration(
         deviceId = json.getString("deviceId"),
         deviceToken = json.getString("deviceToken"),
         apiBaseUrl = json.getString("apiBaseUrl"),
@@ -70,7 +70,10 @@ internal class GatewayCredentialStore(context: Context) {
         connectedNotificationText = json.getString("connectedNotificationText"),
         reconnectingNotificationText = json.getString("reconnectingNotificationText"),
         stopActionLabel = json.getString("stopActionLabel"),
-      ).takeIf(::isValid)
+      )
+      if (!isValid(configuration)) return null
+      if (json.has("accessClientId") || json.has("accessClientSecret")) runCatching { save(configuration) }
+      configuration
     } catch (_: Exception) {
       clear()
       null

@@ -3,6 +3,10 @@ import { AppState } from 'react-native';
 import { translateMobileGateway, type Locale, type MobileGatewayMessageKey } from '@djaveb/i18n';
 import { DjavebBridge, type ManagedGatewayStatus } from '../../../modules/djaveb-bridge';
 import { mobileApiClient } from '../../lib/api-client';
+import {
+  logManagedGatewayOperationBlocked,
+  logManagedGatewayOperationFailure,
+} from '../../lib/managed-gateway-diagnostics';
 
 export type ManagedGatewayOperation = 'idle' | 'enrolling' | 'starting' | 'stopping' | 'forgetting';
 
@@ -17,7 +21,8 @@ export const useManagedGateway = (locale: Locale) => {
   const refresh = useCallback(async () => {
     try {
       setStatus(await DjavebBridge.getManagedGatewayStatus());
-    } catch {
+    } catch (error: unknown) {
+      logManagedGatewayOperationFailure('refresh', error);
       setStatus(null);
     }
   }, []);
@@ -48,6 +53,7 @@ export const useManagedGateway = (locale: Locale) => {
       const priorStatus = await DjavebBridge.getManagedGatewayStatus();
       setStatus(priorStatus);
       if (!priorStatus.canEncrypt) {
+        logManagedGatewayOperationBlocked('enrollment', 'secure_store_unavailable');
         setNotice('secureStoreFailed');
         setNoticeIsError(true);
         return;
@@ -71,6 +77,7 @@ export const useManagedGateway = (locale: Locale) => {
         stopActionLabel: translateMobileGateway(locale, 'stopAction'),
       }));
       if (!saved) {
+        logManagedGatewayOperationBlocked('enrollment', 'credential_storage_failed');
         setNotice('secureStoreFailed');
         setNoticeIsError(true);
         return;
@@ -79,7 +86,8 @@ export const useManagedGateway = (locale: Locale) => {
       setNotice('enrolledNotice');
       setNoticeIsError(false);
       await refresh();
-    } catch {
+    } catch (error: unknown) {
+      logManagedGatewayOperationFailure('enrollment', error);
       setNotice('enrollmentFailed');
       setNoticeIsError(true);
     } finally {
@@ -94,6 +102,7 @@ export const useManagedGateway = (locale: Locale) => {
       const permissionsReady = await DjavebBridge.requestManagedGatewayPermissions();
       await refresh();
       if (!permissionsReady) {
+        logManagedGatewayOperationBlocked('start', 'permission_request_denied');
         setNotice('permissionRequestFailed');
         setNoticeIsError(true);
         return;
@@ -103,7 +112,8 @@ export const useManagedGateway = (locale: Locale) => {
       setStatus((current) => current ? { ...current, isRunning: true, isConnected: false } : current);
       setTimeout(() => void refresh(), 750);
       setTimeout(() => void refresh(), 2500);
-    } catch {
+    } catch (error: unknown) {
+      logManagedGatewayOperationFailure('start', error);
       setNotice('startFailed');
       setNoticeIsError(true);
     } finally {
@@ -120,10 +130,12 @@ export const useManagedGateway = (locale: Locale) => {
       setStatus(current);
       if (current.phoneStatePermission !== 'granted' || current.sendSmsPermission !== 'granted' ||
         current.notificationPermission !== 'granted') {
+        logManagedGatewayOperationBlocked('permissions', 'permission_request_denied');
         setNotice('permissionRequestFailed');
         setNoticeIsError(true);
       }
-    } catch {
+    } catch (error: unknown) {
+      logManagedGatewayOperationFailure('permissions', error);
       setNotice('permissionRequestFailed');
       setNoticeIsError(true);
     } finally {
@@ -138,7 +150,8 @@ export const useManagedGateway = (locale: Locale) => {
       await DjavebBridge.stopManagedGateway();
       setStatus((current) => current ? { ...current, isRunning: false, isConnected: false } : current);
       setTimeout(() => void refresh(), 500);
-    } catch {
+    } catch (error: unknown) {
+      logManagedGatewayOperationFailure('stop', error);
       setNotice('stopFailed');
       setNoticeIsError(true);
     } finally {
@@ -150,9 +163,16 @@ export const useManagedGateway = (locale: Locale) => {
     setOperation('forgetting');
     setNotice(null);
     try {
-      await DjavebBridge.forgetManagedGateway();
+      const cleared = await DjavebBridge.forgetManagedGateway();
+      if (!cleared) {
+        logManagedGatewayOperationBlocked('forget', 'credential_storage_failed');
+        setNotice('forgetFailed');
+        setNoticeIsError(true);
+        return;
+      }
       await refresh();
-    } catch {
+    } catch (error: unknown) {
+      logManagedGatewayOperationFailure('forget', error);
       setNotice('forgetFailed');
       setNoticeIsError(true);
     } finally {

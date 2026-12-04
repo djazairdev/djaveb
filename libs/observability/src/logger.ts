@@ -18,6 +18,10 @@ const approvedEvents = new Set([
   'dashboard_session_read_failed',
   'mobile.onboarding_analytics_failed',
   'mobile.onboarding_analytics_rejected',
+  'mobile.gateway_api_rejected',
+  'mobile.gateway_api_transport_failed',
+  'mobile.gateway_operation_blocked',
+  'mobile.gateway_operation_failed',
   'mobile.startup_analytics_failed',
   'mobile.startup_analytics_rejected',
   'mobile.startup_analytics_unavailable',
@@ -28,10 +32,13 @@ const approvedEvents = new Set([
 ]);
 const approvedMetadata = new Map([
   ['code', new Set(['event_too_large', 'installation_mismatch', 'invalid_event', 'not_local_debug', 'queue_full', 'storage_error', 'unsafe_data'])],
-  ['errorName', new Set(['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'UnknownError', 'URIError', 'unknown'])],
+  ['errorName', new Set(['AbortError', 'ApiClientError', 'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'UnknownError', 'URIError', 'ZodError', 'unknown'])],
+  ['mimeKind', new Set(['html', 'json', 'missing', 'other'])],
   ['eventName', new Set(['app_first_opened', 'app_session_started', 'onboarding_started'])],
   ['name', new Set(['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'UnknownError', 'URIError'])],
-  ['reason', new Set(['installation_id_unavailable', 'queue_binding_missing'])],
+  ['operation', new Set(['enrollment', 'forget', 'permissions', 'refresh', 'start', 'stop'])],
+  ['redirect', new Set(['no', 'yes'])],
+  ['reason', new Set(['credential_storage_failed', 'installation_id_unavailable', 'permission_request_denied', 'queue_binding_missing', 'secure_store_unavailable'])],
 ]);
 const approvedFieldNames = new Set([
   'apiStatus',
@@ -43,9 +50,12 @@ const approvedFieldNames = new Set([
   'exception',
   'exhausted',
   'metadata',
+  'mimeKind',
   'name',
   'organizationId',
+  'operation',
   'published',
+  'redirect',
   'reason',
   'status',
 ]);
