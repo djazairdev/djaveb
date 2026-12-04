@@ -6,38 +6,17 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const manifest = JSON.parse(readFileSync(resolve(REPO_ROOT, 'infrastructure/cloudflare/staging/manifest.json'), 'utf8'));
 const MAX_APPLICATION_REQUESTS = manifest.w06RunApiStaging?.maxApiRequestsPerAttempt;
 
-const isAccessChallenge = (response, base) => {
-  if (response.status === 401 || response.status === 403) return true;
-  if (response.status < 300 || response.status >= 400) return false;
-  const location = response.headers.get('location');
-  if (!location) return false;
-  try {
-    const target = new URL(location, base);
-    return target.pathname.startsWith('/cdn-cgi/access/login')
-      && (target.hostname === base.hostname || target.hostname.endsWith('.cloudflareaccess.com'));
-  } catch {
-    return false;
-  }
-};
-
 const assertOrigin = (origin) => {
   const base = new URL(origin);
-  if (base.protocol !== 'https:' || base.pathname !== '/' || base.search || base.hash || base.username || base.password) {
-    throw new Error('STAGING_APP_ORIGIN must be a canonical HTTPS origin');
+  if (base.origin !== 'https://staging.ksarjs.com' || base.pathname !== '/' || base.search || base.hash || base.username || base.password) {
+    throw new Error('STAGING_APP_ORIGIN must be the canonical HTTPS staging origin');
   }
   return base;
 };
 
-const assertCredentials = (clientId, clientSecret) => {
-  if (!clientId || !clientSecret) throw new Error('Cloudflare Access smoke credentials are required');
-};
-
-const request = async ({ base, path, clientId, clientSecret, fetchImpl }) => fetchImpl(new URL(path, base), {
+const request = async ({ base, path, fetchImpl }) => fetchImpl(new URL(path, base), {
   redirect: 'manual',
   signal: AbortSignal.timeout(15_000),
-  ...(clientId && clientSecret ? {
-    headers: { 'CF-Access-Client-Id': clientId, 'CF-Access-Client-Secret': clientSecret },
-  } : {}),
 });
 
 const assertUnavailableCatalog = (catalog) => {
@@ -59,24 +38,17 @@ const assertRequestBudget = (requestCount, baselineRequests, phase) => {
     throw new Error('W06 per-attempt application request cap must be between one and eight');
   }
   const combined = requestCount + baselineRequests;
-  if (phase === 'baseline' && combined > MAX_APPLICATION_REQUESTS) {
-    throw new Error('W06 baseline smoke exceeds the per-attempt application request cap');
-  }
-  if (phase === 'postdeploy' && combined > MAX_APPLICATION_REQUESTS) {
-    throw new Error('W06 smoke exceeds the per-attempt application request cap');
-  }
+  if (combined > MAX_APPLICATION_REQUESTS) throw new Error('W06 smoke exceeds the per-attempt application request cap');
+  if (phase === 'baseline' && combined > MAX_APPLICATION_REQUESTS) throw new Error('W06 baseline smoke exceeds the per-attempt application request cap');
 };
 
 export const smokeW06Staging = async ({
   phase,
   origin,
-  clientId,
-  clientSecret,
   baselineRequests = 0,
   fetchImpl = fetch,
 }) => {
   const base = assertOrigin(origin);
-  assertCredentials(clientId, clientSecret);
   if (!['baseline', 'postdeploy'].includes(phase)) throw new Error('W06 smoke phase must be baseline or postdeploy');
   if (!Number.isInteger(baselineRequests) || baselineRequests < 0 || baselineRequests > MAX_APPLICATION_REQUESTS) {
     throw new Error('W06 baseline request count is missing or invalid');
@@ -89,35 +61,12 @@ export const smokeW06Staging = async ({
 
   const results = [];
   if (phase === 'baseline') {
-    const anonymous = await request({ base, path: '/api/health', fetchImpl });
-    const authenticated = await request({ base, path: '/api/health', clientId, clientSecret, fetchImpl });
-    results.push({ path: '/api/health', mode: 'anonymous', status: anonymous.status, valid: isAccessChallenge(anonymous, base) });
-    results.push({ path: '/api/health', mode: 'service-token', status: authenticated.status, valid: authenticated.status === 200 });
+    const health = await request({ base, path: '/api/health', fetchImpl });
+    const session = await request({ base, path: '/api/v1/session', fetchImpl });
+    results.push({ path: '/api/health', status: health.status, valid: health.status === 200 });
+    results.push({ path: '/api/v1/session', status: session.status, valid: session.status === 401 });
   } else {
-    for (const path of ['/api/v1/workflow-templates', '/api/v1/session']) {
-      const response = await request({ base, path, fetchImpl });
-      results.push({ path, mode: 'anonymous', status: response.status, valid: isAccessChallenge(response, base) });
-    }
-
-    const dashboard = await request({ base, path: '/', clientId, clientSecret, fetchImpl });
-    const location = dashboard.headers.get('location');
-    let dashboardRedirectsToLogin = false;
-    if (location) {
-      try {
-        dashboardRedirectsToLogin = new URL(location, base).pathname === '/login';
-      } catch {
-        dashboardRedirectsToLogin = false;
-      }
-    }
-    results.push({ path: '/', mode: 'service-token', status: dashboard.status, valid: dashboard.status >= 300 && dashboard.status < 400 && dashboardRedirectsToLogin });
-
-    const health = await request({ base, path: '/api/health', clientId, clientSecret, fetchImpl });
-    results.push({ path: '/api/health', mode: 'service-token', status: health.status, valid: health.status === 200 });
-
-    const session = await request({ base, path: '/api/v1/session', clientId, clientSecret, fetchImpl });
-    results.push({ path: '/api/v1/session', mode: 'service-token', status: session.status, valid: session.status === 401 });
-
-    const catalogResponse = await request({ base, path: '/api/v1/workflow-templates', clientId, clientSecret, fetchImpl });
+    const catalogResponse = await request({ base, path: '/api/v1/workflow-templates', fetchImpl });
     let catalog;
     if (catalogResponse.status === 200 && catalogResponse.headers.get('content-type')?.includes('application/json')) {
       try {
@@ -128,13 +77,48 @@ export const smokeW06Staging = async ({
         throw error;
       }
     }
-    results.push({ path: '/api/v1/workflow-templates', mode: 'service-token', status: catalogResponse.status, valid: catalogResponse.status === 200 && catalog !== undefined });
+    results.push({ path: '/api/v1/workflow-templates', status: catalogResponse.status, valid: catalogResponse.status === 200 && catalog !== undefined });
+
+    const session = await request({ base, path: '/api/v1/session', fetchImpl });
+    results.push({ path: '/api/v1/session', status: session.status, valid: session.status === 401 });
+
+    const dashboard = await request({ base, path: '/', fetchImpl });
+    const location = dashboard.headers.get('location');
+    let dashboardRedirectsToLogin = false;
+    if (location) {
+      try {
+        const target = new URL(location, base);
+        dashboardRedirectsToLogin = target.origin === base.origin && target.pathname === '/login' && !target.search && !target.hash;
+      } catch {
+        dashboardRedirectsToLogin = false;
+      }
+    }
+    results.push({ path: '/', status: dashboard.status, valid: dashboard.status >= 300 && dashboard.status < 400 && dashboardRedirectsToLogin });
+
+    const health = await request({ base, path: '/api/health', fetchImpl });
+    results.push({ path: '/api/health', status: health.status, valid: health.status === 200 });
+
+    const login = await request({ base, path: '/login', fetchImpl });
+    results.push({ path: '/login', status: login.status, valid: login.status === 200 });
+
+    const turnstile = await request({ base, path: '/api/v1/turnstile-config', fetchImpl });
+    let turnstileConfig;
+    if (turnstile.status === 200 && turnstile.headers.get('content-type')?.includes('application/json')) {
+      try {
+        turnstileConfig = await turnstile.json();
+      } catch {
+        throw new Error('W06 Turnstile configuration was not valid JSON');
+      }
+    }
+    results.push({
+      path: '/api/v1/turnstile-config',
+      status: turnstile.status,
+      valid: turnstile.status === 200 && typeof turnstileConfig?.siteKey === 'string' && turnstileConfig.siteKey.length > 0,
+    });
   }
 
   const failures = results.filter((result) => !result.valid);
-  if (failures.length) {
-    throw new Error(`W06 staging smoke failed: ${failures.map(({ path, mode, status }) => `${mode} ${path} returned ${status}`).join(', ')}`);
-  }
+  if (failures.length) throw new Error(`W06 public-ingress smoke failed: ${failures.map(({ path, status }) => `${path} returned ${status}`).join(', ')}`);
   if (results.length !== plannedRequests) throw new Error('W06 smoke request plan did not complete');
   return { results, requestCount: results.length, totalRequestCount: results.length + baselineRequests };
 };
@@ -143,8 +127,6 @@ const main = async () => {
   const result = await smokeW06Staging({
     phase: process.env.W06_SMOKE_PHASE,
     origin: process.env.STAGING_APP_ORIGIN,
-    clientId: process.env.ACCESS_CLIENT_ID,
-    clientSecret: process.env.ACCESS_CLIENT_SECRET,
     baselineRequests: Number(process.env.W06_BASELINE_REQUESTS ?? '0'),
   });
   process.stdout.write(`W06 ${process.env.W06_SMOKE_PHASE} smoke passed (${result.totalRequestCount}/${MAX_APPLICATION_REQUESTS} application requests this attempt).\n`);

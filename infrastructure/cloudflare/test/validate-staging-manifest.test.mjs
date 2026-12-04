@@ -29,17 +29,21 @@ test('Wrangler route and routes config forms are both recognized', () => {
   assert.deepEqual(errors, []);
 });
 
-test('deployment preflight accepts verified Access without treating pending D-03 as the project gate', () => {
+test('deployment preflight accepts public ingress without treating pending D-03 as the project gate', () => {
   const manifest = readManifest();
   const errors = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
 
   assert.equal(errors.some((error) => error.includes('D-03')), false);
-  assert.equal(errors.some((error) => error.includes('Cloudflare Access application')), false);
+  assert.equal(errors.some((error) => error.includes('public staging ingress')), false);
+});
 
-  manifest.deployment.accessControl.status = 'pending';
-  manifest.deployment.accessControl.applicationId = null;
-  const withoutAccess = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
-  assert.ok(withoutAccess.some((error) => error.includes('Cloudflare Access application')));
+test('deployment preflight records two public ingress requests and rejects extra Access config', () => {
+  const manifest = readManifest();
+  manifest.w06RunApiStaging.apiRequestPlan.publicIngressSmokeRequests = 1;
+  assert.ok(validateStagingManifest(manifest, { rootDirectory }).some((error) => error.includes('smoke and one verification journey')));
+  manifest.w06RunApiStaging.apiRequestPlan.publicIngressSmokeRequests = 2;
+  manifest.deployment.accessControl = { status: 'approved' };
+  assert.ok(validateStagingManifest(manifest, { rootDirectory }).some((error) => error.includes('deployment.accessControl is not allowed')));
 });
 
 test('founder Task 2 authorization remains effective while D-03 status is pending', () => {

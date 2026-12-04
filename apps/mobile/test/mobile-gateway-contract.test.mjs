@@ -23,6 +23,45 @@ test('gateway stores credentials with Android Keystore and atomically claims eac
   assert.doesNotMatch(dispatcher, /Shizuku|UserService/);
 });
 
+test('gateway preserves pairing, strips abandoned Access fields, and keeps Bearer WebSocket auth', () => {
+  const credentialStore = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/GatewayCredentialStore.kt');
+  const socket = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/GatewayControlSocket.kt');
+  const panel = read('src/features/setup/components/ManagedGatewayPanel.tsx');
+  const bridge = read('modules/djaveb-bridge/index.ts');
+
+  assert.match(credentialStore, /json\.has\("accessClientId"\) \|\| json\.has\("accessClientSecret"\)/);
+  assert.match(credentialStore, /runCatching \{ save\(configuration\) \}/);
+  assert.doesNotMatch(credentialStore, /val accessClientId|val accessClientSecret|fun updateAccessCredentials/);
+  assert.match(credentialStore, /AES\/GCM\/NoPadding/);
+  assert.doesNotMatch(bridge, /hasAccessCredential|saveManagedGatewayAccessCredentials/);
+  assert.doesNotMatch(socket, /CF-Access-Client/);
+  assert.match(socket, /Authorization.*Bearer/);
+  assert.match(panel, /pairingTokenLabel/);
+  assert.doesNotMatch(panel, /accessClient|CF-Access|saveAccessCredentials/);
+});
+
+test('enrollment uses the pinned native transport and keeps redirects visible to the typed client', () => {
+  const mobileApi = read('src/lib/api-client.ts');
+  const transport = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/ManagedGatewayEnrollmentTransport.kt');
+  const socket = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/GatewayControlSocket.kt');
+
+  assert.match(mobileApi, /if \(!isEnrollmentRequest\) return fetch\(input, init\)/);
+  assert.match(mobileApi, /postManagedGatewayEnrollment/);
+  assert.match(mobileApi, /new Response\([\s\S]*?transportResponse\.status[\s\S]*?transportResponse\.body/);
+  assert.match(transport, /value == TARGET_URL/);
+  assert.match(transport, /uri\.rawQuery == null/);
+  assert.match(transport, /uri\.rawFragment == null/);
+  assert.match(transport, /allowedHeaders = setOf\("content-type"\)/);
+  assert.doesNotMatch(transport, /CF-Access-Client/);
+  assert.match(transport, /\.followRedirects\(false\)/);
+  assert.match(transport, /\.followSslRedirects\(false\)/);
+  assert.match(transport, /\.callTimeout\(REQUEST_TIMEOUT_SECONDS/);
+  assert.match(transport, /\.put\("status", response\.code\)/);
+  assert.match(transport, /\.put\("body", responseBody\)/);
+  assert.match(socket, /\.followRedirects\(false\)/);
+  assert.match(socket, /\.followSslRedirects\(false\)/);
+});
+
 test('gateway protocol reports valid readiness and preserves receipts when SMS readiness is lost', () => {
   const readiness = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/GatewayReadiness.kt');
   const service = read('modules/djaveb-bridge/android/src/main/java/dev/djaveb/bridge/ManagedGatewayService.kt');

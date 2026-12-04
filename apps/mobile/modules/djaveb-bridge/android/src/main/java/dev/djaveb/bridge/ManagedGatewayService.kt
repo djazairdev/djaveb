@@ -21,9 +21,11 @@ internal class ManagedGatewayService : Service() {
   private var reconnectAttempts = 0
   private var reconnectScheduled = false
   private var active = false
+  private val debugLoggingEnabled by lazy { GatewayDebugLog.isEnabled(this) }
 
   override fun onCreate() {
     super.onCreate()
+    GatewayDebugLog.debug(debugLoggingEnabled, "gateway_service_created")
     isRunning = true
     currentInstance = this
     credentialStore = GatewayCredentialStore(this)
@@ -58,16 +60,19 @@ internal class ManagedGatewayService : Service() {
   }
 
   private fun startGateway() {
+    GatewayDebugLog.debug(debugLoggingEnabled, "gateway_start_requested")
     if (stopRequested) {
       stopGateway()
       return
     }
     if (!GatewayReadiness.inspect(this).canRunForegroundService) {
+      GatewayDebugLog.debug(debugLoggingEnabled, "gateway_start_blocked readiness_not_ready")
       stopGateway()
       return
     }
     configuration = credentialStore.read()
     if (configuration == null) {
+      GatewayDebugLog.debug(debugLoggingEnabled, "gateway_start_blocked configuration_unavailable")
       stopGateway()
       return
     }
@@ -89,11 +94,27 @@ internal class ManagedGatewayService : Service() {
   }
 
   private fun connect() {
-    if (!active || stopRequested || !GatewayReadiness.inspect(this).canRunForegroundService) {
+    if (!active || stopRequested) {
+      stopGateway()
+      return
+    }
+    if (!GatewayReadiness.inspect(this).canRunForegroundService) {
+      val event = if (reconnectAttempts > 0) {
+        "gateway_reconnect_stopped readiness_not_ready"
+      } else {
+        "gateway_connect_blocked readiness_not_ready"
+      }
+      GatewayDebugLog.debug(debugLoggingEnabled, event)
       stopGateway()
       return
     }
     val stored = configuration ?: credentialStore.read() ?: run {
+      val event = if (reconnectAttempts > 0) {
+        "gateway_reconnect_stopped configuration_unavailable"
+      } else {
+        "gateway_connect_blocked configuration_unavailable"
+      }
+      GatewayDebugLog.debug(debugLoggingEnabled, event)
       stopGateway()
       return
     }
@@ -102,6 +123,7 @@ internal class ManagedGatewayService : Service() {
     val generation = ++connectionGeneration
     val socket = GatewayControlSocket(
       configuration = stored,
+      debugLoggingEnabled = debugLoggingEnabled,
       onOpen = { handler.post { onSocketOpened(generation) } },
       onClosed = { handler.post { onSocketClosed(generation) } },
       onMessage = { message -> handler.post { onSocketMessage(generation, message) } },
@@ -109,7 +131,8 @@ internal class ManagedGatewayService : Service() {
     gatewaySocket = socket
     try {
       socket.connect()
-    } catch (_: RuntimeException) {
+    } catch (exception: RuntimeException) {
+      GatewayDebugLog.socketFailure(debugLoggingEnabled, exception, null)
       onSocketClosed(generation)
     }
   }
@@ -119,6 +142,7 @@ internal class ManagedGatewayService : Service() {
     reconnectAttempts = 0
     heartbeatSequence = 0
     isConnected = true
+    GatewayDebugLog.debug(debugLoggingEnabled, "gateway_connected")
     updateNotification(true)
     sendHeartbeat()
   }
@@ -126,6 +150,7 @@ internal class ManagedGatewayService : Service() {
   private fun onSocketClosed(generation: Int) {
     if (!active || stopRequested || generation != connectionGeneration || reconnectScheduled) return
     isConnected = false
+    GatewayDebugLog.debug(debugLoggingEnabled, "gateway_disconnected")
     updateNotification(false)
     handler.removeCallbacks(heartbeatTask)
     gatewaySocket?.close()
@@ -133,6 +158,7 @@ internal class ManagedGatewayService : Service() {
     reconnectScheduled = true
     val delay = min(MAX_RECONNECT_DELAY_MS, INITIAL_RECONNECT_DELAY_MS shl min(reconnectAttempts, 5))
     reconnectAttempts += 1
+    GatewayDebugLog.reconnectScheduled(debugLoggingEnabled, reconnectAttempts, delay)
     handler.postDelayed({
       reconnectScheduled = false
       connect()
@@ -170,6 +196,7 @@ internal class ManagedGatewayService : Service() {
       .toString()
     val heartbeat = JSONObject().put("type", "heartbeat").put("sequence", sequence).toString()
     if (!socket.send(report) || !socket.send(heartbeat)) {
+      GatewayDebugLog.debug(debugLoggingEnabled, "gateway_heartbeat_send_failed")
       onSocketClosed(connectionGeneration)
       return
     }

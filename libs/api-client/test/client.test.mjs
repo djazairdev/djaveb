@@ -76,3 +76,25 @@ test('health deadline aborts a request that does not resolve', async () => {
 
   await assert.rejects(client.checkHealth());
 });
+
+test('device enrollment sends the one-time pairing token only in the typed request body', async () => {
+  let request;
+  const client = createApiClient({
+    baseUrl: 'https://staging.ksarjs.com',
+    credentials: 'omit',
+    fetcher: async (url, init) => {
+      request = { url: new URL(url).pathname, init };
+      return response({
+        device: {
+          id: 'device_1', displayName: 'OPPO', model: null, osBuild: null, appVersion: null,
+          state: 'paired', capabilityStatus: 'unknown', pairedAt: 1, lastSeenAt: null, revokedAt: null,
+        },
+        deviceToken: 'd'.repeat(48),
+      });
+    },
+  });
+  await client.enrollDevice({ pairingToken: 'p'.repeat(48), displayName: 'OPPO' });
+  assert.equal(request.url, '/api/v1/devices/enroll');
+  assert.deepEqual(JSON.parse(request.init.body), { pairingToken: 'p'.repeat(48), displayName: 'OPPO' });
+  assert.deepEqual(request.init.headers, { 'content-type': 'application/json' });
+});

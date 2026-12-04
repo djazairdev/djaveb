@@ -26,7 +26,7 @@ test('staging deploy is manual, gated, staging-only, and uses a protected GitHub
   assert.match(workflow, /cloudflare-infrastructure:validate-staging/);
   assert.match(workflow, /environment:\s*\n\s+name: staging/);
   assert.match(workflow, /Render Task 2 staging configs and repeat full preflight/);
-  assert.match(workflow, /Verify Cloudflare Access application and policies/);
+  assert.match(workflow, /Verify staging has no Cloudflare Access application overlay/);
   assert.match(workflow, /Enforce founder-authorized deployment-attempt cap/);
   assert.match(workflow, /Verify protected staging inputs are present/);
   assert.match(workflow, /verify-staging-inputs\.mjs/);
@@ -63,22 +63,21 @@ test('staging deploy is manual, gated, staging-only, and uses a protected GitHub
   assert.match(renderStep, /BETTER_AUTH_SECRET/);
   assert.doesNotMatch(renderStep, /CLOUDFLARE_API_TOKEN/);
 
-  const accessVerifyStep = deployJob.indexOf('- name: Verify Cloudflare Access application and policies');
+  const ingressVerifyStep = deployJob.indexOf('- name: Verify staging has no Cloudflare Access application overlay');
   const dashboardBuildStep = deployJob.indexOf('- name: Build dashboard with approved staging Wrangler config');
   const dashboardArtifactStep = deployJob.indexOf('- name: Verify emitted dashboard Worker config and assets');
   const migrationStep = deployJob.indexOf('- name: Apply Task 2 D1 migrations');
-  assert.ok(accessVerifyStep > repeatPreflight && accessVerifyStep < dashboardBuildStep);
-  assert.ok(dashboardBuildStep > accessVerifyStep && dashboardBuildStep < dashboardArtifactStep);
+  assert.ok(ingressVerifyStep > repeatPreflight && ingressVerifyStep < dashboardBuildStep);
+  assert.ok(dashboardBuildStep > ingressVerifyStep && dashboardBuildStep < dashboardArtifactStep);
   assert.ok(dashboardArtifactStep > dashboardBuildStep && dashboardArtifactStep < migrationStep);
   const dashboardBuildBlock = deployJob.slice(dashboardBuildStep, dashboardArtifactStep);
   assert.match(dashboardBuildBlock, /CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH=wrangler\.staging\.generated\.jsonc pnpm run build/);
   assert.match(dashboardBuildBlock, /working-directory: apps\/dashboard/);
   assert.match(deployJob.slice(dashboardArtifactStep, migrationStep), /verify-dashboard-build\.mjs/);
-  const accessVerifyBlock = deployJob.slice(accessVerifyStep, migrationStep);
-  assert.match(accessVerifyBlock, /verify-staging-access\.mjs/);
-  assert.match(accessVerifyBlock, /STAGING_ACCESS_ALLOWED_EMAIL: \$\{\{ secrets\.STAGING_ACCESS_ALLOWED_EMAIL \}\}/);
-  assert.match(accessVerifyBlock, /STAGING_ACCESS_SERVICE_TOKEN_ID: \$\{\{ vars\.STAGING_ACCESS_SERVICE_TOKEN_ID \}\}/);
-  assert.match(accessVerifyBlock, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+  const ingressVerifyBlock = deployJob.slice(ingressVerifyStep, migrationStep);
+  assert.match(ingressVerifyBlock, /verify-staging-public-ingress\.mjs/);
+  assert.match(ingressVerifyBlock, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+  assert.doesNotMatch(ingressVerifyBlock, /STAGING_ACCESS|CF-Access/);
 
   for (const [stepName, app, command] of [
     ['Apply Task 2 D1 migrations', 'api', /wrangler d1 migrations apply .*--config wrangler\.staging\.generated\.jsonc/],
@@ -98,7 +97,8 @@ test('staging deploy is manual, gated, staging-only, and uses a protected GitHub
   }
   assert.ok(deployJob.indexOf('Deploy API Worker without ingress for bootstrap') < deployJob.indexOf('Deploy dashboard Worker and provision Custom Domain'));
   assert.ok(deployJob.indexOf('Deploy dashboard Worker and provision Custom Domain') < deployJob.indexOf('Attach API route after Dashboard Custom Domain is ready'));
-  assert.ok(migrationStep > accessVerifyStep);
+  assert.ok(migrationStep > ingressVerifyStep);
+  assert.doesNotMatch(workflow, /STAGING_ACCESS|ACCESS_CLIENT_ID|ACCESS_CLIENT_SECRET/);
   assert.match(deployJob, /smoke-staging\.mjs/);
 });
 

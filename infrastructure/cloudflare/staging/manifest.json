@@ -46,9 +46,9 @@
     "maxApiRequestsPerAttempt": 8,
     "maxConcurrency": 1,
     "apiRequestPlan": {
-      "stagingAccessSmokeRequests": 2,
+      "publicIngressSmokeRequests": 2,
       "publicConfigSmokeRequests": 1,
-      "verificationFlowRequests": 5,
+      "postdeploySmokeRequests": 5,
       "totalApiRequestsPerAttempt": 8
     }
   },
@@ -64,13 +64,7 @@
       "djaveb.ksarjs.com/api/v1/demo-verification-config*",
       "djaveb.ksarjs.com/api/v1/demo-verifications*"
     ],
-    "requiredResources": ["DB", "EMAIL", "DEVICE_COORDINATOR", "DEMO_SMS_QUEUE", "DEMO_SMS_DLQ"],
-    "accessControl": {
-      "status": "approved",
-      "provider": "cloudflare-access",
-      "applicationId": "f5953894-226f-47f3-bea4-606ed670188a",
-      "hostname": "staging.ksarjs.com"
-    }
+      "requiredResources": ["DB", "EMAIL", "DEVICE_COORDINATOR", "DEMO_SMS_QUEUE", "DEMO_SMS_DLQ"]
   },
   "workers": [
     {

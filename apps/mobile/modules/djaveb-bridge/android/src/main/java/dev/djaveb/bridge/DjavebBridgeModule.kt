@@ -119,6 +119,10 @@ class DjavebBridgeModule : Module() {
       true
     }
 
+    AsyncFunction("postManagedGatewayEnrollment") { serializedRequest: String ->
+      ManagedGatewayEnrollmentTransport.post(serializedRequest)
+    }
+
     AsyncFunction("requestManagedGatewayPermissions") { promise: Promise ->
       ManagedGatewayBridge.requestPermissions(
         requireNotNull(appContext.reactContext),

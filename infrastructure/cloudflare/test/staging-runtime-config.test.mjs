@@ -17,9 +17,6 @@ const manifestForTest = () => {
       'djaveb.ksarjs.com/api/v1/demo-verification-config*', 'djaveb.ksarjs.com/api/v1/demo-verifications*',
     ],
   });
-  Object.assign(manifest.deployment.accessControl, {
-    status: 'approved', hostname: 'staging.example.test', provider: 'Cloudflare Access', applicationId: 'test-app',
-  });
   manifest.workers[0].route = 'staging.example.test';
   manifest.workers[0].status = 'ready';
   manifest.workers[1].route = 'staging.example.test/api/*';
@@ -75,10 +72,14 @@ test('staging config generation fails closed without Turnstile site and secret k
   assert.throws(() => buildStagingConfigs(manifestForTest(), missingSecretKey), /Turnstile secret key is required/);
 });
 
-test('staging runtime config refuses missing device selectors or SMS encryption secret', () => {
+test('staging runtime config refuses a half-configured gateway or missing SMS encryption secret', () => {
   const env = envForTest();
   delete env.DEMO_SMS_GATEWAY_DEVICE_ID;
-  assert.throws(() => buildStagingConfigs(manifestForTest(), env), /gateway device ID is required/);
+  assert.throws(() => buildStagingConfigs(manifestForTest(), env), /must be configured together/);
+  const gatewayless = envForTest();
+  delete gatewayless.DEMO_SMS_GATEWAY_ORGANIZATION_ID;
+  delete gatewayless.DEMO_SMS_GATEWAY_DEVICE_ID;
+  assert.equal('DEMO_SMS_GATEWAY_DEVICE_ID' in buildStagingConfigs(manifestForTest(), gatewayless).api.vars, false);
   const secretless = envForTest();
   delete secretless.DEMO_SMS_ENCRYPTION_KEY;
   assert.throws(() => buildStagingConfigs(manifestForTest(), secretless), /demo SMS encryption secret/);
@@ -93,41 +94,36 @@ test('renderer accepts Task 2 authorization while D-03 remains pending and rejec
   assert.throws(() => buildStagingConfigs(manifestForTest(), badEnv), /conflicts with the Task 2 decision/);
 });
 
-test('post-deploy smoke checks protected UI, API health, and anonymous session behavior', async () => {
+test('post-deploy smoke checks public UI ingress and preserves application session authorization', async () => {
   const seen = [];
   const fetchImpl = async (url, options) => {
     seen.push({ url: new URL(url).pathname, options });
     const path = new URL(url).pathname;
-    if (!options.headers && path === '/') {
-      return new Response(null, { status: 302, headers: { location: 'https://team.cloudflareaccess.com/cdn-cgi/access/login/staging' } });
-    }
-    if (!options.headers && path === '/api/health') return new Response(null, { status: 403 });
     if (path === '/') return new Response(null, { status: 307, headers: { location: '/login' } });
     if (path === '/api/v1/session') return new Response(null, { status: 401 });
     return new Response(null, { status: 200 });
   };
-  const result = await smokeStaging({ origin: 'https://staging.example.test', clientId: 'access-id', clientSecret: 'access-secret', fetchImpl });
-  assert.deepEqual(result.map(({ status }) => status), [302, 403, 307, 200, 401]);
+  const result = await smokeStaging({ origin: 'https://staging.ksarjs.com', fetchImpl });
+  assert.deepEqual(result.map(({ status }) => status), [307, 200, 200, 401]);
   assert.ok(seen.every(({ options }) => options.redirect === 'manual'));
-  assert.ok(seen.slice(0, 2).every(({ options }) => options.headers === undefined));
-  assert.ok(seen.slice(2).every(({ options }) => options.headers['CF-Access-Client-Secret'] === 'access-secret'));
+  assert.ok(seen.every(({ options }) => options.headers === undefined));
 });
 
-test('anonymous dashboard and health requests must be challenged by Access', async () => {
+test('public dashboard, login, and health requests must be reachable without Access challenges', async () => {
   await assert.rejects(smokeStaging({
-    origin: 'https://staging.example.test', clientId: 'id', clientSecret: 'secret',
+    origin: 'https://staging.ksarjs.com',
     fetchImpl: async () => new Response(null, { status: 200 }),
-  }), /anonymous \/ returned 200/);
+  }), /public-ingress smoke failed/);
   await assert.rejects(smokeStaging({
-    origin: 'https://staging.example.test', clientId: 'id', clientSecret: 'secret',
+    origin: 'https://staging.ksarjs.com',
     fetchImpl: async (url) => new Response(null, {
       status: 302,
-      headers: { location: new URL('/login', url).toString() },
+      headers: { location: new URL('/cdn-cgi/access/login/staging', url).toString() },
     }),
-  }), /anonymous \/ returned 302/);
+  }), /public-ingress smoke failed/);
 });
 
-test('smoke checks reject unsafe origins and bad anonymous session responses', async () => {
-  await assert.rejects(smokeStaging({ origin: 'http://staging.example.test', clientId: 'id', clientSecret: 'secret' }), /canonical HTTPS origin/);
-  await assert.rejects(smokeStaging({ origin: 'https://staging.example.test', clientId: 'id', clientSecret: 'secret', fetchImpl: async () => new Response(null, { status: 200 }) }), /smoke failed/);
+test('smoke checks reject unsafe origins and missing app authorization', async () => {
+  await assert.rejects(smokeStaging({ origin: 'http://staging.ksarjs.com' }), /canonical HTTPS staging origin/);
+  await assert.rejects(smokeStaging({ origin: 'https://staging.ksarjs.com', fetchImpl: async () => new Response(null, { status: 200 }) }), /public-ingress smoke failed/);
 });

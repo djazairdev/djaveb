@@ -41,8 +41,11 @@ export function buildStagingConfigs(manifest, env) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) errors.push('A Better Auth secret of at least 32 characters is required');
   if (typeof turnstileSiteKey !== 'string' || !turnstileSiteKey.trim()) errors.push('A Turnstile site key is required');
   if (typeof turnstileSecret !== 'string' || turnstileSecret.length < 1) errors.push('A Turnstile secret key is required');
-  if (typeof gatewayOrganizationId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(gatewayOrganizationId)) errors.push('A valid staging demo SMS gateway organization ID is required');
-  if (typeof gatewayDeviceId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(gatewayDeviceId)) errors.push('A valid staging demo SMS gateway device ID is required');
+  const hasGatewayOrganizationId = typeof gatewayOrganizationId === 'string' && gatewayOrganizationId.trim().length > 0;
+  const hasGatewayDeviceId = typeof gatewayDeviceId === 'string' && gatewayDeviceId.trim().length > 0;
+  if (hasGatewayOrganizationId !== hasGatewayDeviceId) errors.push('Staging demo SMS gateway organization and device IDs must be configured together');
+  if (hasGatewayOrganizationId && !/^[A-Za-z0-9_-]{1,128}$/.test(gatewayOrganizationId)) errors.push('A valid staging demo SMS gateway organization ID is required');
+  if (hasGatewayDeviceId && !/^[A-Za-z0-9_-]{1,128}$/.test(gatewayDeviceId)) errors.push('A valid staging demo SMS gateway device ID is required');
   if (typeof smsEncryptionKey !== 'string' || smsEncryptionKey.length < 32) errors.push('A demo SMS encryption secret of at least 32 characters is required');
   if (typeof publicHost !== 'string' || !/^[a-z0-9.-]+$/.test(publicHost)) errors.push('An approved public demo hostname is required');
   if (errors.length) throw new Error(errors.join('\n'));
@@ -82,8 +85,10 @@ export function buildStagingConfigs(manifest, env) {
     vars: {
       APP_ORIGIN: `https://${host}`,
       DEMO_VERIFICATION_ORIGIN: `https://${publicHost}`,
-      DEMO_SMS_GATEWAY_ORGANIZATION_ID: gatewayOrganizationId,
-      DEMO_SMS_GATEWAY_DEVICE_ID: gatewayDeviceId,
+      ...(hasGatewayOrganizationId ? {
+        DEMO_SMS_GATEWAY_ORGANIZATION_ID: gatewayOrganizationId,
+        DEMO_SMS_GATEWAY_DEVICE_ID: gatewayDeviceId,
+      } : {}),
       DEMO_SMS_QUEUE_NAME: smsQueue.name,
       DEMO_SMS_DLQ_NAME: smsDeadLetterQueue.name,
       AUTH_EMAIL_FROM: sender,

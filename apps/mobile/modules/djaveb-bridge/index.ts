@@ -94,6 +94,7 @@ export interface DjavebBridgeModule {
   getManagedGatewayStatus(): Promise<ManagedGatewayStatus>;
   getManagedGatewayDeviceInfo(): Promise<ManagedGatewayDeviceInfo>;
   configureManagedGateway(serializedConfiguration: string): Promise<boolean>;
+  postManagedGatewayEnrollment(serializedRequest: string): Promise<string>;
   requestManagedGatewayPermissions(): Promise<boolean>;
   startManagedGateway(): Promise<ManagedGatewayStatus>;
   stopManagedGateway(): Promise<void>;
