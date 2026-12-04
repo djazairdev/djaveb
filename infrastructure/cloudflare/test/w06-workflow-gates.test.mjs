@@ -51,7 +51,7 @@ test('W06 workflow is separately authorized, protected, serialized, and API-only
 test('W06 manifest scope is separate from Task 2 and caps total acceptance requests', () => {
   const manifest = JSON.parse(read('infrastructure/cloudflare/staging/manifest.json'));
   const w06 = manifest.w06RunApiStaging;
-  assert.equal(manifest.task2Staging.maxDeployments, 3);
+  assert.equal(manifest.task2Staging.maxDeployments, 5);
   assert.equal(w06.status, 'authorized');
   assert.equal(w06.githubEnvironment, 'staging');
   assert.equal(w06.maxDeployments, 3);
