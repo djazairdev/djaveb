@@ -80,14 +80,14 @@ test('staging config generation fails closed without Turnstile site and secret k
   assert.throws(() => buildStagingConfigs(manifestForTest(), missingSecretKey), /Turnstile secret key is required/);
 });
 
-test('staging runtime config refuses a half-configured gateway or missing SMS encryption secret', () => {
+test('staging runtime config requires both gateway selectors and the SMS encryption secret', () => {
   const env = envForTest();
   delete env.DEMO_SMS_GATEWAY_DEVICE_ID;
   assert.throws(() => buildStagingConfigs(manifestForTest(), env), /must be configured together/);
   const gatewayless = envForTest();
   delete gatewayless.DEMO_SMS_GATEWAY_ORGANIZATION_ID;
   delete gatewayless.DEMO_SMS_GATEWAY_DEVICE_ID;
-  assert.equal('DEMO_SMS_GATEWAY_DEVICE_ID' in buildStagingConfigs(manifestForTest(), gatewayless).api.vars, false);
+  assert.throws(() => buildStagingConfigs(manifestForTest(), gatewayless), /are required to render an OTP-capable deployment/);
   const secretless = envForTest();
   delete secretless.DEMO_SMS_ENCRYPTION_KEY;
   assert.throws(() => buildStagingConfigs(manifestForTest(), secretless), /demo SMS encryption secret/);

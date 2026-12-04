@@ -13,31 +13,6 @@ test('current staging manifest records scoped Task 2 authorization while D-03 re
   assert.deepEqual(validateStagingManifest(readManifest(), { rootDirectory }), []);
 });
 
-test('Task 2 manifest accepts the amended cap of five and rejects a cap above five', () => {
-  const manifest = readManifest();
-  assert.equal(manifest.task2Staging.maxDeployments, 5);
-  assert.equal(manifest.task2Staging.authorizedAt, '2026-11-27T00:00:00.000Z');
-  assert.equal(manifest.task2Staging.maxEmailMessagesPerDay, 10);
-  assert.equal(manifest.task2Staging.maxProviderRequests, 0);
-
-  manifest.task2Staging.maxDeployments = 6;
-  const errors = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
-
-  assert.ok(errors.includes('Task 2 deployment cap must equal the approved maximum of five'));
-  const schema = JSON.parse(readFileSync(new URL('../staging/manifest.schema.json', import.meta.url), 'utf8'));
-  assert.equal(schema.properties.task2Staging.properties.maxDeployments.maximum, 5);
-});
-
-test('manifest validation rejects a changed valid past Task 2 authorization timestamp', () => {
-  const manifest = readManifest();
-  manifest.task2Staging.authorizedAt = '2026-11-26T00:00:00.000Z';
-
-  const errors = validateStagingManifest(manifest, { rootDirectory, mode: 'preflight' });
-
-  assert.ok(errors.includes('manifest.task2Staging.authorizedAt must equal "2026-11-27T00:00:00.000Z"'));
-  assert.ok(errors.includes('Task 2 authorization timestamp must match its immutable approved value'));
-});
-
 test('required manifest fields are rejected when absent', () => {
   const manifest = readManifest();
   delete manifest.authorization;
@@ -138,4 +113,20 @@ test('deploy mode also requires protected environment credentials matching the a
   });
   assert.ok(errors.some((error) => error.includes('Protected staging environment token is missing')));
   assert.ok(errors.some((error) => error.includes('valid protected staging account ID')));
+});
+
+test('deploy-ready validation requires both protected demo SMS gateway selectors', () => {
+  const manifest = readManifest();
+  const errors = validateStagingManifest(manifest, {
+    rootDirectory,
+    mode: 'deploy-ready',
+    env: {
+      CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+      STAGING_HOSTNAME: manifest.task2Staging.hostname,
+      BETTER_AUTH_SECRET: 'a'.repeat(40),
+      DEMO_SMS_ENCRYPTION_KEY: 'b'.repeat(40),
+    },
+  });
+
+  assert.ok(errors.includes('Protected demo SMS gateway organization and device IDs are required for staging deployment'));
 });

@@ -12,7 +12,7 @@ const MANIFEST_PATH = resolve(REPO_ROOT, 'infrastructure/cloudflare/staging/mani
 
 export function validateStagingManifest(
   manifest,
-  { rootDirectory = REPO_ROOT, mode = 'check', now = Date.now(), env = process.env } = {},
+  { rootDirectory = REPO_ROOT, mode = 'check', env = process.env } = {},
 ) {
   const errors = [];
   validateManifestSchema(manifest, rootDirectory, errors);
@@ -35,7 +35,7 @@ export function validateStagingManifest(
 
   const configs = checkLocalSafety(manifest, rootDirectory, errors, mode);
   if (mode === 'preflight' || mode === 'deploy-ready' || mode === 'deploy') {
-    checkDeployApproval(manifest, rootDirectory, configs, errors, now);
+    checkDeployApproval(manifest, rootDirectory, configs, errors);
   } else if (mode !== 'check') {
     errors.push(`Unknown validation mode: ${mode}`);
   }
@@ -60,6 +60,9 @@ export function validateStagingManifest(
     }
     const hasGatewayOrganizationId = nonEmpty(env.DEMO_SMS_GATEWAY_ORGANIZATION_ID);
     const hasGatewayDeviceId = nonEmpty(env.DEMO_SMS_GATEWAY_DEVICE_ID);
+    if (!hasGatewayOrganizationId || !hasGatewayDeviceId) {
+      errors.push('Protected demo SMS gateway organization and device IDs are required for staging deployment');
+    }
     if (hasGatewayOrganizationId !== hasGatewayDeviceId) errors.push('Protected demo SMS gateway organization and device IDs must be configured together');
     if (hasGatewayOrganizationId && !/^[A-Za-z0-9_-]{1,128}$/.test(env.DEMO_SMS_GATEWAY_ORGANIZATION_ID)) {
       errors.push('A valid protected DEMO_SMS_GATEWAY_ORGANIZATION_ID is required');

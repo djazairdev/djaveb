@@ -9,6 +9,8 @@ const REQUIRED_STAGING_INPUTS = [
   'BETTER_AUTH_SECRET',
   'DEMO_SMS_ENCRYPTION_KEY',
   'TURNSTILE_SECRET_KEY',
+  'DEMO_SMS_GATEWAY_ORGANIZATION_ID',
+  'DEMO_SMS_GATEWAY_DEVICE_ID',
 ];
 
 export const missingStagingInputs = (env = process.env) => REQUIRED_STAGING_INPUTS.filter((name) =>

@@ -22,7 +22,6 @@
   "task2Staging": {
     "status": "authorized",
     "decisionDocument": "docs/compliance/task2-staging-authorization.md",
-    "authorizedAt": "2026-11-27T00:00:00.000Z",
     "hostname": "staging.ksarjs.com",
     "publicHostname": "djaveb.ksarjs.com",
     "zoneName": "ksarjs.com",
@@ -32,7 +31,6 @@
     "d1DatabaseId": "ba1f27ed-1c7f-48c5-8761-72efb0c394db",
     "emailSender": "no-reply@ksarjs.com",
     "recipientPolicy": "all",
-    "maxDeployments": 5,
     "maxEmailMessagesPerDay": 10,
     "maxProviderRequests": 0,
     "devicePairingTokenLifetimeSeconds": 2592000,

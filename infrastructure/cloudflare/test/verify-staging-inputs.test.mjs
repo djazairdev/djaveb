@@ -32,10 +32,11 @@ test('protected staging input check reports only missing and blank names', () =>
   assert.deepEqual(invalidStagingInputs(env), []);
 });
 
-test('protected staging inputs allow a gatewayless bootstrap but reject half-configured or invalid gateway pairs', () => {
+test('protected staging inputs require both gateway selectors and reject half-configured or invalid pairs', () => {
   const env = populated();
   delete env.DEMO_SMS_GATEWAY_ORGANIZATION_ID;
   delete env.DEMO_SMS_GATEWAY_DEVICE_ID;
+  assert.deepEqual(missingStagingInputs(env), ['DEMO_SMS_GATEWAY_ORGANIZATION_ID', 'DEMO_SMS_GATEWAY_DEVICE_ID']);
   assert.deepEqual(invalidStagingInputs(env), []);
   env.DEMO_SMS_GATEWAY_ORGANIZATION_ID = 'org';
   assert.deepEqual(invalidStagingInputs(env), ['DEMO_SMS_GATEWAY_ORGANIZATION_ID and DEMO_SMS_GATEWAY_DEVICE_ID must be configured together']);

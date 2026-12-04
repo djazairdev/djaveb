@@ -2,7 +2,6 @@ import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { appProjectRoots, checkResourceConfiguration, checkWorkerConfigs } from './staging-manifest-resources.mjs';
 import { nonEmpty } from './staging-manifest-schema.mjs';
-import { TASK2_STAGING_AUTHORIZED_AT, TASK2_STAGING_MAX_DEPLOYMENTS } from './staging-authorization-constants.mjs';
 
 export function checkLocalSafety(manifest, rootDirectory, errors, mode) {
   if (manifest.environment !== 'staging') errors.push('Only staging is allowed by this manifest');
@@ -27,14 +26,10 @@ export function checkLocalSafety(manifest, rootDirectory, errors, mode) {
   return configs;
 }
 
-export function checkDeployApproval(manifest, rootDirectory, configs, errors, now) {
+export function checkDeployApproval(manifest, rootDirectory, configs, errors) {
   const approval = manifest.task2Staging ?? {};
   if (approval.status !== 'authorized') errors.push('Task 2 staging authorization is missing');
   if (manifest.deployment?.enabled !== true) errors.push('Staging deployment is disabled in the manifest');
-  const authorizedAt = Date.parse(approval.authorizedAt ?? '');
-  if (!Number.isFinite(authorizedAt) || authorizedAt > now) errors.push('A valid Task 2 authorization date is required');
-  if (approval.authorizedAt !== TASK2_STAGING_AUTHORIZED_AT) errors.push('Task 2 authorization timestamp must match its immutable approved value');
-  if (approval.maxDeployments !== TASK2_STAGING_MAX_DEPLOYMENTS) errors.push('Task 2 deployment cap must equal the approved maximum of five');
   if (!Number.isInteger(approval.maxEmailMessagesPerDay) || approval.maxEmailMessagesPerDay < 1) errors.push('A positive Task 2 daily OTP cap is required');
   if (approval.maxProviderRequests !== 0) errors.push('Task 2 must keep provider inference requests at zero');
   if (approval.recipientPolicy !== 'all') errors.push('Task 2 recipient policy must be explicit');

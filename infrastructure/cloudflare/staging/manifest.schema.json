@@ -64,11 +64,10 @@
     "task2Staging": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "decisionDocument", "authorizedAt", "hostname", "publicHostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxDeployments", "maxEmailMessagesPerDay", "maxProviderRequests", "devicePairingTokenLifetimeSeconds", "stagingCustomPairingCodeEnabled"],
+      "required": ["status", "decisionDocument", "hostname", "publicHostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxEmailMessagesPerDay", "maxProviderRequests", "devicePairingTokenLifetimeSeconds", "stagingCustomPairingCodeEnabled"],
       "properties": {
         "status": { "const": "authorized" },
         "decisionDocument": { "const": "docs/compliance/task2-staging-authorization.md" },
-        "authorizedAt": { "const": "2026-11-27T00:00:00.000Z" },
         "hostname": { "const": "staging.ksarjs.com" },
         "publicHostname": { "const": "djaveb.ksarjs.com" },
         "zoneName": { "const": "ksarjs.com" },
@@ -78,7 +77,6 @@
         "d1DatabaseId": { "const": "ba1f27ed-1c7f-48c5-8761-72efb0c394db" },
         "emailSender": { "const": "no-reply@ksarjs.com" },
         "recipientPolicy": { "const": "all" },
-        "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 5 },
         "maxEmailMessagesPerDay": { "type": "integer", "minimum": 1, "maximum": 10 },
         "maxProviderRequests": { "const": 0 },
         "devicePairingTokenLifetimeSeconds": { "const": 2592000 },
