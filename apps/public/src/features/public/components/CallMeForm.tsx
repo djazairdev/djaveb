@@ -1,7 +1,7 @@
 import { DemoCallRequestSchema } from '@djaveb/api-client';
 import { translate, type Locale } from '@djaveb/i18n';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { demoVerificationApi } from '../api.ts';
+import { demoVerificationApi, type DemoVerificationTurnstileConfig } from '../api.ts';
 import { useVerificationModal } from '../hooks.ts';
 import type { VerificationCallLanguage, VerificationCallType, VerificationCreateResult } from '../types.ts';
 import djLogo from '../../../assets/dj-logo.png';
@@ -20,27 +20,27 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
   const [phoneError, setPhoneError] = useState(false);
   const phoneRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const turnstileConfigRequestRef = useRef<Promise<{ siteKey: string; action: 'demo_phone_verification' }> | null>(null);
+  const turnstileConfigRequestRef = useRef<Promise<DemoVerificationTurnstileConfig> | null>(null);
   const languageRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { session, open, close, updateDraft, storeIntent, storeCreateIntent, changeNumber, attachVerification, updateSnapshot, clearPendingInvalidation } = useVerificationModal();
   const sessionRef = useRef(session);
   sessionRef.current = session;
-  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
+  const [turnstileConfig, setTurnstileConfig] = useState<DemoVerificationTurnstileConfig | null>(null);
   const [turnstileConfigFailed, setTurnstileConfigFailed] = useState(false);
   const [requestFailed, setRequestFailed] = useState(false);
 
   useEffect(() => {
-    if (session === null || turnstileSiteKey !== null) return;
+    if (session === null || turnstileConfig !== null) return;
     let current = true;
     turnstileConfigRequestRef.current ??= demoVerificationApi.getDemoVerificationTurnstileConfig();
     void turnstileConfigRequestRef.current.then((configuration) => {
-      if (current) setTurnstileSiteKey(configuration.siteKey);
+      if (current) setTurnstileConfig(configuration);
     }).catch(() => {
       turnstileConfigRequestRef.current = null;
       if (current) setTurnstileConfigFailed(true);
     });
     return () => { current = false; };
-  }, [session, turnstileSiteKey]);
+  }, [session, turnstileConfig]);
 
   const createVerification = useCallback(async (input: { request: import('@djaveb/api-client').DemoVerificationCreateRequest; token: string; idempotencyKey: string }): Promise<VerificationCreateResult> => {
     setRequestFailed(false);
@@ -254,7 +254,7 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
         <VerificationModal
           locale={locale}
           draft={session.draft}
-          turnstileSiteKey={turnstileSiteKey}
+          turnstileConfig={turnstileConfig}
           verification={session.verification}
           pendingInvalidation={session.pendingInvalidation}
           onDraftChange={updateDraft}

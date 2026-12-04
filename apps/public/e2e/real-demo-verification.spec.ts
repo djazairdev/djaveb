@@ -37,6 +37,7 @@ test('local Miniflare Worker verifies a test SMS, confirms the code, and preserv
     }
   });
   const dialog = await openModal(page);
+  await expect(dialog.locator('#verify-turnstile')).toHaveAttribute('data-e2e-action', 'demo_phone_verification');
   await dialog.locator('#verify-consent').check();
 
   const createResponse = page.waitForResponse((response) =>
@@ -44,6 +45,7 @@ test('local Miniflare Worker verifies a test SMS, confirms the code, and preserv
   await dialog.locator('#verify-send').click();
   expect((await createResponse).status()).toBe(201);
   await expect(dialog.getByTestId('otp-code-input')).toBeVisible();
+  await expect(dialog.locator('#verify-turnstile')).toHaveAttribute('data-e2e-action', 'demo_phone_verification');
   await expect(dialog.getByTestId('otp-delivery')).toHaveAttribute('data-delivery-state', 'sent', { timeout: 15_000 });
   const readsAfterDelivery = statusReads.length;
   await page.waitForTimeout(5_500);

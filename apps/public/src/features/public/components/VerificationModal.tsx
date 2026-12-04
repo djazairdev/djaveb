@@ -1,7 +1,7 @@
 import { translate, type Locale } from '@djaveb/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { stepForVerification } from '../api.ts';
+import { stepForVerification, type DemoVerificationTurnstileConfig } from '../api.ts';
 import { useCallStatusPoll } from '../call-status.ts';
 import type { ActiveVerification, PendingVerificationInvalidation, VerificationDraft, VerificationIntent, VerificationIntentKind, VerificationStepId } from '../types.ts';
 import { CallHandoffStep } from './CallHandoffStep';
@@ -27,7 +27,7 @@ const steps: ReadonlyArray<{
 export const VerificationModal = ({
   locale,
   draft,
-  turnstileSiteKey,
+  turnstileConfig,
   verification,
   pendingInvalidation,
   onDraftChange,
@@ -45,7 +45,7 @@ export const VerificationModal = ({
 }: {
   locale: Locale;
   draft: VerificationDraft;
-  turnstileSiteKey: string | null;
+  turnstileConfig: DemoVerificationTurnstileConfig | null;
   verification: ActiveVerification | null;
   pendingInvalidation: PendingVerificationInvalidation | null;
   onDraftChange: (patch: Partial<VerificationDraft>) => void;
@@ -228,7 +228,7 @@ export const VerificationModal = ({
               <ConfirmCallStep
                 locale={locale}
                 draft={draft}
-                turnstileSiteKey={turnstileSiteKey}
+                turnstileConfig={turnstileConfig}
                 onDraftChange={onDraftChange}
                 onCreate={onCreate}
                 isSubmitting={isSubmitting}
@@ -242,7 +242,7 @@ export const VerificationModal = ({
               <OtpCodeStep
                 locale={locale}
                 verification={verification}
-                turnstileSiteKey={turnstileSiteKey}
+                turnstileConfig={turnstileConfig}
                 onStoreIntent={onStoreIntent}
                 onConfirm={onConfirm}
                 onResend={onResend}

@@ -86,6 +86,10 @@ export const reduceTurnstileStatus = (status: TurnstileStatus, event: TurnstileE
 
 export const demoVerificationApi = createApiClient({ requestTimeoutMs: 12_000 });
 
+export type DemoVerificationTurnstileConfig = Awaited<
+  ReturnType<typeof demoVerificationApi.getDemoVerificationTurnstileConfig>
+>;
+
 export const OTP_CODE_LENGTH = 6;
 
 /** Returns the empty six-digit code state. */

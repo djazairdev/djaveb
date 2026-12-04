@@ -9,6 +9,7 @@ import {
   isolateLtr,
   reduceOtpCode,
   shouldAutoSubmitOtpInput,
+  type DemoVerificationTurnstileConfig,
 } from '../api.ts';
 import { useNowMs } from '../hooks.ts';
 import type { ActiveVerification, VerificationIntent, VerificationIntentKind } from '../types.ts';
@@ -26,7 +27,7 @@ export const OtpCodeStep = ({
   locale,
   verification,
   onStoreIntent,
-  turnstileSiteKey,
+  turnstileConfig,
   onConfirm,
   onResend,
   onRefresh,
@@ -35,7 +36,7 @@ export const OtpCodeStep = ({
   locale: Locale;
   verification: ActiveVerification;
   onStoreIntent: (kind: VerificationIntentKind, intent: VerificationIntent) => void;
-  turnstileSiteKey: string | null;
+  turnstileConfig: DemoVerificationTurnstileConfig | null;
   onConfirm: (input: { code: string; challengeVersion: number; token: string; intent: VerificationIntent }) => Promise<void>;
   onResend: (input: { challengeVersion: number; token: string; intent: VerificationIntent }) => Promise<void>;
   onRefresh: () => Promise<void>;
@@ -241,7 +242,7 @@ export const OtpCodeStep = ({
           </p>
         ) : null}
       </div>
-      <TurnstileWidget locale={locale} siteKey={turnstileSiteKey} resetSignal={turnstileReset} onTokenChange={setTurnstileToken} />
+      <TurnstileWidget locale={locale} configuration={turnstileConfig} resetSignal={turnstileReset} onTokenChange={setTurnstileToken} />
       {requestFailed ? (
         <div role="alert" className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2.5">
           <p className="text-xs font-bold text-red-800">{translate(locale, 'landingVerifyServiceUnavailableTitle')}</p>
