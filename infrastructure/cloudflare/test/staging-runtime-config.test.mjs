@@ -47,6 +47,14 @@ test('generated configs bind the protected staging stack and path-limited public
   assert.deepEqual(configs.api.send_email, [{ name: 'EMAIL', allowed_sender_addresses: ['staging@example.test'] }]);
   assert.equal(configs.api.vars.APP_ORIGIN, 'https://staging.example.test');
   assert.equal(configs.api.vars.DEMO_VERIFICATION_ORIGIN, 'https://djaveb.ksarjs.com');
+  assert.equal(configs.api.vars.DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS, 2_592_000);
+  assert.equal(configs.apiBootstrap.vars.DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS, 2_592_000);
+  assert.equal(configs.api.vars.STAGING_CUSTOM_PAIRING_CODE_ENABLED, true);
+  assert.equal(configs.apiBootstrap.vars.STAGING_CUSTOM_PAIRING_CODE_ENABLED, true);
+  assert.equal('DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS' in configs.dashboard.vars, false);
+  assert.equal('DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS' in configs.public.vars, false);
+  assert.equal('STAGING_CUSTOM_PAIRING_CODE_ENABLED' in configs.dashboard.vars, false);
+  assert.equal('STAGING_CUSTOM_PAIRING_CODE_ENABLED' in configs.public.vars, false);
   assert.deepEqual(configs.api.queues.producers, [{ binding: 'DEMO_SMS_QUEUE', queue: 'djaveb-demo-sms-staging' }]);
   assert.deepEqual(configs.api.durable_objects.bindings, [{ name: 'DEVICE_COORDINATOR', class_name: 'DeviceCoordinator' }]);
   assert.equal(configs.api.vars.DEMO_SMS_GATEWAY_DEVICE_ID, 'gateway-device-test');
@@ -92,6 +100,12 @@ test('renderer accepts Task 2 authorization while D-03 remains pending and rejec
   const badEnv = envForTest();
   badEnv.STAGING_D1_DATABASE_ID = 'd'.repeat(32);
   assert.throws(() => buildStagingConfigs(manifestForTest(), badEnv), /conflicts with the Task 2 decision/);
+});
+
+test('staging renderer rejects an out-of-range pairing-token lifetime', () => {
+  const manifest = manifestForTest();
+  manifest.task2Staging.devicePairingTokenLifetimeSeconds = 2_592_001;
+  assert.throws(() => buildStagingConfigs(manifest, envForTest()), /pairing token lifetime between 600 and 2592000 seconds/);
 });
 
 test('post-deploy smoke checks public UI ingress and preserves application session authorization', async () => {

@@ -1,5 +1,9 @@
 # Demo implementation progress
 
+## Approved 30-day OPPO pairing exception — 2026-12-04
+
+- The founder approved extending the staging device pairing-code lifetime from 10 minutes to 30 days to unblock the physical OPPO enrollment test, and allowing an owner-supplied code only in that staging configuration. Only generated staging API and bootstrap configs set the 30-day lifetime and custom-code flag; other environments retain the 10-minute default and reject custom codes. Custom codes remain high-entropy, owner-issued, tenant-bound, hash-only at rest, idempotent only for the same active issuer/workspace code, and atomically single-use; successful enrollment consumes them. Custom-code responses omit the value. This is a staging POC exception to the PRD's short-lived-code baseline, not a reusable master credential. No database migration is required. Deployment and enrollment results are pending.
+
 ## Public staging and OPPO smoke — 2026-12-04
 
 - The founder approved public Cloudflare ingress for `staging.ksarjs.com`. The hostname Access app, both device path exceptions, and the dedicated OPPO Access token were removed. The dashboard still redirects anonymous traffic to its own sign-in page. Live device listing, pairing code issuance, and WebSocket control rejected anonymous requests.

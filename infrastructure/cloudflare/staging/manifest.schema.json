@@ -64,7 +64,7 @@
     "task2Staging": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "decisionDocument", "authorizedAt", "hostname", "publicHostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxDeployments", "maxEmailMessagesPerDay", "maxProviderRequests"],
+      "required": ["status", "decisionDocument", "authorizedAt", "hostname", "publicHostname", "zoneName", "zoneId", "accountIdSource", "d1DatabaseName", "d1DatabaseId", "emailSender", "recipientPolicy", "maxDeployments", "maxEmailMessagesPerDay", "maxProviderRequests", "devicePairingTokenLifetimeSeconds", "stagingCustomPairingCodeEnabled"],
       "properties": {
         "status": { "const": "authorized" },
         "decisionDocument": { "const": "docs/compliance/task2-staging-authorization.md" },
@@ -80,7 +80,9 @@
         "recipientPolicy": { "const": "all" },
         "maxDeployments": { "type": "integer", "minimum": 1, "maximum": 3 },
         "maxEmailMessagesPerDay": { "type": "integer", "minimum": 1, "maximum": 10 },
-        "maxProviderRequests": { "const": 0 }
+        "maxProviderRequests": { "const": 0 },
+        "devicePairingTokenLifetimeSeconds": { "const": 2592000 },
+        "stagingCustomPairingCodeEnabled": { "const": true }
       }
     },
     "w06RunApiStaging": {

@@ -14,7 +14,8 @@ const REQUIRED_SCHEMA_FIELDS = Object.freeze({
   task2Staging: [
     'status', 'decisionDocument', 'authorizedAt', 'hostname', 'publicHostname', 'zoneName', 'zoneId', 'accountIdSource',
     'd1DatabaseName', 'd1DatabaseId', 'emailSender', 'recipientPolicy', 'maxDeployments',
-    'maxEmailMessagesPerDay', 'maxProviderRequests',
+    'maxEmailMessagesPerDay', 'maxProviderRequests', 'devicePairingTokenLifetimeSeconds',
+    'stagingCustomPairingCodeEnabled',
   ],
   w06RunApiStaging: [
     'status', 'decisionDocument', 'authorizedAt', 'githubEnvironment', 'maxDeployments',

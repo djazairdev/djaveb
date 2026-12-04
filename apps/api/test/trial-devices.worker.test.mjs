@@ -119,7 +119,7 @@ describe('A02 and A04 trial/device identity on Miniflare D1', () => {
       .resolves.toEqual({ count: 1 });
   });
 
-  it('issues a short-lived hashed pairing token, atomically enrolls one device and rotates/revokes its scoped credential', async () => {
+  it('issues a 10-minute hashed pairing token by default, atomically enrolls one device and rotates/revokes its scoped credential', async () => {
     const { request } = createFixture();
     const issued = await request('/api/v1/devices/pairing-tokens', 'owner-a', { method: 'POST', body: '{}' });
     const issuedPayload = await issued.json();

@@ -12,6 +12,8 @@ import {
   getOrganizationTrial,
   issueDevicePairingToken,
   listOrganizationDevices,
+  maximumDevicePairingTokenLifetimeSeconds,
+  resolveDevicePairingTokenLifetimeMs,
   revokeOrganizationDevice,
   rotateOrganizationDeviceCredential,
 } from '../services/trial-device-service.ts';
@@ -95,8 +97,28 @@ export const createTrialDeviceRoutes = (sessionProvider?: SessionProvider) => {
     if (access.role !== 'owner') return jsonError(context, 403, 'FORBIDDEN', 'Only the workspace owner can issue a device pairing token.');
     const parsed = CreateDevicePairingTokenRequestSchema.safeParse(await readJsonBody(context));
     if (!parsed.success) return jsonError(context, 400, 'INVALID_INPUT', 'The pairing request is invalid.');
-    const result = await issueDevicePairingToken(context.env.DB, access.organizationId, access.session.user.id);
-    return context.json(result, 201);
+    const operatorCodeIsEnabled = context.env.STAGING_CUSTOM_PAIRING_CODE_ENABLED === true &&
+      context.env.DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS === maximumDevicePairingTokenLifetimeSeconds;
+    if (parsed.data.operatorPairingCode !== undefined && !operatorCodeIsEnabled) {
+      return jsonError(context, 403, 'CUSTOM_PAIRING_CODE_STAGING_ONLY', 'Custom pairing codes are not enabled for this environment.');
+    }
+    const lifetimeMs = resolveDevicePairingTokenLifetimeMs(context.env.DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS);
+    if (lifetimeMs === null) return jsonError(context, 503, 'PAIRING_UNAVAILABLE', 'Device pairing is temporarily unavailable.');
+    const result = await issueDevicePairingToken(
+      context.env.DB,
+      access.organizationId,
+      access.session.user.id,
+      Date.now(),
+      lifetimeMs,
+      parsed.data.operatorPairingCode,
+    );
+    if (result.kind === 'conflict') {
+      return jsonError(context, 409, 'PAIRING_CODE_CONFLICT', 'The pairing code cannot be registered.');
+    }
+    if (result.kind === 'operator_code') {
+      return context.json({ expiresAt: result.expiresAt, registration: result.registration }, 201);
+    }
+    return context.json({ pairingToken: result.pairingToken, expiresAt: result.expiresAt }, 201);
   });
 
   routes.post('/devices/enroll', async (context) => {

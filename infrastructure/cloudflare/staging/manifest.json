@@ -34,7 +34,9 @@
     "recipientPolicy": "all",
     "maxDeployments": 3,
     "maxEmailMessagesPerDay": 10,
-    "maxProviderRequests": 0
+    "maxProviderRequests": 0,
+    "devicePairingTokenLifetimeSeconds": 2592000,
+    "stagingCustomPairingCodeEnabled": true
   },
   "w06RunApiStaging": {
     "status": "authorized",
