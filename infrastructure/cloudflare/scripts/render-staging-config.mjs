@@ -49,6 +49,7 @@ export function buildStagingConfigs(manifest, env) {
   if (typeof turnstileSecret !== 'string' || turnstileSecret.length < 1) errors.push('A Turnstile secret key is required');
   const hasGatewayOrganizationId = typeof gatewayOrganizationId === 'string' && gatewayOrganizationId.trim().length > 0;
   const hasGatewayDeviceId = typeof gatewayDeviceId === 'string' && gatewayDeviceId.trim().length > 0;
+  if (!hasGatewayOrganizationId || !hasGatewayDeviceId) errors.push('Staging demo SMS gateway organization and device IDs are required to render an OTP-capable deployment');
   if (hasGatewayOrganizationId !== hasGatewayDeviceId) errors.push('Staging demo SMS gateway organization and device IDs must be configured together');
   if (hasGatewayOrganizationId && !/^[A-Za-z0-9_-]{1,128}$/.test(gatewayOrganizationId)) errors.push('A valid staging demo SMS gateway organization ID is required');
   if (hasGatewayDeviceId && !/^[A-Za-z0-9_-]{1,128}$/.test(gatewayDeviceId)) errors.push('A valid staging demo SMS gateway device ID is required');
@@ -93,10 +94,8 @@ export function buildStagingConfigs(manifest, env) {
       DEMO_VERIFICATION_ORIGIN: `https://${publicHost}`,
       DEVICE_PAIRING_TOKEN_LIFETIME_SECONDS: pairingLifetimeSeconds,
       STAGING_CUSTOM_PAIRING_CODE_ENABLED: customPairingCodeEnabled,
-      ...(hasGatewayOrganizationId ? {
-        DEMO_SMS_GATEWAY_ORGANIZATION_ID: gatewayOrganizationId,
-        DEMO_SMS_GATEWAY_DEVICE_ID: gatewayDeviceId,
-      } : {}),
+      DEMO_SMS_GATEWAY_ORGANIZATION_ID: gatewayOrganizationId,
+      DEMO_SMS_GATEWAY_DEVICE_ID: gatewayDeviceId,
       DEMO_SMS_QUEUE_NAME: smsQueue.name,
       DEMO_SMS_DLQ_NAME: smsDeadLetterQueue.name,
       AUTH_EMAIL_FROM: sender,

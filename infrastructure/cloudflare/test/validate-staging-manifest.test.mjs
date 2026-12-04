@@ -139,3 +139,19 @@ test('deploy mode also requires protected environment credentials matching the a
   assert.ok(errors.some((error) => error.includes('Protected staging environment token is missing')));
   assert.ok(errors.some((error) => error.includes('valid protected staging account ID')));
 });
+
+test('deploy-ready validation requires both protected demo SMS gateway selectors', () => {
+  const manifest = readManifest();
+  const errors = validateStagingManifest(manifest, {
+    rootDirectory,
+    mode: 'deploy-ready',
+    env: {
+      CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+      STAGING_HOSTNAME: manifest.task2Staging.hostname,
+      BETTER_AUTH_SECRET: 'a'.repeat(40),
+      DEMO_SMS_ENCRYPTION_KEY: 'b'.repeat(40),
+    },
+  });
+
+  assert.ok(errors.includes('Protected demo SMS gateway organization and device IDs are required for staging deployment'));
+});

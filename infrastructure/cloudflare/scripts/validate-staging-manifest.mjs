@@ -60,6 +60,9 @@ export function validateStagingManifest(
     }
     const hasGatewayOrganizationId = nonEmpty(env.DEMO_SMS_GATEWAY_ORGANIZATION_ID);
     const hasGatewayDeviceId = nonEmpty(env.DEMO_SMS_GATEWAY_DEVICE_ID);
+    if (!hasGatewayOrganizationId || !hasGatewayDeviceId) {
+      errors.push('Protected demo SMS gateway organization and device IDs are required for staging deployment');
+    }
     if (hasGatewayOrganizationId !== hasGatewayDeviceId) errors.push('Protected demo SMS gateway organization and device IDs must be configured together');
     if (hasGatewayOrganizationId && !/^[A-Za-z0-9_-]{1,128}$/.test(env.DEMO_SMS_GATEWAY_ORGANIZATION_ID)) {
       errors.push('A valid protected DEMO_SMS_GATEWAY_ORGANIZATION_ID is required');
