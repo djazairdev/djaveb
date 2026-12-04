@@ -32,7 +32,7 @@
     "d1DatabaseId": "ba1f27ed-1c7f-48c5-8761-72efb0c394db",
     "emailSender": "no-reply@ksarjs.com",
     "recipientPolicy": "all",
-    "maxDeployments": 3,
+    "maxDeployments": 5,
     "maxEmailMessagesPerDay": 10,
     "maxProviderRequests": 0,
     "devicePairingTokenLifetimeSeconds": 2592000,

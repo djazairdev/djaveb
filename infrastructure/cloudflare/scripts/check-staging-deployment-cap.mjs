@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { githubEndpoint, githubJson } from './github-actions-api.mjs';
+import { TASK2_STAGING_AUTHORIZED_AT, TASK2_STAGING_MAX_DEPLOYMENTS } from './staging-authorization-constants.mjs';
 import { listWorkflowDeploymentAttempts } from './workflow-deployment-attempts.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -10,6 +11,8 @@ const STAGING_WORKFLOW_PATH = '.github/workflows/deploy-staging.yml';
 export const assertDeploymentCap = ({ attempts, authorizedAt, maxDeployments, run, currentJob, runAttempt }) => {
   const authorizationTime = Date.parse(authorizedAt ?? '');
   if (!Number.isFinite(authorizationTime)) throw new Error('Task 2 authorization timestamp is missing or invalid');
+  if (authorizedAt !== TASK2_STAGING_AUTHORIZED_AT) throw new Error('Task 2 authorization timestamp does not match its immutable approved value');
+  if (maxDeployments !== TASK2_STAGING_MAX_DEPLOYMENTS) throw new Error('Manifest maxDeployments cap does not match the approved Task 2 cap of five');
   if (!Number.isInteger(maxDeployments) || maxDeployments < 0) throw new Error('Manifest maxDeployments cap is missing or invalid');
   if (maxDeployments === 0) throw new Error('Staging deployment cap is zero');
   if (!run?.head_sha || !run?.head_branch || !Number.isSafeInteger(run.id) || !Number.isInteger(runAttempt)) {
