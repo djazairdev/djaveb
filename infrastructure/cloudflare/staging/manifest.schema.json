@@ -99,11 +99,11 @@
         "apiRequestPlan": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["stagingAccessSmokeRequests", "publicConfigSmokeRequests", "verificationFlowRequests", "totalApiRequestsPerAttempt"],
+          "required": ["publicIngressSmokeRequests", "publicConfigSmokeRequests", "postdeploySmokeRequests", "totalApiRequestsPerAttempt"],
           "properties": {
-            "stagingAccessSmokeRequests": { "const": 2 },
+            "publicIngressSmokeRequests": { "const": 2 },
             "publicConfigSmokeRequests": { "const": 1 },
-            "verificationFlowRequests": { "const": 5 },
+            "postdeploySmokeRequests": { "const": 5 },
             "totalApiRequestsPerAttempt": { "const": 8 }
           }
         }
@@ -112,25 +112,14 @@
     "deployment": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "trigger", "githubEnvironment", "workersDev", "routes", "requiredResources", "accessControl"],
+      "required": ["enabled", "trigger", "githubEnvironment", "workersDev", "routes", "requiredResources"],
       "properties": {
         "enabled": { "type": "boolean" },
         "trigger": { "const": "workflow_dispatch" },
         "githubEnvironment": { "const": "staging" },
         "workersDev": { "type": "boolean" },
         "routes": { "type": "array", "items": { "type": "string" } },
-        "requiredResources": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
-        "accessControl": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["status", "provider", "applicationId", "hostname"],
-          "properties": {
-            "status": { "enum": ["pending", "approved"] },
-            "provider": { "type": ["string", "null"] },
-            "applicationId": { "type": ["string", "null"] },
-            "hostname": { "type": ["string", "null"] }
-          }
-        }
+        "requiredResources": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
       }
     },
     "workers": {

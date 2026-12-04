@@ -92,7 +92,6 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           STAGING_HOSTNAME: ${{ vars.STAGING_HOSTNAME }}
-          STAGING_ACCESS_SERVICE_TOKEN_ID: ${{ vars.STAGING_ACCESS_SERVICE_TOKEN_ID }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           DEMO_SMS_GATEWAY_ORGANIZATION_ID: ${{ vars.DEMO_SMS_GATEWAY_ORGANIZATION_ID }}
           DEMO_SMS_GATEWAY_DEVICE_ID: ${{ vars.DEMO_SMS_GATEWAY_DEVICE_ID }}
@@ -100,9 +99,6 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           DEMO_SMS_ENCRYPTION_KEY: ${{ secrets.DEMO_SMS_ENCRYPTION_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-          STAGING_ACCESS_ALLOWED_EMAIL: ${{ secrets.STAGING_ACCESS_ALLOWED_EMAIL }}
-          STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
-          STAGING_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
 
       - name: Render Task 2 staging configs and repeat full preflight
         run: |
@@ -118,14 +114,12 @@ jobs:
           DEMO_SMS_GATEWAY_DEVICE_ID: ${{ vars.DEMO_SMS_GATEWAY_DEVICE_ID }}
           DEMO_SMS_ENCRYPTION_KEY: ${{ secrets.DEMO_SMS_ENCRYPTION_KEY }}
 
-      - name: Verify Cloudflare Access application and policies
-        run: node infrastructure/cloudflare/scripts/verify-staging-access.mjs
+      - name: Verify staging has no Cloudflare Access application overlay
+        run: node infrastructure/cloudflare/scripts/verify-staging-public-ingress.mjs
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           STAGING_HOSTNAME: ${{ vars.STAGING_HOSTNAME }}
-          STAGING_ACCESS_ALLOWED_EMAIL: ${{ secrets.STAGING_ACCESS_ALLOWED_EMAIL }}
-          STAGING_ACCESS_SERVICE_TOKEN_ID: ${{ vars.STAGING_ACCESS_SERVICE_TOKEN_ID }}
 
       - name: Build public demo Worker with approved staging config
         run: CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH=wrangler.staging.generated.jsonc pnpm run build
@@ -204,8 +198,6 @@ jobs:
         run: node infrastructure/cloudflare/scripts/smoke-staging.mjs
         env:
           STAGING_APP_ORIGIN: https://${{ vars.STAGING_HOSTNAME }}
-          ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
-          ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
 
       - name: Verify public demo and deny internal API paths
         run: node infrastructure/cloudflare/scripts/smoke-public-demo.mjs

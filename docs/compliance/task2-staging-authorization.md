@@ -1,7 +1,8 @@
 # Task 2 staging authorization
 
 - **Decision owner:** Yagoub Amine, product founder
-- **Decision date:** 2026-11-27
+- **Initial decision date:** 2026-11-27
+- **Public ingress decision:** 2026-12-04
 - **Scope:** Task 2 staging environment only
 
 The founder directs the engineering team to proceed with the Task 2 staging
@@ -24,6 +25,17 @@ or approval for production or other D-03 activities.
 - OTP delivery remains protected by the existing per-email and per-IP
   throttles and by a hard staging daily message limit of 10.
 - At most 3 staging deployment attempts are authorized under this decision.
+- The founder approves permanent public internet ingress on `staging.ksarjs.com`.
+  Cloudflare Access must not gate this hostname. Product authorization remains
+  enforced by the application: Better Auth sessions and roles, owner-issued
+  single-use device enrollment credentials, endpoint validation, and rate
+  limits remain required. Public anonymous mutations retain their applicable
+  Turnstile and rate-limit checks; enrollment is limited by its short-lived,
+  single-use owner-issued pairing credential and the API's rate limit.
+- The two demo SMS gateway selector variables may both be omitted during
+  initial deployment. When configured, both organization and device IDs must
+  be present and valid. Without them, demo SMS verification stays unavailable;
+  the encryption secret, queue resources, and API safeguards remain required.
 - Cloudflare Workers AI requests, call placement, audio capture/processing,
   real customer data, and production deployment are not authorized by this
   record. Their D-03 statuses remain unchanged.
@@ -33,18 +45,22 @@ or approval for production or other D-03 activities.
 This decision is not evidence of legal, Cloudflare, domain-owner, or third-party
 approval. Cloudflare Email Sending is enabled and its required DNS records were
 verified on 2026-11-27; do not repeat onboarding or change mail DNS. A
-founder-restricted Cloudflare Access application was created and its exact
-hostname, One-time PIN identity provider, founder allow policy, and scoped
-smoke-token policy were read-verified on 2026-11-27. The staging hostname has
-no DNS record yet; the Dashboard Worker Custom Domain will create its DNS
-record and certificate during deployment. No Worker deployment, D1 migration,
-or email send has been performed.
+Cloudflare Access protection was initially configured and read-verified on
+2026-11-27. On 2026-12-04 the founder superseded that decision and approved
+public ingress for the complete `staging.ksarjs.com` hostname. The deployment
+workflow now checks that no Access application, including wildcard or path
+overlays, covers that hostname. The two Access applications covering staging
+were removed and verified absent on 2026-12-04, and the temporary staging
+service token was revoked. The hostname DNS and certificate are managed by the
+Dashboard Worker Custom Domain.
 
 Before deployment, populate the protected GitHub `staging` environment with
-the required Cloudflare, Better Auth, founder Access, and smoke-token values;
-keep the founder identity and token secret out of the repository. The staging
-workflow performs a fresh read-only Access policy verification before applying
-migrations or deploying.
+the required Cloudflare, Better Auth, Turnstile, and demo SMS encryption
+values. Access identity and service-token values are no longer deployment
+inputs. The staging workflow performs a fresh read-only check that no Cloudflare
+Access application covers the staging hostname before applying migrations or
+deploying. It then makes credential-free public smoke requests to verify public
+ingress and application-level session authorization.
 
 The Cloudflare account ID, zone ID, and D1 ID are environment/configuration
 identifiers, not credentials. The Cloudflare API token must remain in the

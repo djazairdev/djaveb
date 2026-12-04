@@ -1,5 +1,11 @@
 # Demo implementation progress
 
+## Public staging and OPPO smoke — 2026-12-04
+
+- The founder approved public Cloudflare ingress for `staging.ksarjs.com`. The hostname Access app, both device path exceptions, and the dedicated OPPO Access token were removed. The dashboard still redirects anonymous traffic to its own sign-in page. Live device listing, pairing code issuance, and WebSocket control rejected anonymous requests.
+- Staging health and the template catalog returned HTTP 200 without Cloudflare credentials. On the physical OPPO CPH2203, Djaveb loaded all four templates and validated a fictional order in the order confirmation form. No call or SMS was sent.
+- **Gateway pending:** The rebuilt Android app shows only the workspace pairing code and device name, with no Cloudflare credential fields. A fictional code reached the live enrollment API and produced a JSON HTTP 401 with no redirect. The December 1 build still expects a web session at this endpoint. The branch API passes pairing and control checks on Miniflare. D1 shows zero active device enrollments. Deploy the current API through the protected GitHub workflow before verifying valid enrollment and heartbeats on the OPPO.
+
 ## Backend platform A01–A08 update — 2026-12-01
 
 ### W06 staging deployment — 2026-12-01

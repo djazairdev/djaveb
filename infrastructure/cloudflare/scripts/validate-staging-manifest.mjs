@@ -25,12 +25,12 @@ export function validateStagingManifest(
     errors.push('W06 maximum application requests per deployment attempt exceed the authorized total');
   }
   const requestPlan = manifest.w06RunApiStaging?.apiRequestPlan;
-  const plannedRequests = (requestPlan?.stagingAccessSmokeRequests ?? 0)
+  const plannedRequests = (requestPlan?.publicIngressSmokeRequests ?? 0)
     + (requestPlan?.publicConfigSmokeRequests ?? 0)
-    + (requestPlan?.verificationFlowRequests ?? 0);
+    + (requestPlan?.postdeploySmokeRequests ?? 0);
   if (plannedRequests !== requestPlan?.totalApiRequestsPerAttempt
       || plannedRequests > manifest.w06RunApiStaging?.maxApiRequestsPerAttempt) {
-    errors.push('The staging smoke and one verification journey exceed the founder-authorized per-attempt API request cap');
+    errors.push('The public-ingress smoke and one verification journey exceed the founder-authorized per-attempt API request cap');
   }
 
   const configs = checkLocalSafety(manifest, rootDirectory, errors, mode);
@@ -58,8 +58,14 @@ export function validateStagingManifest(
     if (!nonEmpty(env.DEMO_SMS_ENCRYPTION_KEY) || env.DEMO_SMS_ENCRYPTION_KEY.length < 32) {
       errors.push('The demo SMS encryption secret must be at least 32 characters');
     }
-    for (const key of ['DEMO_SMS_GATEWAY_ORGANIZATION_ID', 'DEMO_SMS_GATEWAY_DEVICE_ID']) {
-      if (!/^[A-Za-z0-9_-]{1,128}$/.test(env[key] ?? '')) errors.push(`A valid protected ${key} is required`);
+    const hasGatewayOrganizationId = nonEmpty(env.DEMO_SMS_GATEWAY_ORGANIZATION_ID);
+    const hasGatewayDeviceId = nonEmpty(env.DEMO_SMS_GATEWAY_DEVICE_ID);
+    if (hasGatewayOrganizationId !== hasGatewayDeviceId) errors.push('Protected demo SMS gateway organization and device IDs must be configured together');
+    if (hasGatewayOrganizationId && !/^[A-Za-z0-9_-]{1,128}$/.test(env.DEMO_SMS_GATEWAY_ORGANIZATION_ID)) {
+      errors.push('A valid protected DEMO_SMS_GATEWAY_ORGANIZATION_ID is required');
+    }
+    if (hasGatewayDeviceId && !/^[A-Za-z0-9_-]{1,128}$/.test(env.DEMO_SMS_GATEWAY_DEVICE_ID)) {
+      errors.push('A valid protected DEMO_SMS_GATEWAY_DEVICE_ID is required');
     }
     const apiConfig = [...configs.values()].find((config) => config.name === 'djaveb-api-staging');
     const emailBinding = apiConfig?.send_email?.find((binding) => binding.name === 'EMAIL');

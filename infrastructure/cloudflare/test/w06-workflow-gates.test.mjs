@@ -30,18 +30,22 @@ test('W06 workflow is separately authorized, protected, serialized, and API-only
   const capChecker = read('infrastructure/cloudflare/scripts/check-w06-staging-deployment-cap.mjs');
   const inputCheck = deploy.indexOf('Verify protected staging inputs are present');
   const renderStep = deploy.indexOf('Render staging configs and validate deployment inputs');
-  const accessCheck = deploy.indexOf('Verify Cloudflare Access application and policies');
+  const ingressCheck = deploy.indexOf('Verify staging has no Cloudflare Access application overlay');
   const migrationStep = deploy.indexOf('Apply existing API D1 migrations');
   assert.equal((workflow.match(/W06_PREFLIGHT_PHASE: deployment/g) ?? []).length, 2);
   assert.doesNotMatch(preflight, /CLOUDFLARE_API_TOKEN|BETTER_AUTH_SECRET|TURNSTILE_SECRET_KEY/);
   assert.doesNotMatch(capChecker, /\/environments\/.*(?:secrets|variables)/);
-  assert.ok(inputCheck >= 0 && inputCheck < renderStep && inputCheck < accessCheck && inputCheck < migrationStep);
-  assert.ok(deploy.indexOf('Verify existing protected staging API ingress before deployment') < deploy.indexOf('Apply existing API D1 migrations'));
+  assert.ok(inputCheck >= 0 && inputCheck < renderStep && inputCheck < ingressCheck && inputCheck < migrationStep);
+  assert.ok(deploy.indexOf('Verify existing public staging API ingress before deployment') < deploy.indexOf('Apply existing API D1 migrations'));
+  assert.ok(ingressCheck > renderStep && ingressCheck < deploy.indexOf('Verify existing public staging API ingress before deployment'));
   assert.ok(deploy.indexOf('Apply existing API D1 migrations') < deploy.indexOf('Deploy the API Worker once'));
   assert.ok(deploy.indexOf('Confirm protected main immediately before migration') < deploy.indexOf('Apply existing API D1 migrations'));
   assert.ok(deploy.indexOf('Confirm protected main immediately before Worker deploy') < deploy.indexOf('Deploy the API Worker once'));
   assert.ok(deploy.indexOf('Deploy the API Worker once') < deploy.indexOf('Verify W06 API and unavailable workflow catalog'));
   assert.doesNotMatch(deploy, /Deploy dashboard Worker|bootstrap/);
+  assert.doesNotMatch(deploy, /STAGING_ACCESS|ACCESS_CLIENT_ID|ACCESS_CLIENT_SECRET/);
+  assert.match(deploy.slice(deploy.indexOf('Render staging configs'), deploy.indexOf('Verify staging has no Cloudflare Access')), /DEMO_SMS_ENCRYPTION_KEY/);
+  assert.match(deploy.slice(deploy.indexOf('Deploy the API Worker once'), deploy.indexOf('Verify W06 API')), /DEMO_SMS_ENCRYPTION_KEY/);
 });
 
 test('W06 manifest scope is separate from Task 2 and caps total acceptance requests', () => {
