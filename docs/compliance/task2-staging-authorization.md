@@ -34,10 +34,13 @@ or approval for production or other D-03 activities.
   limits remain required. Public anonymous mutations retain their applicable
   Turnstile and rate-limit checks; enrollment is limited by its short-lived,
   single-use owner-issued pairing credential and the API's rate limit.
-- The two demo SMS gateway selector variables may both be omitted during
-  initial deployment. When configured, both organization and device IDs must
-  be present and valid. Without them, demo SMS verification stays unavailable;
-  the encryption secret, queue resources, and API safeguards remain required.
+- A deployable staging OTP API requires both nonsecret demo SMS gateway selector
+  variables. Deployment preflight and config rendering fail closed if either is
+  absent or invalid. This requirement follows the confirmed deployment failure:
+  the OTP endpoint returned `VERIFICATION_UNAVAILABLE` when the deployed API
+  lacked these selectors. Their values identify the already authorized gateway
+  organization and device; no SMS or call is authorized by this configuration
+  correction.
 - Cloudflare Workers AI requests, call placement, audio capture/processing,
   real customer data, and production deployment are not authorized by this
   record. Their D-03 statuses remain unchanged.

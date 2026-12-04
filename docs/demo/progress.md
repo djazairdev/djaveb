@@ -10,6 +10,10 @@
 - Staging health and the template catalog returned HTTP 200 without Cloudflare credentials. On the physical OPPO CPH2203, Djaveb loaded all four templates and validated a fictional order in the order confirmation form. No call or SMS was sent.
 - **Gateway pending:** The rebuilt Android app shows only the workspace pairing code and device name, with no Cloudflare credential fields. A fictional code reached the live enrollment API and produced a JSON HTTP 401 with no redirect. The December 1 build still expects a web session at this endpoint. The branch API passes pairing and control checks on Miniflare. D1 shows zero active device enrollments. Deploy the current API through the protected GitHub workflow before verifying valid enrollment and heartbeats on the OPPO.
 
+## OTP staging availability finding — 2026-12-04
+
+- Protected staging deployment run [47387598359](https://github.com/djazairdev/djaveb/actions/runs/47387598359) succeeded. Its API configuration included D1, `DEMO_SMS_QUEUE`, and `DEVICE_COORDINATOR`, but omitted `DEMO_SMS_GATEWAY_ORGANIZATION_ID` and `DEMO_SMS_GATEWAY_DEVICE_ID`. Browser evidence showed Turnstile succeed followed by HTTP 503 `VERIFICATION_UNAVAILABLE`. No SMS or call occurred. Staging preflight and config rendering now fail closed unless both nonsecret gateway selectors are present and valid; the five-start Task 2 cap is unchanged.
+
 ## Backend platform A01–A08 update — 2026-12-01
 
 ### W06 staging deployment — 2026-12-01
