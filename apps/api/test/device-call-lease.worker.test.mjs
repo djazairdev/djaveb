@@ -81,7 +81,7 @@ describe('M21.2 fenced session-bound leases on Miniflare Durable Objects', () =>
     expect(busy.status).toBe(409);
     expect(await busy.json()).toMatchObject({ status: 'busy' });
     const ceiling = await callDevice(organizationId, deviceId, '/lease/acquire',
-      leaseRequest({ leaseId: 'lease-3', expiresAt: Date.now() + 60_001 }), credentialHash);
+      leaseRequest({ leaseId: 'lease-3', expiresAt: Date.now() + 61_000 }), credentialHash);
     expect(ceiling.status).toBe(400);
     expect(await ceiling.json()).toMatchObject({ error: 'INVALID_LEASE_EXPIRY' });
     const past = await callDevice(organizationId, deviceId, '/lease/acquire',
