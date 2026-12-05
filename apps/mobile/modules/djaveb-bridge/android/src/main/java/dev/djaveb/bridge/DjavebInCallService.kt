@@ -48,6 +48,7 @@ class DjavebInCallService : InCallService() {
 
   override fun onDestroy() {
     CallControlState.detach(this)
+    if (::attemptLedger.isInitialized) attemptLedger.close()
     super.onDestroy()
   }
 

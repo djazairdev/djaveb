@@ -39,7 +39,21 @@ internal object CallAttemptDispatcher {
       return rejected("call_state_not_checkable")
     }
     if (isInCall) return rejected("call_already_active")
-    val ledger = CallAttemptLedger(context.applicationContext)
+    return CallAttemptLedger(context.applicationContext).use { ledger ->
+      dispatchWithLedger(context, telecomManager, ledger, authorizationId, ownerAcknowledged, finalConfirmationAccepted, selectedAccount, destination)
+    }
+  }
+
+  private fun dispatchWithLedger(
+    context: Context,
+    telecomManager: TelecomManager,
+    ledger: CallAttemptLedger,
+    authorizationId: String,
+    ownerAcknowledged: Boolean,
+    finalConfirmationAccepted: Boolean,
+    selectedAccount: android.telecom.PhoneAccountHandle,
+    destination: String,
+  ): CallDispatchResult {
     val preparation = try {
       ledger.prepareAttempt(authorizationId, ownerAcknowledged, finalConfirmationAccepted)
     } catch (_: RuntimeException) {

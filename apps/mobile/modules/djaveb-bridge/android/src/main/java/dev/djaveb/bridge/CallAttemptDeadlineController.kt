@@ -20,8 +20,7 @@ internal object CallAttemptDeadlineController {
   @Synchronized
   fun attach(context: Context) {
     CallAttemptWakeLock.attach(context)
-    ledger = CallAttemptLedger(context.applicationContext)
-    val attempt = ledger?.quarantineInterruptedAttempt() ?: return
+    val attempt = ensureLedger(context).quarantineInterruptedAttempt() ?: return
     if (attempt.state != CallAttemptLedger.QUARANTINED || attempt.finishedElapsedMs != null) return
     activeAttemptId = attempt.attemptId
     ensureRecoveryLock(attempt.attemptId, null)
@@ -31,7 +30,7 @@ internal object CallAttemptDeadlineController {
   @Synchronized
   fun onDispatchStarted(context: Context, attempt: CallAttempt): Boolean {
     CallAttemptWakeLock.attach(context)
-    ledger = CallAttemptLedger(context.applicationContext)
+    ensureLedger(context)
     if (activeAttemptId != null && activeAttemptId != attempt.attemptId) return false
     if (ledger?.read()?.let { it.attemptId == attempt.attemptId && it.state == CallAttemptLedger.DISPATCHING } != true) {
       return failBeforeDispatch(attempt.attemptId)
@@ -110,6 +109,13 @@ internal object CallAttemptDeadlineController {
 
   @Synchronized
   fun isAttemptQuarantined(): Boolean = deadlineIntent.terminalFailure || ledger?.read()?.state in setOf(CallAttemptLedger.QUARANTINED, CallAttemptLedger.FAILED_CONFIRMED)
+
+  /** Single process-scoped helper shared by every watchdog callback; never closed while callbacks may fire. */
+  private fun ensureLedger(context: Context): CallAttemptLedger {
+    val existing = ledger
+    if (existing != null) return existing
+    return CallAttemptLedger(context.applicationContext).also { ledger = it }
+  }
 
   private fun scheduleCurrentCheck(delay: Long = CallControlPolicy.WATCHDOG_POLL_MS) {
     val attempt = ledger?.read() ?: return quarantine()

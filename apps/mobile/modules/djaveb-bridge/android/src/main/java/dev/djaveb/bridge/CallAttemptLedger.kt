@@ -261,7 +261,7 @@ internal class CallAttemptLedger(
     private const val EVENT_OWNER_AUTHORIZED = "owner_authorized"
     private const val EVENT_QUARANTINED = "quarantined"
     private const val EVENT_FINISHED = "finished"
-    private const val DATABASE_NAME = "call_attempts.db"
+    internal const val DATABASE_NAME = "call_attempts.db"
     private const val DATABASE_VERSION = 2
     private val UUID_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 

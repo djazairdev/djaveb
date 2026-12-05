@@ -63,7 +63,7 @@ internal data class CallControlReadiness(
       } catch (_: RuntimeException) {
         "not_checkable"
       }
-      val attempt = CallAttemptLedger(context.applicationContext).quarantineInterruptedAttempt()
+      val attempt = CallAttemptLedger(context.applicationContext).use { ledger -> ledger.quarantineInterruptedAttempt() }
       val notificationsEnabled = context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true &&
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
       val fullScreenCallUi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

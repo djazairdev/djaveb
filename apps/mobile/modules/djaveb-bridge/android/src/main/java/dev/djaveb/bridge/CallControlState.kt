@@ -191,9 +191,11 @@ internal object CallControlState {
     val managedCall = calls.values.singleOrNull { call -> call.attemptId != null }
     if (managedCall == null) {
       val context = service ?: return false
-      val attempt = CallAttemptLedger(context.applicationContext).read() ?: return false
-      if (attempt.state in setOf(CallAttemptLedger.DISPATCHING, CallAttemptLedger.ACTIVE, CallAttemptLedger.TERMINATING)) {
-        CallAttemptLedger(context.applicationContext).markQuarantined(attempt.attemptId)
+      CallAttemptLedger(context.applicationContext).use { ledger ->
+        val attempt = ledger.read() ?: return false
+        if (attempt.state in setOf(CallAttemptLedger.DISPATCHING, CallAttemptLedger.ACTIVE, CallAttemptLedger.TERMINATING)) {
+          ledger.markQuarantined(attempt.attemptId)
+        }
       }
       return false
     }
