@@ -1,13 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { waitForHydration } from './hydration.ts';
 
 const waitForDemoForm = async (page: Page) => {
-  await expect(page.locator('#demo-call-phone')).toBeVisible();
-  await expect.poll(async () => {
-    await page.getByRole('radio').nth(1).click();
-    return page.getByRole('radio').nth(1).getAttribute('aria-checked');
-  }, { timeout: 15_000 }).toBe('true');
-  await page.getByRole('radio').nth(0).click();
-  await expect(page.getByRole('radio').nth(0)).toHaveAttribute('aria-checked', 'true');
+  await waitForHydration(page);
 };
 
 test('landing page renders the hero and logo without a header', async ({ page }) => {
@@ -32,7 +27,7 @@ test('demo call form shows a single phone field without a stale unavailable noti
   await expect(page.locator('form')).toHaveCount(1);
   await expect(page.locator('form').getByText(/غير متاحة بعد|not yet available|pas encore disponibles/)).toHaveCount(0);
   await expect(page.locator('[role="status"]')).toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(3);
+  await expect(page.locator('#demo-call-language option')).toHaveCount(3);
   await expect(page.locator('#demo-call-type option')).toHaveCount(1);
 });
 
@@ -95,18 +90,19 @@ test('demo call form opens the modal directly with consent collected inside', as
   await expect(dialog.locator('#verify-send')).toBeEnabled();
 });
 
-test('demo call language radiogroup supports arrow-key selection', async ({ page }) => {
+test('demo call language dropdown offers three labeled options and keeps the choice', async ({ page }) => {
   await page.goto('/');
   await waitForDemoForm(page);
-  const radios = page.getByRole('radio');
-  await radios.nth(0).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'true');
-  await expect(radios.nth(1)).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await expect(radios.nth(2)).toHaveAttribute('aria-checked', 'true');
-  await page.keyboard.press('ArrowLeft');
-  await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'true');
+  const language = page.locator('#demo-call-language');
+  await expect(language).toHaveValue('darija');
+  await expect(language.locator('option')).toHaveCount(3);
+  for (const value of ['darija', 'arabic', 'french']) {
+    await expect(language.locator(`option[value="${value}"]`)).not.toHaveText('');
+  }
+  await language.selectOption('french');
+  await expect(language).toHaveValue('french');
+  await language.selectOption('arabic');
+  await expect(language).toHaveValue('arabic');
 });
 
 test('demo call form overlays the phone on desktop and stacks as a card at 390px without overflow', async ({ page }) => {

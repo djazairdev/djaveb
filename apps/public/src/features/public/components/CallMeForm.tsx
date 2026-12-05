@@ -1,6 +1,6 @@
 import { DemoCallRequestSchema } from '@djaveb/api-client';
 import { translate, type Locale } from '@djaveb/i18n';
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { demoVerificationApi, type DemoVerificationTurnstileConfig } from '../api.ts';
 import { useVerificationModal } from '../hooks.ts';
 import type { VerificationCallLanguage, VerificationCallType, VerificationCreateResult } from '../types.ts';
@@ -21,7 +21,6 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
   const phoneRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const turnstileConfigRequestRef = useRef<Promise<DemoVerificationTurnstileConfig> | null>(null);
-  const languageRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { session, open, close, updateDraft, storeIntent, storeCreateIntent, changeNumber, attachVerification, updateSnapshot, clearPendingInvalidation } = useVerificationModal();
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -112,32 +111,6 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
     updateSnapshot(response.snapshot);
   }, [updateSnapshot]);
 
-  const selectedIndex = languageOptions.findIndex((option) => option.value === callLanguage);
-
-  const focusLanguage = (index: number) => {
-    const clamped = (index + languageOptions.length) % languageOptions.length;
-    const option = languageOptions[clamped];
-    if (option === undefined) return;
-    setCallLanguage(option.value);
-    languageRefs.current[clamped]?.focus();
-  };
-
-  const handleLanguageKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      focusLanguage(selectedIndex + 1);
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      focusLanguage(selectedIndex - 1);
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      focusLanguage(0);
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      focusLanguage(languageOptions.length - 1);
-    }
-  };
-
   const closeModal = useCallback(() => {
     close();
     submitRef.current?.focus();
@@ -183,35 +156,24 @@ export const CallMeForm = ({ locale }: { locale: Locale }) => {
         >
           <option value="order-confirmation">{translate(locale, 'landingDemoCallTypeOrderConfirmation')}</option>
         </select>
-        <span id="demo-call-language-label" className="mt-3 text-xs font-semibold lg:text-[11px]">
+        <label htmlFor="demo-call-language" className="mt-3 text-xs font-semibold lg:text-[11px]">
           {translate(locale, 'landingDemoCallLanguageLabel')}
-        </span>
-        <div
-          role="radiogroup"
-          aria-labelledby="demo-call-language-label"
-          onKeyDown={handleLanguageKeyDown}
-          className="mt-1 flex rounded-lg bg-white/10 p-1"
+        </label>
+        <select
+          id="demo-call-language"
+          value={callLanguage}
+          onChange={(event) => {
+            const next = languageOptions.find((option) => option.value === event.target.value);
+            if (next !== undefined) setCallLanguage(next.value);
+          }}
+          className="mt-1 w-full rounded-md border border-white/20 bg-white/10 px-2 py-2 text-sm text-white lg:py-1.5 lg:text-xs"
         >
-          {languageOptions.map((option, index) => {
-            const isSelected = option.value === callLanguage;
-            return (
-              <button
-                key={option.value}
-                ref={(element) => {
-                  languageRefs.current[index] = element;
-                }}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => setCallLanguage(option.value)}
-                className={isSelected ? 'flex-1 rounded-md bg-blue-600 px-1 py-1.5 text-[11px] font-semibold text-white lg:text-[10px]' : 'flex-1 rounded-md px-1 py-1.5 text-[11px] font-medium text-white/70 hover:text-white lg:text-[10px]'}
-              >
-                {translate(locale, option.labelKey)}
-              </button>
-            );
-          })}
-        </div>
+          {languageOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {translate(locale, option.labelKey)}
+            </option>
+          ))}
+        </select>
         <label htmlFor="demo-call-phone" className="mt-3 text-xs font-semibold lg:text-[11px]">
           {translate(locale, 'landingDemoCallPhoneLabel')}
         </label>

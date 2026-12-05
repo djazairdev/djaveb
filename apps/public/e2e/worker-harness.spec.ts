@@ -1,15 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installLocalTurnstile } from './turnstile-fixture.ts';
+import { waitForHydration } from './hydration.ts';
 
 const openModal = async (page: Page, phone = '0550123456') => {
   await installLocalTurnstile(page);
   await page.goto('/');
-  await expect(page.locator('#demo-call-phone')).toBeVisible();
-  await expect.poll(async () => {
-    await page.getByRole('radio').nth(1).click();
-    return page.getByRole('radio').nth(1).getAttribute('aria-checked');
-  }, { timeout: 15_000 }).toBe('true');
-  await page.getByRole('radio').nth(0).click();
+  await waitForHydration(page);
   await page.locator('#demo-call-phone').fill(phone);
   await page.locator('form button[type="submit"]').click();
   await expect(page.getByTestId('verification-dialog')).toBeVisible();

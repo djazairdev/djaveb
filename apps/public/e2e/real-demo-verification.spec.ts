@@ -1,5 +1,6 @@
 import { expect, request, test, type Page } from '@playwright/test';
 import { installLocalTurnstile } from './turnstile-fixture.ts';
+import { waitForHydration } from './hydration.ts';
 
 test.beforeAll(async () => {
   const context = await request.newContext({ baseURL: 'https://localhost:3011', ignoreHTTPSErrors: true });
@@ -13,12 +14,7 @@ const openModal = async (page: Page, phone = '0550123456') => {
   const reset = await page.request.post('/__e2e/reset-demo-otp');
   expect(reset.ok()).toBe(true);
   await page.goto('/');
-  await expect(page.locator('#demo-call-phone')).toBeVisible();
-  await expect.poll(async () => {
-    await page.getByRole('radio').nth(1).click();
-    return page.getByRole('radio').nth(1).getAttribute('aria-checked');
-  }, { timeout: 15_000 }).toBe('true');
-  await page.getByRole('radio').nth(0).click();
+  await waitForHydration(page);
   await page.locator('#demo-call-phone').fill(phone);
   await page.locator('form button[type="submit"]').click();
   const dialog = page.getByTestId('verification-dialog');
