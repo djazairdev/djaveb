@@ -1,8 +1,17 @@
+import {
+  CallAckSchema,
+  CallLifecycleSchema,
+  CallReadinessSchema,
+  type CallReportAckReason,
+} from '@djaveb/domain/device-control';
 import { DurableObject } from 'cloudflare:workers';
 import { z } from 'zod';
 import { getDevicePresenceResponse } from './device-coordinator-presence.ts';
 import { recordDemoSmsReceipt } from '../services/demo-sms-delivery-service.ts';
 import { claimNextSmsCommand, dispatchSmsToDevice, hasFreshSmsReadiness, readSmsDeviceAvailability } from './device-coordinator-sms.ts';
+import { hasFreshCallReadiness, readCallDeviceAvailability, recordCallReadiness } from './device-coordinator-call.ts';
+import { reconcileCommandsOnConnect, recordCallAck, recordCallLifecycle } from './device-coordinator-call-reports.ts';
+import { acquireDeviceLease, releaseDeviceLease, renewDeviceLease } from './device-coordinator-lease.ts';
 import { invalidateDeviceSession, revokeDeviceSession } from './device-coordinator-revocation.ts';
 import {
   deviceClaims,
@@ -11,7 +20,6 @@ import {
   HeartbeatSchema,
   jsonResponse,
   isCurrentDeviceCredential,
-  LeaseRequestSchema,
   SmsReadinessSchema,
   SmsReceiptSchema,
 } from './device-coordinator-contract.ts';
@@ -24,19 +32,15 @@ export interface DevicePresence {
   revoked: boolean;
 }
 
-interface DeviceLease {
-  leaseId: string;
-  runId: string;
-  generation: number;
-  expiresAt: number;
+interface CallReportReceipt {
+  type: 'call_ack_ack' | 'call_lifecycle_ack';
+  commandId: string;
+  recorded: boolean;
+  reason: CallReportAckReason;
 }
 
 const presenceKey = 'presence';
-const leaseKey = 'lease';
-const generationKey = 'fence-generation';
 const socketGenerationKey = 'socket-generation';
-const heartbeatTimeoutMs = 90_000;
-const maximumLeaseDurationMs = 60_000;
 
 export { deviceCoordinatorName } from './device-coordinator-contract.ts';
 
@@ -57,6 +61,11 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       return readSmsDeviceAvailability(this.ctx.storage, this.ctx.getWebSockets(), this.ctx.id.name, claims,
         (organizationId, deviceId, credentialHash) => isCurrentDeviceCredential(this.env.DB, organizationId, deviceId, credentialHash));
     }
+    if (request.method === 'GET' && url.pathname === '/call/availability') {
+      const availability = await readCallDeviceAvailability(this.ctx.storage, this.ctx.getWebSockets(), this.ctx.id.name, claims,
+        (organizationId, deviceId, credentialHash) => isCurrentDeviceCredential(this.env.DB, organizationId, deviceId, credentialHash));
+      return Response.json(availability);
+    }
     if (request.method === 'POST' && url.pathname === '/sms/dispatch') {
       return dispatchSmsToDevice(request, {
         storage: this.ctx.storage,
@@ -67,9 +76,15 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
         isCurrentCredential: (organizationId, deviceId, credentialHash) => isCurrentDeviceCredential(this.env.DB, organizationId, deviceId, credentialHash),
       });
     }
-    if (request.method === 'POST' && url.pathname === '/lease/acquire') return this.acquireLease(request, claims);
-    if (request.method === 'POST' && url.pathname === '/lease/renew') return this.renewLease(request, claims);
-    if (request.method === 'POST' && url.pathname === '/lease/release') return this.releaseLease(request, claims);
+    if (request.method === 'POST' && url.pathname === '/lease/acquire') {
+      return acquireDeviceLease(request, { storage: this.ctx.storage, database: this.env.DB, claims });
+    }
+    if (request.method === 'POST' && url.pathname === '/lease/renew') {
+      return renewDeviceLease(request, { storage: this.ctx.storage, database: this.env.DB, claims });
+    }
+    if (request.method === 'POST' && url.pathname === '/lease/release') {
+      return releaseDeviceLease(request, { storage: this.ctx.storage, database: this.env.DB, claims });
+    }
     if (request.method === 'POST' && url.pathname === '/credential-rotated') {
       return invalidateDeviceSession(this.ctx.storage, this.ctx.getWebSockets());
     }
@@ -109,7 +124,11 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
     const heartbeat = HeartbeatSchema.safeParse(input);
     const receipt = SmsReceiptSchema.safeParse(input);
     const readiness = SmsReadinessSchema.safeParse(input);
-    if (!heartbeat.success && !receipt.success && !readiness.success) {
+    const callReadiness = CallReadinessSchema.safeParse(input);
+    const callAck = CallAckSchema.safeParse(input);
+    const callLifecycle = CallLifecycleSchema.safeParse(input);
+    if (!heartbeat.success && !receipt.success && !readiness.success
+      && !callReadiness.success && !callAck.success && !callLifecycle.success) {
       socket.close(1008, 'Message is invalid.');
       return;
     }
@@ -141,13 +160,32 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
           updatedAt: Date.now(),
         });
       }
+      let callReceipt: CallReportReceipt | null = null;
+      if (callReadiness.success) {
+        const stored = await recordCallReadiness(transaction, socketSessionGeneration, callReadiness.data, Date.now());
+        if (stored === 'stale') return null;
+      }
+      if (callAck.success) {
+        const decision = await recordCallAck(transaction, socketSessionGeneration, callAck.data, Date.now());
+        callReceipt = {
+          type: 'call_ack_ack', commandId: callAck.data.commandId,
+          recorded: decision.recorded, reason: decision.reason,
+        };
+      }
+      if (callLifecycle.success) {
+        const decision = await recordCallLifecycle(transaction, socketSessionGeneration, callLifecycle.data, Date.now());
+        callReceipt = {
+          type: 'call_lifecycle_ack', commandId: callLifecycle.data.commandId,
+          recorded: decision.recorded, reason: decision.reason,
+        };
+      }
       const updated = {
         ...presence,
         lastHeartbeatAt: Date.now(),
         lastSequence: heartbeat.success ? heartbeat.data.sequence : presence.lastSequence,
       };
       await transaction.put(presenceKey, updated);
-      return updated.lastHeartbeatAt;
+      return { lastHeartbeatAt: updated.lastHeartbeatAt, callReceipt };
     });
     if (result === null) {
       socket.close(1008, 'Device is revoked or heartbeat is stale.');
@@ -164,11 +202,22 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       socket.send(JSON.stringify({ type: 'sms_readiness_ack', sequence: readiness.data.sequence, ready: current }));
       return;
     }
+    if (callReadiness.success) {
+      const current = await hasFreshCallReadiness(this.ctx.storage, socketSessionGeneration);
+      socket.send(JSON.stringify({
+        type: 'call_readiness_ack', protocolVersion: 1, sequence: callReadiness.data.sequence, ready: current,
+      }));
+      return;
+    }
+    if (result.callReceipt !== null) {
+      socket.send(JSON.stringify({ protocolVersion: 1, ...result.callReceipt }));
+      return;
+    }
     if (!heartbeat.success) {
       socket.close(1008, 'Message is invalid.');
       return;
     }
-    socket.send(JSON.stringify({ type: 'heartbeat_ack', sequence: heartbeat.data.sequence, lastHeartbeatAt: result, state: 'checking' }));
+    socket.send(JSON.stringify({ type: 'heartbeat_ack', sequence: heartbeat.data.sequence, lastHeartbeatAt: result.lastHeartbeatAt, state: 'checking' }));
     if (!await hasFreshSmsReadiness(this.ctx.storage, socketSessionGeneration)) return;
     const command = await claimNextSmsCommand(this.env, attachedClaims.data.organizationId, attachedClaims.data.deviceId);
     if (command !== null) socket.send(JSON.stringify(command));
@@ -190,6 +239,8 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
       const presenceState: DevicePresence = { lastHeartbeatAt: null, lastSequence: -1, revoked: false };
       await transaction.put({ [socketGenerationKey]: nextGeneration, [presenceKey]: presenceState });
       await transaction.delete('sms-readiness');
+      await transaction.delete('call-readiness');
+      await reconcileCommandsOnConnect(transaction, nextGeneration, Date.now());
       return nextGeneration;
     });
     if (sessionGeneration === null) return jsonResponse({ error: 'DEVICE_REVOKED' }, 403);
@@ -209,88 +260,5 @@ export class DeviceCoordinator extends DurableObject<DeviceCoordinatorEnvironmen
 
   private readPresence = (): Promise<Response> =>
     getDevicePresenceResponse(this.ctx.storage, this.ctx.getWebSockets().length);
-
-  private acquireLease = async (request: Request, claims: z.infer<typeof DeviceClaimsSchema>): Promise<Response> => {
-    const parsed = await this.parseLeaseRequest(request);
-    if (parsed === null) return jsonResponse({ error: 'INVALID_LEASE' }, 400);
-    const now = Date.now();
-    if (parsed.expiresAt <= now || parsed.expiresAt - now > maximumLeaseDurationMs) {
-      return jsonResponse({ error: 'INVALID_LEASE_EXPIRY' }, 400);
-    }
-    const credentialHash = this.requestCredentialHash(request);
-    if (credentialHash === null || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash))) {
-      return jsonResponse({ error: 'DEVICE_CREDENTIAL_INVALID' }, 403);
-    }
-    const result = await this.ctx.storage.transaction(async (transaction) => {
-      const presence = await transaction.get<DevicePresence>(presenceKey);
-      if (presence?.revoked) return { status: 'revoked' as const };
-      if (presence?.lastHeartbeatAt === null || presence?.lastHeartbeatAt === undefined || now - presence.lastHeartbeatAt > heartbeatTimeoutMs) {
-        return { status: 'device_offline' as const };
-      }
-      const current = await transaction.get<DeviceLease>(leaseKey);
-      if (current !== undefined) {
-        if (current.expiresAt <= now) return { status: 'reconciliation_required' as const };
-        if (current.leaseId === parsed.leaseId && current.runId === parsed.runId) return { status: 'existing' as const, lease: current };
-        return { status: 'busy' as const };
-      }
-      const generation = (await transaction.get<number>(generationKey) ?? 0) + 1;
-      const lease = { leaseId: parsed.leaseId, runId: parsed.runId, generation, expiresAt: parsed.expiresAt };
-      await transaction.put({ [generationKey]: generation, [leaseKey]: lease });
-      return { status: 'acquired' as const, lease };
-    });
-    const status = result.status === 'acquired' ? 201 : result.status === 'existing' ? 200 : result.status === 'revoked' ? 403 : 409;
-    return jsonResponse(result, status);
-  };
-
-  private renewLease = async (request: Request, claims: z.infer<typeof DeviceClaimsSchema>): Promise<Response> => {
-    const parsed = await this.parseLeaseRequest(request);
-    if (parsed === null || parsed.generation === undefined) return jsonResponse({ error: 'INVALID_LEASE' }, 400);
-    const now = Date.now();
-    if (parsed.expiresAt <= now || parsed.expiresAt - now > maximumLeaseDurationMs) return jsonResponse({ error: 'INVALID_LEASE_EXPIRY' }, 400);
-    const credentialHash = this.requestCredentialHash(request);
-    if (credentialHash === null || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash))) {
-      return jsonResponse({ error: 'LEASE_FENCE_REJECTED' }, 409);
-    }
-    const result = await this.ctx.storage.transaction(async (transaction) => {
-      const presence = await transaction.get<DevicePresence>(presenceKey);
-      if (presence?.revoked || presence?.lastHeartbeatAt === null || presence?.lastHeartbeatAt === undefined
-        || now - presence.lastHeartbeatAt > heartbeatTimeoutMs) return false;
-      const current = await transaction.get<DeviceLease>(leaseKey);
-      if (current === undefined || current.leaseId !== parsed.leaseId || current.runId !== parsed.runId || current.generation !== parsed.generation) return false;
-      if (current.expiresAt <= now) return false;
-      await transaction.put(leaseKey, { ...current, expiresAt: parsed.expiresAt });
-      return true;
-    });
-    return jsonResponse(result ? { status: 'renewed', generation: parsed.generation } : { error: 'LEASE_FENCE_REJECTED' }, result ? 200 : 409);
-  };
-
-  private releaseLease = async (request: Request, claims: z.infer<typeof DeviceClaimsSchema>): Promise<Response> => {
-    const parsed = await this.parseLeaseRequest(request);
-    if (parsed === null || parsed.generation === undefined) return jsonResponse({ error: 'INVALID_LEASE' }, 400);
-    const credentialHash = this.requestCredentialHash(request);
-    if (credentialHash === null || !(await isCurrentDeviceCredential(this.env.DB, claims.organizationId, claims.deviceId, credentialHash))) {
-      return jsonResponse({ error: 'LEASE_FENCE_REJECTED' }, 409);
-    }
-    const released = await this.ctx.storage.transaction(async (transaction) => {
-      const current = await transaction.get<DeviceLease>(leaseKey);
-      if (current === undefined || current.leaseId !== parsed.leaseId || current.runId !== parsed.runId || current.generation !== parsed.generation) return false;
-      await transaction.delete(leaseKey);
-      return true;
-    });
-    return released ? jsonResponse({ status: 'released', generation: parsed.generation }) : jsonResponse({ error: 'LEASE_FENCE_REJECTED' }, 409);
-  };
-
-  private parseLeaseRequest = async (request: Request) => {
-    try {
-      return LeaseRequestSchema.parse(await request.json());
-    } catch {
-      return null;
-    }
-  };
-
-  private requestCredentialHash = (request: Request): string | null => {
-    const parsed = DeviceCredentialHashSchema.safeParse(request.headers.get('x-verified-device-credential-hash'));
-    return parsed.success ? parsed.data : null;
-  };
 
 }

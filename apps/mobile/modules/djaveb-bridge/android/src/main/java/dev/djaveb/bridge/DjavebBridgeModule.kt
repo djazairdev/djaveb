@@ -149,6 +149,12 @@ class DjavebBridgeModule : Module() {
       }
     }
 
+    AsyncFunction("reconcileManagedGatewayCallQuarantine") { promise: Promise ->
+      ManagedGatewayBridge.reconcileCallQuarantine { reconciled ->
+        promise.resolve(reconciled)
+      }
+    }
+
     AsyncFunction("requestShizukuPermission") { promise: Promise ->
       val context = requireNotNull(appContext.reactContext)
       val snapshot = readinessSnapshot(context)

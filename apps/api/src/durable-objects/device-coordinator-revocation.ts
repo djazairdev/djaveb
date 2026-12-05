@@ -1,3 +1,4 @@
+import { markCommandsUnknownOnSessionEnd } from './device-coordinator-call-reports.ts';
 import type { DevicePresence } from './device-coordinator.ts';
 
 export const revokeDeviceSession = async (storage: DurableObjectStorage, sockets: WebSocket[]): Promise<Response> => {
@@ -13,6 +14,8 @@ export const revokeDeviceSession = async (storage: DurableObjectStorage, sockets
       'socket-generation': socketGeneration,
     });
     await transaction.delete('lease');
+    await transaction.delete('call-readiness');
+    await markCommandsUnknownOnSessionEnd(transaction, Date.now());
   });
   for (const socket of sockets) socket.close(1008, 'Device is revoked.');
   return Response.json({ status: 'revoked' });
@@ -25,6 +28,8 @@ export const invalidateDeviceSession = async (storage: DurableObjectStorage, soc
     const presence: DevicePresence = { lastHeartbeatAt: null, lastSequence: -1, revoked: false };
     await transaction.put({ presence, 'fence-generation': generation, 'socket-generation': socketGeneration });
     await transaction.delete('lease');
+    await transaction.delete('call-readiness');
+    await markCommandsUnknownOnSessionEnd(transaction, Date.now());
   });
   for (const socket of sockets) socket.close(1012, 'Device credentials rotated.');
   return Response.json({ status: 'invalidated' });

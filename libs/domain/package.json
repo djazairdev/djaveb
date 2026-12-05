@@ -9,7 +9,8 @@
     "./devices": "./src/devices/schemas.ts",
     "./workflows": "./src/workflows/index.ts",
     "./demo-call": "./src/demo-call/schemas.ts",
-    "./demo-verification": "./src/demo-call/verification-contract.ts"
+    "./demo-verification": "./src/demo-call/verification-contract.ts",
+    "./device-control": "./src/device-control/index.ts"
   },
   "dependencies": {
     "@djaveb/core": "workspace:*",
