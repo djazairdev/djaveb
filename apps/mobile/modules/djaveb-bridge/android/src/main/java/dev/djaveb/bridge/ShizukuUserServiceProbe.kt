@@ -136,8 +136,17 @@ internal class ShizukuUserServiceProbe(
           val remote = IShizukuIdentityUserService.Stub.asInterface(binder)
             ?: throw IllegalStateException("The Shizuku user service returned no interface.")
           val uid = remote.getUserServiceUid()
+          val selectedSimSlot = NativeSetupReadiness.inspect(
+            context,
+            shizukuServiceAlive = true,
+            shizukuGrantState = "granted",
+          ).selectedSimSlot
           val capabilities = if (uid == ShizukuUserServiceIdentityPolicy.SHELL_UID) {
-            ShizukuCapabilitySnapshot.fromBundle(remote.getReadOnlyCapabilitySnapshot())
+            ShizukuCapabilitySnapshot.fromBundle(
+              remote.getReadOnlyCapabilitySnapshot(selectedSimSlot),
+              context,
+              selectedSimSlot,
+            )
           } else {
             null
           }

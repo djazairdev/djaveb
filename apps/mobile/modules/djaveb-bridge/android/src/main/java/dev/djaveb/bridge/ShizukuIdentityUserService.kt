@@ -22,7 +22,7 @@ class ShizukuIdentityUserService : IShizukuIdentityUserService.Stub {
 
   override fun getUserServiceUid() = Process.myUid()
 
-  override fun getReadOnlyCapabilitySnapshot(): Bundle {
+  override fun getReadOnlyCapabilitySnapshot(selectedSimSlot: Int): Bundle {
     val canCheckShellCapabilities = Process.myUid() == ShizukuUserServiceIdentityPolicy.SHELL_UID
     val bundle = Bundle()
     bundle.putString("callPhonePermission", permissionState(CALL_PHONE_PERMISSION, canCheckShellCapabilities))
@@ -34,7 +34,31 @@ class ShizukuIdentityUserService : IShizukuIdentityUserService.Stub {
     bundle.putString("modifyPhoneStatePermission", permissionState(MODIFY_PHONE_STATE_PERMISSION, canCheckShellCapabilities))
     bundle.putString("modifyAudioRoutingPermission", permissionState(MODIFY_AUDIO_ROUTING_PERMISSION, canCheckShellCapabilities))
     bundle.putString("telephonyCallingFeature", telephonyCallingFeature(canCheckShellCapabilities))
-    bundle.putString("telecomCallState", telecomCallState(canCheckShellCapabilities))
+    val telecomPreflight = telecomPreflight(context, canCheckShellCapabilities)
+    bundle.putString("telecomManagerAccess", telecomPreflight.managerAccess)
+    bundle.putString("telecomCallState", telecomPreflight.callState)
+    bundle.putString("telecomCallStateException", telecomPreflight.callStateException)
+    bundle.putString("callCapableAccountsState", telecomPreflight.accountsState)
+    bundle.putString("callCapableAccountsQueryException", telecomPreflight.accountsQueryException)
+    bundle.putInt("callCapableAccountCount", telecomPreflight.accountCount ?: -1)
+    bundle.putString("selectedVoiceAccountMatch", telecomPreflight.selectedVoiceAccountMatch)
+    bundle.putString("telecomContextPackage", telecomPreflight.contextPackageName)
+    bundle.putString("telecomContextOpPackage", telecomPreflight.contextOpPackageName)
+    val binderPreflight = context?.let { serviceContext ->
+      ShizukuTelecomBinderPreflight.inspect(serviceContext)
+    } ?: ShizukuTelecomBinderPreflight.notCheckable()
+    bundle.putString("telecomBinderProbeState", binderPreflight.probeState)
+    bundle.putString("telecomBinderDescriptorState", binderPreflight.descriptorState)
+    bundle.putString("telecomBinderSignatureState", binderPreflight.signatureState)
+    bundle.putString("telecomBinderCallState", binderPreflight.callState)
+    bundle.putString("telecomBinderCallStateException", binderPreflight.callStateException)
+    bundle.putString("telecomBinderAccountsState", binderPreflight.accountsState)
+    bundle.putString("telecomBinderAccountsQueryException", binderPreflight.accountsQueryException)
+    bundle.putInt("telecomBinderAccountCount", binderPreflight.accountCount ?: -1)
+    bundle.putString("telecomBinderSelectedVoiceAccountMatch", binderPreflight.selectedVoiceAccountMatch)
+    binderPreflight.accountHandles?.let { handles ->
+      bundle.putParcelableArrayList(ShizukuTelecomBinderPreflight.ACCOUNT_HANDLES_KEY, ArrayList(handles))
+    }
     return bundle
   }
 
@@ -64,15 +88,78 @@ class ShizukuIdentityUserService : IShizukuIdentityUserService.Stub {
     return ShizukuPreflightState.featureState(isAvailable)
   }
 
-  private fun telecomCallState(canCheck: Boolean): String {
-    val serviceContext = context ?: return ShizukuPreflightState.NOT_CHECKABLE
-    if (!canCheck) return ShizukuPreflightState.NOT_CHECKABLE
-    val isInCall = try {
-      serviceContext.getSystemService(TelecomManager::class.java)?.isInCall
-    } catch (_: RuntimeException) {
-      null
+  private fun telecomPreflight(serviceContext: Context?, canCheck: Boolean): ShizukuTelecomPreflight {
+    serviceContext ?: return ShizukuTelecomPreflight.notCheckable("unavailable", "unavailable")
+    val contextPackageName = runCatching { serviceContext.packageName }.getOrDefault("unavailable")
+    val contextOpPackageName = runCatching { serviceContext.opPackageName }.getOrDefault("unavailable")
+    if (!canCheck) return ShizukuTelecomPreflight.notCheckable(contextPackageName, contextOpPackageName)
+    val telecomManager = try {
+      serviceContext.getSystemService(TelecomManager::class.java)
+    } catch (exception: RuntimeException) {
+      return ShizukuTelecomPreflight.managerQueryFailed(
+        contextPackageName,
+        contextOpPackageName,
+        exception.javaClass.simpleName.ifBlank { "RuntimeException" },
+      )
     }
-    return ShizukuPreflightState.callState(isInCall)
+    if (telecomManager == null) return ShizukuTelecomPreflight.managerUnavailable(contextPackageName, contextOpPackageName)
+    var callStateReason = ShizukuTelecomPreflight.OBSERVED
+    var callStateException = "none"
+    val callState = try {
+      ShizukuPreflightState.callState(telecomManager.isInCall)
+    } catch (exception: SecurityException) {
+      callStateReason = ShizukuTelecomPreflight.PERMISSION_DENIED
+      callStateException = exception.javaClass.simpleName
+      ShizukuPreflightState.NOT_CHECKABLE
+    } catch (exception: UnsupportedOperationException) {
+      callStateReason = ShizukuTelecomPreflight.UNSUPPORTED
+      callStateException = exception.javaClass.simpleName
+      ShizukuPreflightState.NOT_CHECKABLE
+    } catch (exception: RuntimeException) {
+      callStateReason = ShizukuTelecomPreflight.QUERY_FAILED
+      callStateException = exception.javaClass.simpleName.ifBlank { "RuntimeException" }
+      ShizukuPreflightState.NOT_CHECKABLE
+    }
+    val accounts = try {
+      telecomManager.callCapablePhoneAccounts
+    } catch (exception: SecurityException) {
+      return ShizukuTelecomPreflight.accountsNotReadable(
+        callState,
+        callStateReason,
+        callStateException,
+        ShizukuTelecomPreflight.PERMISSION_DENIED,
+        exception.javaClass.simpleName,
+        contextPackageName,
+        contextOpPackageName,
+      )
+    } catch (exception: UnsupportedOperationException) {
+      return ShizukuTelecomPreflight.accountsNotReadable(
+        callState,
+        callStateReason,
+        callStateException,
+        ShizukuTelecomPreflight.UNSUPPORTED,
+        exception.javaClass.simpleName,
+        contextPackageName,
+        contextOpPackageName,
+      )
+    } catch (exception: RuntimeException) {
+      return ShizukuTelecomPreflight.accountsQueryFailed(
+        callState,
+        callStateReason,
+        callStateException,
+        ShizukuTelecomPreflight.QUERY_FAILED,
+        exception.javaClass.simpleName.ifBlank { "RuntimeException" },
+        contextPackageName,
+        contextOpPackageName,
+      )
+    }
+    return ShizukuTelecomPreflight.readable(
+      callState,
+      accounts.size,
+      ShizukuTelecomPreflight.NOT_CHECKABLE,
+      contextPackageName,
+      contextOpPackageName,
+    )
   }
 
   private companion object {

@@ -26,5 +26,42 @@ internal object ShizukuUserServiceIdentityContractTest {
     check(ShizukuPreflightState.callState(false) == ShizukuPreflightState.IDLE)
     check(ShizukuPreflightState.callState(true) == ShizukuPreflightState.IN_CALL)
     check(ShizukuPreflightState.callState(null) == ShizukuPreflightState.NOT_CHECKABLE)
+    check(ShizukuPreflightState.telecomCallState(false, 0) == ShizukuPreflightState.IDLE)
+    check(ShizukuPreflightState.telecomCallState(true, 1) == ShizukuPreflightState.IN_CALL)
+    check(ShizukuPreflightState.telecomCallState(true, 2) == ShizukuPreflightState.IN_CALL)
+    check(ShizukuPreflightState.telecomCallState(true, 0) == ShizukuPreflightState.NOT_CHECKABLE)
+    check(ShizukuPreflightState.telecomCallState(false, 1) == ShizukuPreflightState.NOT_CHECKABLE)
+    val noManager = ShizukuTelecomPreflight.managerUnavailable("com.android.shell", "com.android.shell")
+    check(noManager.managerAccess == "unavailable")
+    check(noManager.callState == "not_checkable")
+    check(noManager.accountCount == null)
+    val blockedAccounts = ShizukuTelecomPreflight.accountsNotReadable(
+      "idle",
+      ShizukuTelecomPreflight.OBSERVED,
+      ShizukuTelecomPreflight.NO_FAILURE,
+      ShizukuTelecomPreflight.PERMISSION_DENIED,
+      "SecurityException",
+      "com.android.shell",
+      "com.android.shell",
+    )
+    check(blockedAccounts.managerAccess == "available")
+    check(blockedAccounts.accountsState == "not_readable")
+    check(blockedAccounts.accountCount == null)
+    val matched = ShizukuTelecomPreflight.readable("idle", 2, ShizukuTelecomPreflight.MATCHED, "com.android.shell", "com.android.shell")
+    check(matched.accountCount == 2)
+    check(matched.selectedVoiceAccountMatch == "matched")
+    val ambiguous = ShizukuTelecomPreflight.readable("idle", 2, ShizukuTelecomPreflight.AMBIGUOUS, "com.android.shell", "com.android.shell")
+    check(ambiguous.selectedVoiceAccountMatch == "ambiguous")
+    val unknownMatch = ShizukuTelecomPreflight.readable("idle", 1, ShizukuTelecomPreflight.NOT_CHECKABLE, "com.android.shell", "com.android.shell")
+    check(unknownMatch.selectedVoiceAccountMatch == "not_checkable")
+    val slotOne = ShizukuTelephonySubscription(slotIndex = 1, subscriptionId = 42)
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, listOf(slotOne), listOf(42)) == "matched")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, listOf(slotOne), listOf(42, 43)) == "matched")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, listOf(slotOne), emptyList()) == "no_match")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, listOf(slotOne), listOf(42, 42)) == "ambiguous")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, listOf(slotOne), listOf(-1)) == "not_checkable")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, emptyList(), listOf(42)) == "selected_sim_unavailable")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(1, listOf(slotOne, slotOne), listOf(42)) == "not_checkable")
+    check(ShizukuTelecomPreflight.selectedAccountMatch(-1, listOf(slotOne), listOf(42)) == "selected_sim_unavailable")
   }
 }

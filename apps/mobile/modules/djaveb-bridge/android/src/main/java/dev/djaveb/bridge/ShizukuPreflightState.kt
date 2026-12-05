@@ -1,5 +1,7 @@
 package dev.djaveb.bridge
 
+import android.telephony.TelephonyManager
+
 internal object ShizukuPreflightState {
   const val NOT_CHECKABLE = "not_checkable"
   const val GRANTED = "granted"
@@ -25,5 +27,12 @@ internal object ShizukuPreflightState {
     true -> IN_CALL
     false -> IDLE
     null -> NOT_CHECKABLE
+  }
+
+  fun telecomCallState(isInCall: Boolean, callState: Int) = when (callState) {
+    TelephonyManager.CALL_STATE_IDLE -> if (isInCall) NOT_CHECKABLE else IDLE
+    TelephonyManager.CALL_STATE_RINGING,
+    TelephonyManager.CALL_STATE_OFFHOOK -> if (isInCall) IN_CALL else NOT_CHECKABLE
+    else -> NOT_CHECKABLE
   }
 }
