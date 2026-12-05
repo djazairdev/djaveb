@@ -65,7 +65,8 @@ test('S01 welcome disclosures and locale recovery are translated in all supporte
     assert.notEqual(translate(locale, 's01LocaleLoadError'), 's01LocaleLoadError');
     assert.notEqual(translate(locale, 's01LocaleSaveError'), 's01LocaleSaveError');
   }
-  assert.match(translate('en', 's01Introduction'), /Android.*Shizuku.*authorized test number/);
+  assert.match(translate('en', 's01Introduction'), /Android.*default phone app.*approved recipient.*Shizuku.*later.*M19.*not needed to place this test call/);
   assert.match(translate('fr', 's01CarrierNotice'), /facturer/);
-  assert.match(translate('ar', 's01Introduction'), /Android.*Shizuku/);
+  assert.match(translate('fr', 's01Introduction'), /téléphone Android.*application téléphone par défaut.*destinataire approuvé.*Shizuku.*futurs tests audio\/média M19.*ne sert pas à passer cet appel de test/);
+  assert.match(translate('ar', 's01Introduction'), /هاتف Android.*تعيين Djaveb كتطبيق الهاتف الافتراضي.*مستلمًا معتمدًا.*Shizuku.*لاحقًا.*M19.*ليست مطلوبة لإجراء مكالمة الاختبار/);
 });

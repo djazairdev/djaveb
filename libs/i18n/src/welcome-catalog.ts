@@ -1,7 +1,7 @@
 export const welcomeCatalog = {
   ar: {
     s01Title: 'مرحبًا بك في Djaveb',
-    s01Introduction: 'هذا عرض Djaveb التجريبي الحقيقي لمكالمات الأعمال. تحتاج إلى هاتف Android وإعداد Shizuku، ورقم اختبار مصرح به يوافق صاحبه على المشاركة.',
+    s01Introduction: 'يتطلب اختبار التحكم المراقَب بالمكالمة هاتف Android، وتعيين Djaveb كتطبيق الهاتف الافتراضي، ومستلمًا معتمدًا. Shizuku مطلوبة لاحقًا فقط لاختبارات الصوت والوسائط M19، وليست مطلوبة لإجراء مكالمة الاختبار.',
     s01CarrierNotice: 'قد تفرض شركة الاتصالات رسومًا على المكالمات أو البيانات.',
     s01NoAccount: 'سنساعدك على إعداد الهاتف أولًا. لا يلزم إنشاء حساب لاستكشاف العرض.',
     s01LanguageLabel: 'اختر لغتك',
@@ -12,7 +12,7 @@ export const welcomeCatalog = {
   },
   fr: {
     s01Title: 'Bienvenue sur Djaveb',
-    s01Introduction: 'Découvrez la véritable démo Djaveb pour les appels professionnels. Elle nécessite un téléphone Android, la configuration de Shizuku et un numéro de test autorisé dont le titulaire accepte de participer.',
+    s01Introduction: 'Le test supervisé de contrôle d’appel nécessite un téléphone Android, Djaveb comme application téléphone par défaut et un destinataire approuvé. Shizuku ne sera nécessaire que pour les futurs tests audio/média M19 ; elle ne sert pas à passer cet appel de test.',
     s01CarrierNotice: 'Votre opérateur peut facturer les appels ou les données.',
     s01NoAccount: 'Nous vous aiderons d’abord à préparer le téléphone. Aucun compte n’est nécessaire pour découvrir la démo.',
     s01LanguageLabel: 'Choisissez votre langue',
@@ -23,7 +23,7 @@ export const welcomeCatalog = {
   },
   en: {
     s01Title: 'Welcome to Djaveb',
-    s01Introduction: 'Try the real Djaveb business-call demo. It requires an Android phone, Shizuku setup, and an authorized test number whose owner agrees to take part.',
+    s01Introduction: 'The supervised call-control test needs an Android phone, Djaveb set as the default phone app, and an approved recipient. Shizuku is only needed later for M19 audio/media tests; it is not needed to place this test call.',
     s01CarrierNotice: 'Your mobile carrier may charge for calls or data.',
     s01NoAccount: 'We will help prepare your phone first. You do not need an account to explore the demo.',
     s01LanguageLabel: 'Choose your language',

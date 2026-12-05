@@ -17,7 +17,7 @@ Welcome an Android business operator to the real Djaveb demo, explain its prereq
 - Supported locales: Arabic (RTL), French (LTR), and English (LTR).
 - A saved in-app choice wins; on first install use the supported Android system locale, then market default, then Arabic.
 - The language picker is explicit and available before continuing. Locale selection and restoration must not depend on browser headers.
-- The screen states this is a real demo, requires Android and external Shizuku setup, uses an authorized consenting test number for calls, and carrier charges may apply.
+- The screen states the supervised M20 call-control probe requires Android, Djaveb selected as the default phone app, and an approved recipient; carrier charges may apply. Shizuku is required only for later M19 digital RX/TX media tests, not for POC01 call control.
 - The first setup configures the phone for the demo. No account is required before exploring.
 - Text shown in `source.png` is illustrative; production strings come from the shared `libs/i18n` catalog after dependency approval and localization review.
 
