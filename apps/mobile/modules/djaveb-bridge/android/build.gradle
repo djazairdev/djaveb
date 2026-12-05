@@ -10,6 +10,7 @@ android {
 
   buildFeatures {
     aidl true
+    buildConfig true
   }
 }
 
@@ -89,6 +90,17 @@ tasks.register('verifyM25GatewayContract', JavaExec) {
     kotlin.Unit.class.protectionDomain.codeSource.location,
   )
   mainClass.set('dev.djaveb.bridge.GatewaySmsPolicyContractTest')
+}
+
+tasks.register('verifyM20CallControlContract', JavaExec) {
+  dependsOn('compileDebugUnitTestKotlin')
+  classpath = files(
+    "$buildDir/tmp/kotlin-classes/debugUnitTest",
+    "$buildDir/tmp/kotlin-classes/debug",
+    android.bootClasspath,
+    kotlin.Unit.class.protectionDomain.codeSource.location,
+  )
+  mainClass.set('dev.djaveb.bridge.CallControlPolicyContractTest')
 }
 
 tasks.register('verifyEnrollmentTransportContract', JavaExec) {

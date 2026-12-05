@@ -77,6 +77,45 @@ export type NativeLocaleSettings = Readonly<{
   systemLocale: string;
 }>;
 
+export type NativeCallControlReadiness = Readonly<{
+  roleAvailable: boolean;
+  roleHeld: boolean;
+  callPermission: 'granted' | 'denied';
+  selectedSimSlot: number;
+  selectedCarrierApproved: boolean;
+  selectedAccountMatch: 'matched' | 'no_match' | 'ambiguous' | 'not_checkable' | 'selected_sim_unavailable' | 'permission_denied' | 'unavailable';
+  callState: 'idle' | 'in_call' | 'permission_denied' | 'not_checkable';
+  inCallServiceBound: boolean;
+  inCallServiceDeclared: boolean;
+  attemptState: 'unused' | 'prepared' | 'dispatching' | 'active' | 'terminating' | 'ended_confirmed' | 'failed_confirmed' | 'quarantined';
+  notificationsEnabled: boolean;
+  fullScreenCallUi: boolean;
+  canStartApprovedAttempt: boolean;
+  blockingReason: NativeCallControlBlockingReason;
+}>;
+
+export type NativeCallControlBlockingReason =
+  | 'ready'
+  | 'debug_test_only'
+  | 'dialer_role_unavailable'
+  | 'dialer_role_required'
+  | 'call_permission_required'
+  | 'approved_sim_required'
+  | 'approved_carrier_required'
+  | 'selected_sim_unavailable'
+  | 'selected_sim_no_match'
+  | 'selected_sim_ambiguous'
+  | 'selected_sim_not_checkable'
+  | 'selected_sim_permission_denied'
+  | 'call_already_active'
+  | 'call_state_permission_denied'
+  | 'call_state_not_checkable'
+  | 'one_shot_attempt_already_used'
+  | 'in_call_service_declaration_invalid'
+  | 'notifications_permission_required'
+  | 'full_screen_call_ui_unavailable'
+  | 'call_preflight_failed';
+
 export type ManagedGatewayStatus = Readonly<{
   sendSmsPermission: 'granted' | 'denied';
   phoneStatePermission: 'granted' | 'denied';
@@ -109,6 +148,9 @@ export interface DjavebBridgeModule {
   appendAnalyticsEvent(serializedRequest: string): Promise<string>;
   getNativeTelephonyCapabilities(): Promise<NativeTelephonyCapabilities>;
   getSetupReadiness(): Promise<NativeSetupReadiness>;
+  getCallControlReadiness(): Promise<NativeCallControlReadiness>;
+  openCallControlConsent(): Promise<void>;
+  openCallControlDebugTest(): Promise<void>;
   getManagedGatewayStatus(): Promise<ManagedGatewayStatus>;
   getManagedGatewayDeviceInfo(): Promise<ManagedGatewayDeviceInfo>;
   configureManagedGateway(serializedConfiguration: string): Promise<boolean>;

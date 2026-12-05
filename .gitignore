@@ -16,6 +16,9 @@ apps/mobile/ios/
 apps/mobile/.expo/
 apps/mobile/.expo-shared/
 apps/mobile/modules/*/android/build/
+apps/mobile/modules/djaveb-bridge/android/src/main/res/values/call_control.xml
+apps/mobile/modules/djaveb-bridge/android/src/main/res/values-fr/call_control.xml
+apps/mobile/modules/djaveb-bridge/android/src/main/res/values-ar/call_control.xml
 apps/dashboard/src/routeTree.gen.ts
 apps/public/src/routeTree.gen.ts
 apps/dashboard/test-results/

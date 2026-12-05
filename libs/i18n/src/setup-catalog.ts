@@ -1,5 +1,10 @@
+import { setupTelecomCatalog } from './setup-telecom-catalog.ts';
+import callControlNativeCatalog from './call-control-native-catalog.json' with { type: 'json' };
+
 export const setupCatalog = {
   ar: {
+    ...callControlNativeCatalog.ar,
+    ...setupTelecomCatalog.ar,
     s02Title: 'إعداد الهاتف',
     s02Subtitle: 'تحقّق من المتطلبات الحالية على هذا الهاتف.',
     s02CallGuard: 'هذه الفحوصات لا تبدأ مكالمة ولا تثبت دعم الصوت.',
@@ -83,6 +88,8 @@ export const setupCatalog = {
     s02SimSlot: 'الفتحة {slot}',
   },
   fr: {
+    ...callControlNativeCatalog.fr,
+    ...setupTelecomCatalog.fr,
     s02Title: 'Configuration du téléphone',
     s02Subtitle: 'Vérifiez les prérequis observables sur ce téléphone.',
     s02CallGuard: 'Ces vérifications ne lancent pas d’appel et ne prouvent pas la prise en charge audio.',
@@ -166,6 +173,8 @@ export const setupCatalog = {
     s02SimSlot: 'Emplacement {slot}',
   },
   en: {
+    ...callControlNativeCatalog.en,
+    ...setupTelecomCatalog.en,
     s02Title: 'Phone setup',
     s02Subtitle: 'Check the requirements this phone can currently confirm.',
     s02CallGuard: 'These checks do not place a call or prove call-audio support.',

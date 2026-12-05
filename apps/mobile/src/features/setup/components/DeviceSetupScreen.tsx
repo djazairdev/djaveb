@@ -14,6 +14,7 @@ import { ShizukuIdentityProbeRow } from './ShizukuIdentityProbeRow';
 import { SimReadinessRow } from './SimReadinessRow';
 import { TelephonyReadinessRow } from './TelephonyReadinessRow';
 import { ManagedGatewayPanel } from './ManagedGatewayPanel';
+import { CallControlReadinessRow } from './CallControlReadinessRow';
 import { useDeviceReadiness } from '../hooks';
 import type { SetupColors } from '../types';
 
@@ -75,6 +76,7 @@ export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed, onCo
         {externalActionFailed ? <SetupDetail direction={setup.direction} text={setup.text('s02ExternalActionError')} color={colors.secondary} /> : null}
 
         <View style={styles.list}>
+          <CallControlReadinessRow setup={setup} colors={colors} />
           <ShizukuReadinessRows
             setup={setup}
             colors={colors}
@@ -110,6 +112,15 @@ export const DeviceSetupScreen = ({ changeLocale, locale, localeSaveFailed, onCo
           disabled={setup.nativeCheckState === 'checking' || setup.apiReachability === 'checking' || setup.permissionActionState === 'checking' || setup.simSelectionPending}
           onPress={() => void setup.refresh()}
         />
+        {__DEV__ ? (
+          <SetupActionButton
+            label={setup.text('s02ActionDebugCallTest')}
+            direction={setup.direction}
+            variant="secondary"
+            disabled={setup.permissionActionState === 'checking'}
+            onPress={() => void setup.openCallControlDebugTest()}
+          />
+        ) : null}
         {canOpenCatalog ? (
           <SetupActionButton
             label={setup.text('s02ActionCatalog')}

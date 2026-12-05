@@ -66,19 +66,15 @@ class DjavebBridgeModule : Module() {
     AsyncFunction("getAnalyticsInstallationId") {
       analyticsStore().getInstallationId()
     }
-
     AsyncFunction("createAnalyticsUuid") {
       UUID.randomUUID().toString()
     }
-
     AsyncFunction("readAnalyticsQueueState") {
       analyticsStore().readQueueState()
     }
-
     AsyncFunction("appendAnalyticsEvent") { serializedRequest: String ->
       analyticsStore().appendEvent(serializedRequest)
     }
-
     AsyncFunction("getNativeTelephonyCapabilities") {
       val context = requireNotNull(appContext.reactContext)
       val capabilities = NativeTelephonyCapabilities.inspect(
@@ -90,6 +86,28 @@ class DjavebBridgeModule : Module() {
     AsyncFunction("getSetupReadiness") {
       val context = requireNotNull(appContext.reactContext)
       readinessSnapshot(context).toBridgeMap()
+    }
+
+    AsyncFunction("getCallControlReadiness") {
+      CallControlReadiness.inspect(requireNotNull(appContext.reactContext)).toBridgeMap()
+    }
+
+    AsyncFunction("openCallControlConsent") {
+      val context = requireNotNull(appContext.reactContext)
+      context.startActivity(
+        android.content.Intent(context, DjavebRoleConsentActivity::class.java)
+          .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+
+    AsyncFunction("openCallControlDebugTest") {
+      if (!BuildConfig.DEBUG) throw IllegalStateException("The one-shot call test is available only in debug builds.")
+      val context = requireNotNull(appContext.reactContext)
+      context.startActivity(
+        android.content.Intent()
+          .setClassName(context.packageName, DEBUG_CALL_TEST_ACTIVITY)
+          .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
     }
 
     AsyncFunction("getManagedGatewayStatus") {
@@ -277,5 +295,6 @@ class DjavebBridgeModule : Module() {
 
   private companion object {
     const val SHIZUKU_PERMISSION_REQUEST_CODE = 4182
+    const val DEBUG_CALL_TEST_ACTIVITY = "dev.djaveb.bridge.DebugCallTestActivity"
   }
 }

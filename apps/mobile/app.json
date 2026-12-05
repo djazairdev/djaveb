@@ -19,6 +19,6 @@
         "android.permission.VIBRATE"
       ]
     },
-    "plugins": ["./plugins/withSetupReadiness.cjs", "expo-dev-client"]
+    "plugins": ["./plugins/withSetupReadiness.cjs", "./plugins/withCallControl.cjs", "expo-dev-client"]
   }
 }
