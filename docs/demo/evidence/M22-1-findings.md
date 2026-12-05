@@ -1,14 +1,23 @@
 # M22.1 findings record — OpenAI Realtime media transport (issue #18)
 
+**Historical snapshot:** This record describes the M22.1 research pass before
+the later successful Gateway sessions. The founder's key-provisioning report
+and the independently corroborated `gpt-realtime-2.1` verification are recorded
+in [M22.2 Gateway verification status](M22-2-gateway-verification.md). Claims
+below that the key was absent, no provider request had been sent, or model
+compatibility was unknown describe only the earlier research state and are
+superseded by that follow-up.
+
 - Date checked: 2026-12-05
 - Branch verified: `codex/staging-otp-fail-closed-clean` (never switched)
 - Scope: "Immediate M22.1 tasks" only (tasks 1–5). M22.2–M22.5 implementation is BLOCKED and was not attempted.
-- Method: read-only research plus this documentation. No files outside `docs/` were
+- Method: read-only research plus documentation. No files outside `docs/` were
   touched, no provider API request was sent (public documentation pages only), no
-  credentials were created or handled, no Cloudflare resource was changed, no
-  dependency was added, and nothing was committed.
-- Provenance: every finding below is transcribed from the M22.1 discovery result
-  (prior result 1, tasks 1–3 and 5). No uncited claims were added.
+  credentials were created or handled, no Cloudflare resource was changed, and no
+  dependency was added. The findings record and the M22 plan-row correction were
+  committed together as `ef35c65` after the research pass.
+- Provenance: findings are transcribed from the M22.1 discovery result (prior
+  result 1, tasks 1–3 and 5). No additional provider claims were introduced.
 
 ## 1. Transport path — documented, current-model compatibility unverified
 
@@ -107,7 +116,7 @@ OpenAI Realtime over the Cloudflare AI Gateway BYOK WebSocket path is documented
   30-day abuse-monitoring default; no customer-configurable shorter retention
   short of ZDR/MAM approval.
 
-## 6. Go/no-go recommendation
+## 6. Historical go/no-go recommendation at the M22.1 research cutoff
 
 NO-GO for any provider request today (unchanged); CONDITIONAL path forward:
 
@@ -169,9 +178,11 @@ NO-GO for any provider request today (unchanged); CONDITIONAL path forward:
 
 ## 8. Missing-provider-abstraction finding and decision
 
-FINDING (recorded, not implemented): `apps/voice-agent` exports only `moduleId`
-(`src/index.ts`); README gates runtime on G2; PRD V6/E17 transport unselected;
-D-03/D-06/W06 all confirm no adapter, no key, no request sent.
+FINDING (as of the M22.1 research cutoff; runtime remains unimplemented):
+`apps/voice-agent` exports only `moduleId` (`src/index.ts`); README gates runtime
+on G2; PRD V6/E17 transport unselected; D-03/D-06/W06 recorded no adapter, key,
+or provider request. The follow-up confirms the key and Gateway test have since
+been completed; no provider adapter or G2 runtime was added.
 
 DECISION: no production adapter until this contract is reviewed by the
 M19/M20/M21 owners and G2 selects the runtime. No stub was created in
@@ -206,4 +217,7 @@ All require credential-gated empirical checks (M22.2+), not more doc reading.
 
 ## 11. Status
 
-M22.1 documentation complete. M22.2–M22.5 remain BLOCKED per issue #18.
+M22.1 documentation complete at its research cutoff. M22.2–M22.5 status was
+BLOCKED at that time; see [the M22.2 follow-up](M22-2-gateway-verification.md)
+for current key, model-route, and payload-collection evidence and remaining
+gates.
