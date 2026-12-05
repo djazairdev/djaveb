@@ -60,6 +60,10 @@ internal object ManagedGatewayBridge {
     }
   }
 
+  fun reconcileCallQuarantine(onComplete: (Boolean) -> Unit) {
+    ManagedGatewayService.reconcileCallQuarantine(onComplete)
+  }
+
   fun deviceInfo(context: Context): Map<String, String> {
     val readiness = GatewayReadiness.inspect(context)
     return mapOf("model" to readiness.model, "osBuild" to readiness.osBuild)

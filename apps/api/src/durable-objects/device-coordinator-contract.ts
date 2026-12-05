@@ -28,6 +28,7 @@ export const LeaseRequestSchema = z.object({
   runId: z.string().min(1).max(128),
   expiresAt: z.number().int().positive().safe(),
   generation: z.number().int().positive().safe().optional(),
+  sessionGeneration: z.number().int().positive().safe(),
 }).strict();
 
 export const deviceCoordinatorName = (organizationId: string, deviceId: string): string =>

@@ -99,6 +99,7 @@ export interface DjavebBridgeModule {
   startManagedGateway(): Promise<ManagedGatewayStatus>;
   stopManagedGateway(): Promise<void>;
   forgetManagedGateway(): Promise<boolean>;
+  reconcileManagedGatewayCallQuarantine(): Promise<boolean>;
   requestShizukuPermission(): Promise<boolean>;
   verifyShizukuUserServiceIdentity(): Promise<ShizukuIdentityProbeResult>;
   cancelShizukuUserServiceIdentityProbe(): void;

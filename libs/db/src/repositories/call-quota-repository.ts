@@ -129,6 +129,30 @@ export const createCallQuotaRepository = (database: D1Database) => ({
     }));
   },
 
+  findActiveAttemptForRun: async (organizationId: string, runId: string) => {
+    const row = await database.prepare(`SELECT id, device_id, run_id, status, reserved_minor,
+      reset_epoch, created_at FROM call_attempt_reservation
+      WHERE organization_id = ? AND run_id = ? AND status IN ('reserved', 'dispatched', 'connected', 'unknown')
+      ORDER BY created_at DESC, id LIMIT 1`).bind(organizationId, runId).first<{
+        id: string;
+        device_id: string;
+        run_id: string;
+        status: string;
+        reserved_minor: number;
+        reset_epoch: number;
+        created_at: number;
+      }>();
+    return row === null ? null : {
+      id: row.id,
+      deviceId: row.device_id,
+      runId: row.run_id,
+      status: row.status,
+      reservedMinor: row.reserved_minor,
+      resetEpoch: row.reset_epoch,
+      createdAt: row.created_at,
+    };
+  },
+
   reserveAttempt: async (input: CallAttemptReservationInput) => {
     await ensureOrganizationQuota(database, input.organizationId, input.now);
     const quota = await database.prepare(`SELECT reset_count FROM organization_call_quota

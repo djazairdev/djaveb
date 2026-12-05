@@ -60,7 +60,7 @@ describe('A05 device coordinator on Miniflare Durable Objects', () => {
     expect(mismatched.status).toBe(403);
     const presence = await callDevice(organizationId, deviceId, '/presence');
     expect(await presence.json()).toMatchObject({ state: 'offline', capabilityStatus: 'unknown' });
-    const lease = { leaseId: 'lease-a', runId: 'run-a', expiresAt: Date.now() + 30_000 };
+    const lease = { leaseId: 'lease-a', runId: 'run-a', expiresAt: Date.now() + 30_000, sessionGeneration: 1 };
     const acquire = await callDevice(organizationId, deviceId, '/lease/acquire', lease);
     expect(acquire.status).toBe(409);
     expect(await acquire.json()).toMatchObject({ status: 'device_offline' });
@@ -76,7 +76,7 @@ describe('A05 device coordinator on Miniflare Durable Objects', () => {
     const presence = await callDevice(organizationId, deviceId, '/presence');
     expect(await presence.json()).toMatchObject({ state: 'revoked', activeConnections: 0 });
     const acquire = await callDevice(organizationId, deviceId, '/lease/acquire', {
-      leaseId: 'lease-b', runId: 'run-b', expiresAt: Date.now() + 30_000,
+      leaseId: 'lease-b', runId: 'run-b', expiresAt: Date.now() + 30_000, sessionGeneration: 1,
     });
     expect(acquire.status).toBe(403);
   });
@@ -145,8 +145,12 @@ describe('A05 device coordinator on Miniflare Durable Objects', () => {
       sendSmsPermission: 'granted', selectedSubscriptionActive: true,
     })).resolves.toMatchObject({ type: 'sms_readiness_ack', ready: true });
     expect(await (await callDevice(organizationId, deviceId, '/sms/availability')).json()).toEqual({ available: true });
+    await expect(sendAndRead(firstSocket, {
+      type: 'call_readiness', protocolVersion: 1, sequence: 1, shizukuReady: true, simReady: true,
+      cellularService: true, idleNoActiveCall: true, controllerIdle: true, quarantined: false,
+    })).resolves.toMatchObject({ type: 'call_readiness_ack', ready: true });
     const lease = await callDevice(organizationId, deviceId, '/lease/acquire', {
-      leaseId: 'lease-current', runId: 'run-current', expiresAt: Date.now() + 30_000,
+      leaseId: 'lease-current', runId: 'run-current', expiresAt: Date.now() + 30_000, sessionGeneration: 1,
     });
     expect(lease.status).toBe(201);
     expect(await lease.json()).toMatchObject({ status: 'acquired' });
@@ -178,11 +182,12 @@ describe('A05 device coordinator on Miniflare Durable Objects', () => {
     expect(oldConnection.status).toBe(403);
     const oldLease = await callDevice(organizationId, deviceId, '/lease/acquire', {
       leaseId: 'lease-after-rotation', runId: 'run-after-rotation', expiresAt: Date.now() + 30_000,
+      sessionGeneration: 1,
     }, oldHash);
     expect(oldLease.status).toBe(403);
     const staleLease = {
       leaseId: 'lease-after-rotation', runId: 'run-after-rotation',
-      expiresAt: Date.now() + 30_000, generation: 1,
+      expiresAt: Date.now() + 30_000, generation: 1, sessionGeneration: 1,
     };
     expect((await callDevice(organizationId, deviceId, '/lease/renew', staleLease, oldHash)).status).toBe(409);
     expect((await callDevice(organizationId, deviceId, '/lease/release', staleLease, oldHash)).status).toBe(409);

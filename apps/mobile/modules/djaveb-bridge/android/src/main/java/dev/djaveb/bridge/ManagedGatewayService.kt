@@ -14,6 +14,8 @@ internal class ManagedGatewayService : Service() {
   private val handler = Handler(Looper.getMainLooper())
   private lateinit var credentialStore: GatewayCredentialStore
   private lateinit var ledger: GatewayJobLedger
+  private lateinit var callLedger: GatewayCallLedger
+  private lateinit var callDispatcher: GatewayCallDispatcher
   private var configuration: GatewayConfiguration? = null
   private var gatewaySocket: GatewayControlSocket? = null
   private var connectionGeneration = 0
@@ -30,6 +32,15 @@ internal class ManagedGatewayService : Service() {
     currentInstance = this
     credentialStore = GatewayCredentialStore(this)
     ledger = GatewayJobLedger(this)
+    callLedger = GatewayCallLedger(this)
+    callDispatcher = GatewayCallDispatcher(
+      store = callLedger,
+      controllerProvider = { M21CallControllerBinding.controller },
+      clockMs = System::currentTimeMillis,
+      debugLoggingEnabled = debugLoggingEnabled,
+      onReportReady = { handler.post { flushCallReports() } },
+    )
+    M21CallControllerBinding.lifecycleSink = callDispatcher
     configuration = credentialStore.read()
     GatewayForegroundNotification.promote(this, NOTIFICATION_ID, configuration)
     active = true
@@ -55,7 +66,9 @@ internal class ManagedGatewayService : Service() {
     handler.removeCallbacksAndMessages(null)
     gatewaySocket?.close()
     gatewaySocket = null
+    if (M21CallControllerBinding.lifecycleSink === callDispatcher) M21CallControllerBinding.lifecycleSink = null
     ledger.close()
+    callLedger.close()
     super.onDestroy()
   }
 
@@ -77,6 +90,7 @@ internal class ManagedGatewayService : Service() {
       return
     }
     ledger.recoverUnfinished(System.currentTimeMillis())
+    callLedger.recoverUnfinished()
     scheduleRecovery()
     connect()
   }
@@ -144,11 +158,13 @@ internal class ManagedGatewayService : Service() {
     isConnected = true
     GatewayDebugLog.debug(debugLoggingEnabled, "gateway_connected")
     updateNotification(true)
+    callDispatcher.onConnectionOpened()
     sendHeartbeat()
   }
 
   private fun onSocketClosed(generation: Int) {
     if (!active || stopRequested || generation != connectionGeneration || reconnectScheduled) return
+    callDispatcher.onConnectionClosed()
     isConnected = false
     GatewayDebugLog.debug(debugLoggingEnabled, "gateway_disconnected")
     updateNotification(false)
@@ -171,6 +187,11 @@ internal class ManagedGatewayService : Service() {
     when (envelope.optString("type")) {
       "sms_send" -> GatewaySmsDispatcher(this, ledger) { flushReceipts() }.receive(message)
       "heartbeat_ack" -> flushReceipts()
+      "call_command" -> receiveCallCommand(message)
+      "call_ack_ack", "call_lifecycle_ack" -> {
+        if (callDispatcher.receiveReceipt(message)) flushCallReports()
+      }
+      "call_readiness_ack" -> GatewayDebugLog.debug(debugLoggingEnabled, "call_readiness_acknowledged")
       "sms_receipt_ack" -> {
         val jobId = envelope.optString("jobId").takeIf(GatewaySmsPolicy::isValidJobId)
         if (jobId != null && envelope.opt("accepted") is Boolean) {
@@ -200,14 +221,62 @@ internal class ManagedGatewayService : Service() {
       onSocketClosed(connectionGeneration)
       return
     }
+    val callInputs = currentCallReadinessInputs()
+    callDispatcher.onReadinessTick(callInputs)
+    val callReadiness = JSONObject(GatewayCallPolicy.callReadinessFields(sequence, callInputsWithFreshQuarantine(callInputs))).toString()
+    if (!socket.send(callReadiness)) {
+      GatewayDebugLog.debug(debugLoggingEnabled, "gateway_heartbeat_send_failed")
+      onSocketClosed(connectionGeneration)
+      return
+    }
     if (!readiness.canRunForegroundService) {
       stopGateway()
       return
     }
     flushReceipts()
+    flushCallReports()
     handler.removeCallbacks(heartbeatTask)
     handler.postDelayed(heartbeatTask, HEARTBEAT_INTERVAL_MS)
   }
+
+  private fun receiveCallCommand(message: String) {
+    when (val result = callDispatcher.receive(message, currentCallReadinessInputs())) {
+      is GatewayCallHandleResult.ImmediateReject -> sendCallFieldsBestEffort(result.fields)
+      is GatewayCallHandleResult.Stored, is GatewayCallHandleResult.Duplicate -> flushCallReports()
+      GatewayCallHandleResult.Dropped -> {}
+    }
+  }
+
+  private fun flushCallReports() {
+    val socket = gatewaySocket ?: return
+    for (fields in callDispatcher.pendingReportFields()) {
+      val message = JSONObject(fields).toString()
+      if (message.length > GatewayCallPolicy.MAX_MESSAGE_LENGTH) {
+        GatewayDebugLog.debug(debugLoggingEnabled, "call_report_oversize_dropped")
+        continue
+      }
+      if (!socket.send(message)) {
+        onSocketClosed(connectionGeneration)
+        return
+      }
+    }
+  }
+
+  private fun sendCallFieldsBestEffort(fields: Map<String, Any?>) {
+    val socket = gatewaySocket ?: return
+    val message = JSONObject(fields).toString()
+    if (message.length > GatewayCallPolicy.MAX_MESSAGE_LENGTH) {
+      GatewayDebugLog.debug(debugLoggingEnabled, "call_report_oversize_dropped")
+      return
+    }
+    socket.send(message)
+  }
+
+  private fun currentCallReadinessInputs(): GatewayCallReadinessInputs =
+    GatewayCallReadiness.inspect(this, M21CallControllerBinding.controller, callLedger.isQuarantined())
+
+  private fun callInputsWithFreshQuarantine(inputs: GatewayCallReadinessInputs): GatewayCallReadinessInputs =
+    inputs.copy(quarantined = callLedger.isQuarantined())
 
   private val heartbeatTask = Runnable { sendHeartbeat() }
 
@@ -290,6 +359,15 @@ internal class ManagedGatewayService : Service() {
     fun requestReceiptSync() {
       if (isRunning) currentInstance?.let { instance ->
         instance.handler.post { instance.flushReceipts() }
+      }
+    }
+
+    fun reconcileCallQuarantine(onResult: (Boolean) -> Unit) {
+      val instance = currentInstance
+      if (instance == null) {
+        onResult(false)
+      } else {
+        instance.handler.post { onResult(instance.callDispatcher.reconcile()) }
       }
     }
   }
