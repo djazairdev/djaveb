@@ -10,9 +10,9 @@ internal class GatewaySmsSentReceiver : BroadcastReceiver() {
     if (intent.action != ACTION_SMS_SENT) return
     val jobId = intent.getStringExtra(EXTRA_JOB_ID)?.takeIf(GatewaySmsPolicy::isValidJobId) ?: return
     val result = GatewaySmsPolicy.callbackReceipt(resultCode, Activity.RESULT_OK)
-    val ledger = GatewayJobLedger(context)
-    if (ledger.recordCallback(jobId, result)) ManagedGatewayService.requestReceiptSync()
-    ledger.close()
+    GatewayJobLedger(context).use { ledger ->
+      if (ledger.recordCallback(jobId, result)) ManagedGatewayService.requestReceiptSync()
+    }
   }
 
   companion object {
